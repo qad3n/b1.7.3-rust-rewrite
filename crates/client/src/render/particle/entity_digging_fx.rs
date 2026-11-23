@@ -10,8 +10,7 @@ pub struct DiggingFields
     pub m_face: i32,
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityDiggingFX",
     m_parent: Some(&entity_fx::CLASS),
     getFXLayer: |_| 1,

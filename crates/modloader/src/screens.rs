@@ -1,8 +1,7 @@
 use crate::state;
 use crate::state::ModRuntime;
 use mod_protocol::Identifier;
-use mod_protocol::abi::
-{
+use mod_protocol::abi::{
     BlockPos, DrawList, GuestCall, GuestReply, Handle, OverlayOp, ScreenOp, ScreenSpec, StackData,
 };
 use std::cell::RefCell;
@@ -43,8 +42,7 @@ struct Screens
     m_opener: Option<Opener>,
 }
 
-thread_local!
-{
+thread_local! {
     static SCREENS: RefCell<Screens> = RefCell::new(Screens::default());
 }
 
@@ -101,8 +99,7 @@ pub fn worldOps(partial: f32, camera: [f64; 3]) -> Vec<Vec<mod_protocol::abi::Mo
     let handlers: Vec<(usize, Handle)> = SCREENS.with(|screens| screens.borrow().m_worldRenders.clone());
     handlers
         .into_iter()
-        .filter_map(|(owner, handler)|
-        {
+        .filter_map(|(owner, handler)| {
             match state::modAt(owner)?.call(&GuestCall::WorldRender { handler, partial, camera })
             {
                 Some(GuestReply::Pose(pose)) => Some(pose.model),
@@ -114,8 +111,7 @@ pub fn worldOps(partial: f32, camera: [f64; 3]) -> Vec<Vec<mod_protocol::abi::Mo
 
 pub fn drawWorld(partial: f32)
 {
-    SCREENS.with(|screens|
-    {
+    SCREENS.with(|screens| {
         let screens: std::cell::Ref<Screens> = screens.borrow();
         if let Some(drawer) = screens.m_worldDrawer.as_ref()
         {
@@ -146,8 +142,7 @@ pub fn tooltipLines(stack: &StackData) -> Vec<String>
 
 fn overlaysOn(target: &str) -> Vec<(usize, Handle)>
 {
-    SCREENS.with(|screens|
-    {
+    SCREENS.with(|screens| {
         screens
             .borrow()
             .m_overlays
@@ -189,8 +184,7 @@ pub fn drawOverlays(target: &str, size: [i32; 2], mouse: [i32; 2]) -> Vec<DrawLi
 // the first overlay to take a click keeps it from the screen under it
 pub fn clickOverlays(target: &str, x: i32, y: i32, button: i32) -> bool
 {
-    shownOn(target).into_iter().any(|(owner, handler)|
-    {
+    shownOn(target).into_iter().any(|(owner, handler)| {
         matches!(callOverlay(owner, handler, OverlayOp::Mouse { x, y, button }), Some(GuestReply::Bool(true)))
     })
 }
@@ -241,8 +235,7 @@ pub fn playerLayers(player: &Rc<game::entity::Entity>) -> Vec<mod_protocol::abi:
     let info = crate::host::context::entityInfo(player);
     layers
         .into_iter()
-        .filter_map(|(owner, handler)|
-        {
+        .filter_map(|(owner, handler)| {
             let runtime: Rc<ModRuntime> = state::modAt(owner)?;
             let synced: Vec<u8> = crate::entities::synced(player, runtime.id());
             match runtime.call(&GuestCall::PlayerLayers { handler, player: info.clone(), synced })?
@@ -287,8 +280,7 @@ pub fn drawHuds(partial: f32, width: i32, height: i32) -> Vec<DrawList>
 {
     let huds: Vec<(usize, Handle)> = SCREENS.with(|screens| screens.borrow().m_huds.clone());
     huds.into_iter()
-        .filter_map(|(modIndex, handler)|
-        {
+        .filter_map(|(modIndex, handler)| {
             let runtime: Rc<ModRuntime> = state::modAt(modIndex)?;
             match runtime.call(&GuestCall::Hud { handler, partial, width, height })?
             {

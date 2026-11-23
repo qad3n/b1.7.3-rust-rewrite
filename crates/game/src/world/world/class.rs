@@ -3,8 +3,7 @@ use crate::entity::Entity;
 use crate::world::{ChunkProvider, Explosion, IChunkProvider, World};
 use std::rc::Rc;
 
-crate::vtable!
-{
+crate::vtable! {
     WorldClass for World
     {
         fn TickUpdates(flush: bool) -> bool;
@@ -38,8 +37,7 @@ fn getChunkProvider(this: &Rc<World>) -> Rc<dyn IChunkProvider>
     ChunkProvider::new(this, ichunkloader, Some(provider.getChunkProvider()))
 }
 
-pub const WORLD: WorldClass = WorldClass
-{
+pub const WORLD: WorldClass = WorldClass {
     m_name: "World",
     m_parent: None,
     m_interfaces: &[],

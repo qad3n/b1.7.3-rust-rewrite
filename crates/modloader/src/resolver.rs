@@ -54,8 +54,7 @@ impl Resolver<'_>
     {
         let candidate: &Candidate = &self.m_candidates[index];
 
-        self.m_problems.push(Problem
-        {
+        self.m_problems.push(Problem {
             m_mod: candidate.m_manifest.id.clone(),
             m_file: candidate.m_file.clone(),
             m_reason: reason,
@@ -182,8 +181,7 @@ fn pickDuplicates(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>)
 
 fn findProvider(candidates: &[Candidate], active: &BTreeSet<usize>, id: &str) -> Option<usize>
 {
-    active.iter().copied().find(|index|
-    {
+    active.iter().copied().find(|index| {
         let manifest: &Manifest = &candidates[*index].m_manifest;
         manifest.id == id || manifest.provides.iter().any(|alias| alias == id)
     })
@@ -290,8 +288,7 @@ fn cascade(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>, mut failed
             for dependency in manifest.depends.keys().filter(|dependency| *dependency != LOADER_DEPENDENCY)
             {
                 if findProvider(resolver.m_candidates, active, dependency).is_none()
-                    && failed.iter().any(|gone|
-                    {
+                    && failed.iter().any(|gone| {
                         let goneManifest: &Manifest = &resolver.m_candidates[*gone].m_manifest;
                         goneManifest.id == *dependency || goneManifest.provides.contains(dependency)
                     })
@@ -339,8 +336,7 @@ fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
     let mut edges: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
     let mut incoming: BTreeMap<usize, usize> = active.iter().map(|index| (*index, 0)).collect();
 
-    let mut addEdge = |from: usize, to: usize, edges: &mut BTreeMap<usize, BTreeSet<usize>>|
-    {
+    let mut addEdge = |from: usize, to: usize, edges: &mut BTreeMap<usize, BTreeSet<usize>>| {
         if from != to && edges.entry(from).or_default().insert(to)
         {
             *incoming.get_mut(&to).expect("both ends are active") += 1;

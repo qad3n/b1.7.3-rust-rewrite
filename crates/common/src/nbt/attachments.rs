@@ -23,8 +23,7 @@ pub fn readAt(nbt: &NBTTagCompound, key: &str) -> Attachments
         .compound()
         .getValues()
         .iter()
-        .map(|tag|
-        {
+        .map(|tag| {
             let bytes: Vec<u8> = tag
                 .byteArrayTag()
                 .m_byteArray

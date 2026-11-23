@@ -21,8 +21,7 @@ impl ModelSpider
         let n: f32 = 15.0;
         let legs: Vec<ModelRenderer> = [2.0, 1.0, 0.0, -1.0]
             .into_iter()
-            .flat_map(|z: f32|
-            {
+            .flat_map(|z: f32| {
                 [
                     ModelRenderer::new(18, 0).withBox(-15.0, -1.0, -1.0, 16, 2, 2, f).at(-4.0, n, z),
                     ModelRenderer::new(18, 0).withBox(-1.0, -1.0, -1.0, 16, 2, 2, f).at(4.0, n, z),
@@ -30,8 +29,7 @@ impl ModelSpider
             })
             .collect();
 
-        Self
-        {
+        Self {
             m_base: ModelBaseFields::default(),
             m_spiderHead: ModelRenderer::new(32, 4).withBox(-4.0, -4.0, -8.0, 8, 8, 8, f).at(0.0, n, -3.0),
             m_spiderNeck: ModelRenderer::new(0, 0).withBox(-3.0, -3.0, -3.0, 6, 6, 6, f).at(0.0, n, 0.0),

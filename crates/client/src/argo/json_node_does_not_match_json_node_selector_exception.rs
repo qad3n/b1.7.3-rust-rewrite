@@ -2,20 +2,17 @@ use crate::argo::Described;
 use jvm::throwable::{self, ILLEGAL_ARGUMENT, ThrowableClass};
 use std::rc::Rc;
 
-pub static JSON_NODE_DOES_NOT_MATCH_JSON_NODE_SELECTOR_EXCEPTION: ThrowableClass = ThrowableClass
-{
+pub static JSON_NODE_DOES_NOT_MATCH_JSON_NODE_SELECTOR_EXCEPTION: ThrowableClass = ThrowableClass {
     m_name: "net.minecraft.src.J_JsonNodeDoesNotMatchJsonNodeSelectorException",
     m_parent: Some(&ILLEGAL_ARGUMENT),
 };
 
-pub static CHAINED_EXCEPTION: ThrowableClass = ThrowableClass
-{
+pub static CHAINED_EXCEPTION: ThrowableClass = ThrowableClass {
     m_name: "net.minecraft.src.J_JsonNodeDoesNotMatchChainedJsonNodeSelectorException",
     m_parent: Some(&JSON_NODE_DOES_NOT_MATCH_JSON_NODE_SELECTOR_EXCEPTION),
 };
 
-pub static PATH_ELEMENTS_EXCEPTION: ThrowableClass = ThrowableClass
-{
+pub static PATH_ELEMENTS_EXCEPTION: ThrowableClass = ThrowableClass {
     m_name: "net.minecraft.src.J_JsonNodeDoesNotMatchPathElementsException",
     m_parent: Some(&JSON_NODE_DOES_NOT_MATCH_JSON_NODE_SELECTOR_EXCEPTION),
 };

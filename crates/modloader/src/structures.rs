@@ -1,8 +1,7 @@
 use crate::host::context;
 use game::world::World;
 use mod_protocol::Identifier;
-use mod_protocol::abi::
-{
+use mod_protocol::abi::{
     BlockPos, GuestCall, GuestReply, Handle, Located, StructurePiece, StructureSpec, StructureStart,
 };
 use serde::{Deserialize, Serialize};
@@ -64,8 +63,7 @@ struct Built
     m_warned: HashSet<(Identifier, Identifier)>,
 }
 
-thread_local!
-{
+thread_local! {
     static KINDS: RefCell<Vec<Kind>> = RefCell::new(VANILLA.iter().map(vanillaKind).collect());
     static BUILT: RefCell<Built> = RefCell::new(Built::default());
 }
@@ -77,8 +75,7 @@ pub fn vanillaNames() -> Vec<String>
 
 fn vanillaKind(row: &VanillaRow) -> Kind
 {
-    Kind
-    {
+    Kind {
         m_id: Identifier::minecraft(row.m_key),
         m_spec: StructureSpec { name: row.m_name.to_owned(), dimension: Identifier::minecraft(row.m_dimension) },
         m_owner: None,
@@ -89,8 +86,7 @@ fn vanillaKind(row: &VanillaRow) -> Kind
 pub fn register(modIndex: usize, id: Identifier, spec: StructureSpec, finder: Option<Handle>) -> Result<(), String>
 {
     crate::registry::claim(mod_protocol::abi::RegistryKind::Structure, &id)?;
-    KINDS.with(|kinds|
-    {
+    KINDS.with(|kinds| {
         kinds.borrow_mut().push(Kind { m_id: id, m_spec: spec, m_owner: Some(modIndex), m_finder: finder })
     });
     Ok(())
@@ -109,8 +105,7 @@ fn dimensionNumeric(id: &Identifier) -> Option<i32>
 // the owner, dimension and finder of a kind
 fn kindOf(id: &Identifier) -> Option<(Option<usize>, Identifier, Option<Handle>)>
 {
-    KINDS.with(|kinds|
-    {
+    KINDS.with(|kinds| {
         kinds
             .borrow()
             .iter()
@@ -231,8 +226,7 @@ fn add(owner: Option<usize>, world: &World, start: StructureStart) -> Result<(),
         return Err(format!("structure {} has a box whose min lies above its max", start.structure));
     }
 
-    BUILT.with(|built|
-    {
+    BUILT.with(|built| {
         let mut built: RefMut<Built> = built.borrow_mut();
         if built.m_keys.contains(&(start.structure.clone(), numeric, start.origin))
         {
@@ -282,8 +276,7 @@ pub fn find(world: &World, min: [i32; 3], max: [i32; 3], structure: Option<&Iden
 {
     let numeric: i32 = context::dimension(world);
 
-    BUILT.with(|built|
-    {
+    BUILT.with(|built| {
         let built: std::cell::Ref<Built> = built.borrow();
         built
             .near(numeric, min, max)
@@ -292,8 +285,7 @@ pub fn find(world: &World, min: [i32; 3], max: [i32; 3], structure: Option<&Iden
             .filter(|record| record.m_dimension == numeric)
             .map(|record| &record.m_start)
             .filter(|start| structure.is_none_or(|kind| start.structure == *kind) && touches(start, min, max))
-            .map(|start| StructureStart
-            {
+            .map(|start| StructureStart {
                 pieces: start
                     .pieces
                     .iter()
@@ -316,8 +308,7 @@ fn recordedNear(numeric: i32, structure: &Identifier, from: BlockPos, radius: i3
 {
     let reach: i32 = radius << limits::CHUNK_SHIFT;
 
-    BUILT.with(|built|
-    {
+    BUILT.with(|built| {
         built
             .borrow()
             .m_records
@@ -430,11 +421,9 @@ pub fn load(world: &World)
 
 pub fn save(world: &World)
 {
-    let saved: Vec<Saved> = BUILT.with(|built|
-    {
+    let saved: Vec<Saved> = BUILT.with(|built| {
         let built: std::cell::Ref<Built> = built.borrow();
-        let recorded = built.m_records.iter().filter_map(|record|
-        {
+        let recorded = built.m_records.iter().filter_map(|record| {
             let dimension: Identifier = dimensionId(record.m_dimension)?;
             Some(Saved { dimension, start: record.m_start.clone() })
         });
@@ -459,8 +448,7 @@ pub fn save(world: &World)
 // every kind with its owner and how many starts this world has recorded of it
 pub fn summary() -> String
 {
-    let counts: BTreeMap<Identifier, usize> = BUILT.with(|built|
-    {
+    let counts: BTreeMap<Identifier, usize> = BUILT.with(|built| {
         let mut counts: BTreeMap<Identifier, usize> = BTreeMap::new();
 
         for record in &built.borrow().m_records
@@ -471,13 +459,11 @@ pub fn summary() -> String
         counts
     });
 
-    let lines: Vec<String> = KINDS.with(|kinds|
-    {
+    let lines: Vec<String> = KINDS.with(|kinds| {
         kinds
             .borrow()
             .iter()
-            .map(|kind|
-            {
+            .map(|kind| {
                 let count: usize = counts.get(&kind.m_id).copied().unwrap_or(0);
 
                 let finder: &str = if kind.m_finder.is_some()

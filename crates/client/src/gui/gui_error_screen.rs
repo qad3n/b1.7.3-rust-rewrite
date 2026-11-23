@@ -17,21 +17,18 @@ pub(crate) fn drawWarning(this: &GuiScreen, title: &str, lines: &[(&str, i32)])
     }
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiErrorScreen",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         let ticks: &Cell<i32> = this.ext::<Cell<i32>>();
         ticks.set(ticks.get() + 1);
     },
     initGui: |_| {},
     actionPerformed: |_, _| {},
     keyTyped: |_, _, _| {},
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         drawWarning(
             this,
             "Out of memory!",

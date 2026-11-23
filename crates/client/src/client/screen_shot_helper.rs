@@ -8,8 +8,7 @@ use std::cell::{RefCell, RefMut};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static BUFFER: RefCell<Option<Rc<ByteBuffer>>> = const { RefCell::new(None) };
     static PIXEL_DATA: RefCell<Vec<i8>> = const { RefCell::new(Vec::new()) };
     static IMAGE_DATA: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
@@ -52,8 +51,7 @@ impl ScreenShotHelper
         let file1: PathBuf = gameDir.map_or_else(|| PathBuf::from("screenshots"), |dir| dir.join("screenshots"));
         let _ = std::fs::create_dir(&file1);
 
-        let buffer: Rc<ByteBuffer> = BUFFER.with(|cached|
-        {
+        let buffer: Rc<ByteBuffer> = BUFFER.with(|cached| {
             let mut cached: RefMut<Option<Rc<Buffer<i8>>>> = cached.borrow_mut();
             if cached.as_ref().is_none_or(|buffer| buffer.capacity() < width * height)
             {

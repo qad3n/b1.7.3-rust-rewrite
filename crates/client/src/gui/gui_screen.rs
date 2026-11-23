@@ -11,8 +11,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
-game::vtable!
-{
+game::vtable! {
     GuiScreenClass for GuiScreen
     {
         fn actionPerformed(button: &Rc<GuiButton>);
@@ -52,8 +51,7 @@ pub struct GuiScreen
     m_selectedButton: Field<Option<Rc<GuiButton>>>,
 }
 
-pub const GUI_SCREEN: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_SCREEN: GuiScreenClass = GuiScreenClass {
     m_name: "GuiScreen",
     m_parent: None,
     m_interfaces: &[],
@@ -62,8 +60,7 @@ pub const GUI_SCREEN: GuiScreenClass = GuiScreenClass
     doesGuiPauseGame: |_| true,
     drawGuiContainerBackgroundLayer: |_, _| abstractMethod("drawGuiContainerBackgroundLayer"),
     drawGuiContainerForegroundLayer: |_| abstractMethod("drawGuiContainerForegroundLayer"),
-    drawScreen: |this, mouseX, mouseY, _|
-    {
+    drawScreen: |this, mouseX, mouseY, _| {
         let mc: Rc<Minecraft> = this.mc();
 
         for i in 0..this.m_controlList.size()
@@ -72,8 +69,7 @@ pub const GUI_SCREEN: GuiScreenClass = GuiScreenClass
         }
     },
     initGui: |_| {},
-    keyTyped: |this, _, key|
-    {
+    keyTyped: |this, _, key| {
         if key == 1
         {
             let mc: Rc<Minecraft> = this.mc();
@@ -82,8 +78,7 @@ pub const GUI_SCREEN: GuiScreenClass = GuiScreenClass
         }
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         if button != 0
         {
             return;
@@ -111,8 +106,7 @@ pub const GUI_SCREEN: GuiScreenClass = GuiScreenClass
         }
     },
 
-    mouseMovedOrUp: |this, mouseX, mouseY, button|
-    {
+    mouseMovedOrUp: |this, mouseX, mouseY, button| {
         if let Some(selected) = this.m_selectedButton.get()
             && button == 0
         {
@@ -129,8 +123,7 @@ impl GuiScreen
 {
     pub fn construct(class: &'static GuiScreenClass, ext: Box<dyn Any>) -> Rc<Self>
     {
-        Rc::new_cyclic(|this: &Weak<Self>| Self
-        {
+        Rc::new_cyclic(|this: &Weak<Self>| Self {
             m_class: class,
             m_ext: ext,
             m_this: this.clone(),

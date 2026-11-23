@@ -1,8 +1,7 @@
 use crate::model::{ModelBase, ModelCreeper, ModelGhast, ModelSpider};
 use crate::render::entity::render_living::{self, RENDER_LIVING, setRenderPassModel};
 use crate::render::entity::{Render, RenderClass};
-use game::entity::
-{
+use game::entity::{
     entity_chicken, entity_creeper, entity_ghast, entity_pig, entity_sheep, entity_slime, entity_squid, entity_wolf,
 };
 use game::math::math_helper;
@@ -22,12 +21,10 @@ pub fn newCreeper() -> Rc<Render>
     render_living::create(&RENDER_CREEPER, Rc::new(ModelCreeper::new(0.0)), 0.5, Box::new(ext))
 }
 
-pub const RENDER_CREEPER: RenderClass = RenderClass
-{
+pub const RENDER_CREEPER: RenderClass = RenderClass {
     m_name: "RenderCreeper",
     m_parent: Some(&RENDER_LIVING),
-    preRenderCallback: |_, entity, tickDelta|
-    {
+    preRenderCallback: |_, entity, tickDelta| {
         let mut f2: f32 = entity_creeper::setCreeperFlashTime(entity, tickDelta);
         let f3: f32 = 1.0 + math_helper::sin(f2 * 100.0) * f2 * 0.01;
 
@@ -39,8 +36,7 @@ pub const RENDER_CREEPER: RenderClass = RenderClass
         GL11::glScalef(f4, f5, f4);
     },
 
-    getColorMultiplier: |_, entity, _, tickDelta|
-    {
+    getColorMultiplier: |_, entity, _, tickDelta| {
         let f3: f32 = entity_creeper::setCreeperFlashTime(entity, tickDelta);
         if (f3 * 10.0) as i32 % 2 == 0
         {
@@ -51,8 +47,7 @@ pub const RENDER_CREEPER: RenderClass = RenderClass
         n << 24 | 255 << 16 | 255 << 8 | 255
     },
 
-    shouldRenderPass: |this, entity, layer, tickDelta|
-    {
+    shouldRenderPass: |this, entity, layer, tickDelta| {
         if !entity_creeper::getPowered(entity)
         {
             return false;
@@ -97,12 +92,10 @@ pub const RENDER_CREEPER: RenderClass = RenderClass
 
 pub fn newGhast() -> Rc<Render> { render_living::create(&RENDER_GHAST, Rc::new(ModelGhast::new()), 0.5, Box::new(())) }
 
-pub const RENDER_GHAST: RenderClass = RenderClass
-{
+pub const RENDER_GHAST: RenderClass = RenderClass {
     m_name: "RenderGhast",
     m_parent: Some(&RENDER_LIVING),
-    preRenderCallback: |_, entity, tickDelta|
-    {
+    preRenderCallback: |_, entity, tickDelta| {
         let ghast: &entity_ghast::GhastExt = entity_ghast::fields(entity);
         let previous: i32 = ghast.m_prevAttackCounter.get();
         let mut f2: f32 = (previous as f32 + (ghast.m_attackCounter.get() - previous) as f32 * tickDelta) / 20.0;
@@ -130,12 +123,10 @@ pub fn newSlime(model: Rc<dyn ModelBase>, innerModel: Rc<dyn ModelBase>, shadowS
     render_living::create(&RENDER_SLIME, model, shadowSize, Box::new(SlimeRenderExt { m_scaleAmount: innerModel }))
 }
 
-pub const RENDER_SLIME: RenderClass = RenderClass
-{
+pub const RENDER_SLIME: RenderClass = RenderClass {
     m_name: "RenderSlime",
     m_parent: Some(&RENDER_LIVING),
-    shouldRenderPass: |this, _, layer, _|
-    {
+    shouldRenderPass: |this, _, layer, _| {
         if layer == 0
         {
             setRenderPassModel(this, Rc::clone(&this.ext::<SlimeRenderExt>().m_scaleAmount));
@@ -154,8 +145,7 @@ pub const RENDER_SLIME: RenderClass = RenderClass
         false
     },
 
-    preRenderCallback: |_, entity, tickDelta|
-    {
+    preRenderCallback: |_, entity, tickDelta| {
         let n: i32 = entity_slime::getSlimeSize(entity);
         let slime: &entity_slime::SlimeExt = entity_slime::fields(entity);
         let f2: f32 = lerp(slime.m_lastStretch.get(), slime.m_stretch.get(), tickDelta) / (n as f32 * 0.5 + 1.0);
@@ -173,13 +163,11 @@ pub fn newSpider() -> Rc<Render>
     render
 }
 
-pub const RENDER_SPIDER: RenderClass = RenderClass
-{
+pub const RENDER_SPIDER: RenderClass = RenderClass {
     m_name: "RenderSpider",
     m_parent: Some(&RENDER_LIVING),
     getDeathMaxRotation: |_, _| 180.0,
-    shouldRenderPass: |this, entity, layer, _|
-    {
+    shouldRenderPass: |this, entity, layer, _| {
         if layer != 0
         {
             return false;
@@ -203,12 +191,10 @@ pub fn newSquid(model: Rc<dyn ModelBase>, shadowSize: f32) -> Rc<Render>
     render_living::create(&RENDER_SQUID, model, shadowSize, Box::new(()))
 }
 
-pub const RENDER_SQUID: RenderClass = RenderClass
-{
+pub const RENDER_SQUID: RenderClass = RenderClass {
     m_name: "RenderSquid",
     m_parent: Some(&RENDER_LIVING),
-    rotateCorpse: |_, entity, _, bodyYaw, tickDelta|
-    {
+    rotateCorpse: |_, entity, _, bodyYaw, tickDelta| {
         let squid: &entity_squid::SquidExt = entity_squid::fields(entity);
         let f4: f32 = lerp(squid.m_lastBodyPitch.get(), squid.m_bodyPitch.get(), tickDelta);
         let f5: f32 = lerp(squid.m_lastBodyRoll.get(), squid.m_bodyRoll.get(), tickDelta);
@@ -220,8 +206,7 @@ pub const RENDER_SQUID: RenderClass = RenderClass
         GL11::glTranslatef(0.0, -1.2, 0.0);
     },
 
-    getBob: |_, entity, tickDelta|
-    {
+    getBob: |_, entity, tickDelta| {
         let squid: &entity_squid::SquidExt = entity_squid::fields(entity);
         lerp(squid.m_lastTentacleRotation.get(), squid.m_tentacleRotation.get(), tickDelta)
     },
@@ -233,8 +218,7 @@ pub fn newWolf(model: Rc<dyn ModelBase>, shadowSize: f32) -> Rc<Render>
     render_living::create(&RENDER_WOLF, model, shadowSize, Box::new(()))
 }
 
-pub const RENDER_WOLF: RenderClass = RenderClass
-{
+pub const RENDER_WOLF: RenderClass = RenderClass {
     m_name: "RenderWolf",
     m_parent: Some(&RENDER_LIVING),
     getBob: |_, entity, _| entity_wolf::setTailRotation(entity),
@@ -248,12 +232,10 @@ pub fn newSheep(model: Rc<dyn ModelBase>, furModel: Rc<dyn ModelBase>, shadowSiz
     render
 }
 
-pub const RENDER_SHEEP: RenderClass = RenderClass
-{
+pub const RENDER_SHEEP: RenderClass = RenderClass {
     m_name: "RenderSheep",
     m_parent: Some(&RENDER_LIVING),
-    shouldRenderPass: |this, entity, layer, tickDelta|
-    {
+    shouldRenderPass: |this, entity, layer, tickDelta| {
         if layer == 0 && !entity_sheep::getSheared(entity)
         {
             this.loadTexture("/mob/sheep_fur.png");
@@ -276,12 +258,10 @@ pub fn newPig(model: Rc<dyn ModelBase>, saddleModel: Rc<dyn ModelBase>, shadowSi
     render
 }
 
-pub const RENDER_PIG: RenderClass = RenderClass
-{
+pub const RENDER_PIG: RenderClass = RenderClass {
     m_name: "RenderPig",
     m_parent: Some(&RENDER_LIVING),
-    shouldRenderPass: |this, entity, layer, _|
-    {
+    shouldRenderPass: |this, entity, layer, _| {
         this.loadTexture("/mob/saddle.png");
         layer == 0 && entity_pig::getSaddled(entity)
     },
@@ -301,12 +281,10 @@ pub fn newChicken(model: Rc<dyn ModelBase>, shadowSize: f32) -> Rc<Render>
     render_living::create(&RENDER_CHICKEN, model, shadowSize, Box::new(()))
 }
 
-pub const RENDER_CHICKEN: RenderClass = RenderClass
-{
+pub const RENDER_CHICKEN: RenderClass = RenderClass {
     m_name: "RenderChicken",
     m_parent: Some(&RENDER_LIVING),
-    getBob: |_, entity, tickDelta|
-    {
+    getBob: |_, entity, tickDelta| {
         let chicken: &entity_chicken::ChickenExt = entity_chicken::fields(entity);
         let f2: f32 = lerp(chicken.m_lastFlapProgress.get(), chicken.m_flapProgress.get(), tickDelta);
         let f3: f32 = lerp(chicken.m_lastFlapSpeed.get(), chicken.m_destPos.get(), tickDelta);
@@ -325,12 +303,10 @@ pub fn newGiantZombie(model: Rc<dyn ModelBase>, shadowSize: f32, scale: f32) -> 
     render_living::create(&RENDER_GIANT_ZOMBIE, model, shadowSize * scale, Box::new(GiantRenderExt { m_scale: scale }))
 }
 
-pub const RENDER_GIANT_ZOMBIE: RenderClass = RenderClass
-{
+pub const RENDER_GIANT_ZOMBIE: RenderClass = RenderClass {
     m_name: "RenderGiantZombie",
     m_parent: Some(&RENDER_LIVING),
-    preRenderCallback: |this, _, _|
-    {
+    preRenderCallback: |this, _, _| {
         let scale: f32 = this.ext::<GiantRenderExt>().m_scale;
         GL11::glScalef(scale, scale, scale);
     },

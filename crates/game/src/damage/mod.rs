@@ -55,8 +55,7 @@ pub const ROWS: [DamageRow; 17] = [
     DamageRow { m_kind: DamageKind::Magic, m_name: "magic" },
 ];
 
-thread_local!
-{
+thread_local! {
     static MODDED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     // the kind of the hit whose damage is being applied, so armor can ask whether the kind passes it
     static APPLYING: Cell<Option<DamageKind>> = const { Cell::new(None) };
@@ -120,8 +119,7 @@ pub fn register(name: &str) -> DamageKind
         return kind;
     }
 
-    MODDED.with(|names|
-    {
+    MODDED.with(|names| {
         let mut names = names.borrow_mut();
         names.push(name.to_owned());
         DamageKind::Mod(u16::try_from(names.len() - 1).expect("fewer than 65536 mod damage types"))

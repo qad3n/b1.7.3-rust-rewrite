@@ -19,19 +19,16 @@ fn onUpdate(this: &Rc<Entity>)
     entity_fx::groundFriction(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityFlameFX",
     m_parent: Some(&entity_fx::CLASS),
-    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways|
-    {
+    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways| {
         let f: f32 = entity_fx::lifeFraction(this, tickDelta);
         fx(this).m_particleScale.set(extra::<FlameFields>(this).m_initialSize.get() * (1.0 - f * f * 0.5));
         entity_fx::renderParticle(this, tessellator, tickDelta, dx, dy, dz, forwards, sideways);
     },
 
-    getEntityBrightness: |this, tickDelta|
-    {
+    getEntityBrightness: |this, tickDelta| {
         let mut f: f32 = entity_fx::lifeFraction(this, tickDelta);
         if f < 0.0
         {

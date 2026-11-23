@@ -1,6 +1,5 @@
 use crate::block::{Material, block_bed};
-use crate::entity::
-{
+use crate::entity::{
     Entity, entity_chicken, entity_cow, entity_creeper, entity_ghast, entity_living, entity_pig, entity_pig_zombie,
     entity_sheep, entity_skeleton, entity_slime, entity_spider, entity_squid, entity_wolf, entity_zombie,
 };
@@ -36,8 +35,7 @@ const NIGHT_SPAWN_ENTITIES: [Constructor; 3] = [entity_spider::new, entity_zombi
 
 const SPAWN_RADIUS_CHUNKS: i32 = 8;
 
-thread_local!
-{
+thread_local! {
     static ELIGIBLE_CHUNKS_FOR_SPAWNING: RefCell<JHashSet<ChunkCoordIntPair>> = RefCell::new(JHashSet::new());
 }
 
@@ -86,8 +84,7 @@ impl SpawnerAnimals
             return 0;
         }
 
-        let eligible: Vec<ChunkCoordIntPair> = ELIGIBLE_CHUNKS_FOR_SPAWNING.with(|set|
-        {
+        let eligible: Vec<ChunkCoordIntPair> = ELIGIBLE_CHUNKS_FOR_SPAWNING.with(|set| {
             let mut set: RefMut<JHashSet<ChunkCoordIntPair>> = set.borrow_mut();
             set.clear();
 
@@ -127,20 +124,17 @@ impl SpawnerAnimals
             'chunks: for chunkcoordintpair in &eligible
             {
                 // rewrite: a dimension that names its spawns per spot picks the spot first, vanilla keeps its order
-                let point: Option<ChunkPosition> = owned.then(||
-                {
+                let point: Option<ChunkPosition> = owned.then(|| {
                     Self::getRandomSpawningPointInChunk(
                         world,
                         chunkcoordintpair.m_chunkXPos * 16,
                         chunkcoordintpair.m_chunkZPos * 16,
                     )
                 });
-                let listed: Option<Vec<SpawnListEntry>> = point.as_ref().and_then(|point|
-                {
+                let listed: Option<Vec<SpawnListEntry>> = point.as_ref().and_then(|point| {
                     crate::hooks::spawnList(world, enumcreaturetype, point.m_x, point.m_y, point.m_z)
                 });
-                let entries: Vec<SpawnListEntry> = listed.unwrap_or_else(||
-                {
+                let entries: Vec<SpawnListEntry> = listed.unwrap_or_else(|| {
                     let biomegenbase: Rc<BiomeGenBase> =
                         world.getWorldChunkManager().getBiomeGenAtChunkCoord(*chunkcoordintpair);
                     biomegenbase.getSpawnableList(enumcreaturetype).toVec()
@@ -164,8 +158,7 @@ impl SpawnerAnimals
                     }
                 }
 
-                let chunkposition: ChunkPosition = point.unwrap_or_else(||
-                {
+                let chunkposition: ChunkPosition = point.unwrap_or_else(|| {
                     Self::getRandomSpawningPointInChunk(
                         world,
                         chunkcoordintpair.m_chunkXPos * 16,

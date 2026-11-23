@@ -252,8 +252,7 @@ fn collections_match_oracle()
             {
                 let split: usize = original.iter().position(|value| *value == i32::MIN).expect("marker");
                 let mut natural: Vec<i32> = original[..split].to_vec();
-                jvm::sort::sort(&mut natural, &mut |a: &i32, b: &i32|
-                {
+                jvm::sort::sort(&mut natural, &mut |a: &i32, b: &i32| {
                     if a < b
                     {
                         -1

@@ -88,8 +88,7 @@ fn isUsableByPlayer(this: &Rc<Container>, player: &Rc<Entity>) -> bool
 
 fn getStackInSlot(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
 {
-    this.quickMove(slot, |itemStack2|
-    {
+    this.quickMove(slot, |itemStack2| {
         if slot == 2
         {
             this.moveItem(itemStack2, 3, 39, true);
@@ -109,8 +108,7 @@ fn getStackInSlot(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
     })
 }
 
-pub const CLASS: ContainerClass = ContainerClass
-{
+pub const CLASS: ContainerClass = ContainerClass {
     m_name: "ContainerFurnace",
     m_parent: Some(&CONTAINER),
     m_interfaces: &[],
@@ -124,10 +122,8 @@ pub const CLASS: ContainerClass = ContainerClass
 
 pub fn create(playerInventory: &Rc<InventoryPlayer>, furnace: &Rc<TileEntity>) -> Rc<Container>
 {
-    let this: Rc<Container> = Container::construct(&CLASS, |_|
-    {
-        Box::new(FurnaceExt
-        {
+    let this: Rc<Container> = Container::construct(&CLASS, |_| {
+        Box::new(FurnaceExt {
             m_furnace: Rc::clone(furnace),
             m_cookTime: Cell::new(0),
             m_burnTime: Cell::new(0),

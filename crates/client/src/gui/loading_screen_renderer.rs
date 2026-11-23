@@ -22,8 +22,7 @@ impl LoadingScreenRenderer
 {
     pub fn new(minecraft: Rc<Minecraft>) -> Self
     {
-        Self
-        {
+        Self {
             m_stage: Field::new(String::new()),
             m_mc: minecraft,
             m_title: Field::new(String::new()),

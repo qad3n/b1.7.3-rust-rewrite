@@ -18,8 +18,7 @@ impl MouseHelper
 {
     pub fn new(component: Rc<dyn Component>) -> Self
     {
-        let helper: Self = Self
-        {
+        let helper: Self = Self {
             m_component: component,
             m_cursor: RefCell::new(None),
             m_deltaX: Cell::new(0),

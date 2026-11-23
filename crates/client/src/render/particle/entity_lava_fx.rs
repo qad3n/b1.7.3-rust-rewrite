@@ -32,13 +32,11 @@ fn onUpdate(this: &Rc<Entity>)
     entity_fx::groundFriction(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityLavaFX",
     m_parent: Some(&entity_fx::CLASS),
     getEntityBrightness: |_, _| 1.0,
-    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways|
-    {
+    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways| {
         let f: f32 = entity_fx::lifeFraction(this, tickDelta);
         fx(this).m_particleScale.set(extra::<InitialSize>(this).m_initialSize.get() * (1.0 - f * f));
         entity_fx::renderParticle(this, tessellator, tickDelta, dx, dy, dz, forwards, sideways);

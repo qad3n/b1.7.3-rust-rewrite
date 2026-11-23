@@ -24,8 +24,7 @@ impl SoundPool
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_rand: Random::new(),
             m_nameToSoundPoolEntriesMapping: RefCell::new(HashMap::new()),
             m_allSoundPoolEntries: RefCell::new(Vec::new()),

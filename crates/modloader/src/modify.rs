@@ -56,8 +56,7 @@ struct State
     m_local: Option<ModifyWire>,
 }
 
-thread_local!
-{
+thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
 
@@ -77,8 +76,7 @@ pub fn queueSpawn(owner: &str, spec: SpawnModifySpec)
 }
 
 // the class name natural spawning keys entries by, vanilla mobs use their java class and mod mobs their identifier
-thread_local!
-{
+thread_local! {
     // spawn entries hold their entity class as a static name, built once per entity
     static CLASSES: RefCell<HashMap<Identifier, &'static str>> = RefCell::new(HashMap::new());
 }
@@ -119,8 +117,7 @@ pub fn spawnEntity(class: &str) -> Option<Identifier>
 {
     if let Some(saveKey) = class.strip_prefix("Entity")
     {
-        let vanilla: Option<Identifier> = crate::registry::with(|registries|
-        {
+        let vanilla: Option<Identifier> = crate::registry::with(|registries| {
             registries
                 .m_entities
                 .rows()
@@ -172,8 +169,7 @@ fn applySpawn(biome: &BiomeGenBase, class: &'static str, spec: &SpawnModifySpec)
 // vanilla biomes after the loader adds mod mobs, in load order so a later mod overrides an earlier one
 pub fn applySpawns()
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         for (owner, spec) in &state.borrow().m_spawns
         {
             let Some(class) = spawnClass(&spec.entity)
@@ -200,8 +196,7 @@ pub fn applySpawns()
 // a mod biome gets the changes that name it when its biome object is built
 pub fn applySpawnsTo(biome: &BiomeGenBase, id: &Identifier)
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         for (_, spec) in state.borrow().m_spawns.iter().filter(|(_, spec)| spec.spawn.biomes.contains(id))
         {
             if let Some(class) = spawnClass(&spec.entity)
@@ -225,8 +220,7 @@ fn remember(
 fn blockOriginal(block: &Block) -> Original
 {
     let numeric: i32 = block.m_blockID;
-    Original::Block
-    {
+    Original::Block {
         hardness: block.m_blockHardness.get(),
         resistance: block.m_blockResistance.get(),
         light: Block::lightValue(numeric),
@@ -275,8 +269,7 @@ pub fn snapshot() -> ModifyWire
 // a modded server's changes stand in for the client's own until it disconnects
 pub fn replace(wire: ModifyWire)
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state = state.borrow_mut();
         let own: ModifyWire =
             (std::mem::replace(&mut state.m_blocks, wire.0), std::mem::replace(&mut state.m_items, wire.1));
@@ -293,8 +286,7 @@ pub fn restore()
         return;
     };
 
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state = state.borrow_mut();
         state.m_blocks = blocks;
         state.m_items = items;
@@ -361,8 +353,7 @@ fn applyBlock(block: Rc<Block>, spec: &BlockModifySpec, tools: &mut HashMap<i32,
 // runs after every content build, so modded targets rebuilt at new ids get their changes again
 pub fn apply()
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::modify::State> = state.borrow_mut();
         let state: &mut State = &mut state;
         state.m_tools.clear();

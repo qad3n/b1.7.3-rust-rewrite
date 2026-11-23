@@ -62,8 +62,7 @@ struct Mob
 
 // getDropItemId and the dropFewItems overrides of every vanilla mob that drops anything
 const MOBS: [Mob; 12] = [
-    Mob
-    {
+    Mob {
         m_key: "Creeper",
         m_drops: &[
             Drop::few("gunpowder"),
@@ -113,16 +112,14 @@ pub fn list() -> Vec<LootView>
 {
     let entityTables: HashMap<Identifier, LootTable> = content::loot::entities().into_iter().collect();
 
-    let mut views: Vec<LootView> = crate::registry::with(|registries|
-    {
+    let mut views: Vec<LootView> = crate::registry::with(|registries| {
         let mut views: Vec<LootView> = blocks(registries);
         views.extend(entities(registries, &entityTables));
         views.extend(dungeon(registries));
         views
     });
 
-    views.extend(content::loot::chests().into_iter().map(|(table, loot)| LootView
-    {
+    views.extend(content::loot::chests().into_iter().map(|(table, loot)| LootView {
         source: LootSource::Chest { table },
         rolls: 1,
         sampled: false,
@@ -193,8 +190,7 @@ fn blockViews(registries: &Registries, row: &Row<BlockEntry>) -> Vec<LootView>
         }
 
         seen.push(drops.clone());
-        views.push(LootView
-        {
+        views.push(LootView {
             source: LootSource::Block { block: row.m_numeric, meta },
             rolls: 1,
             sampled: keepBeta && specDrops.is_none(),
@@ -235,8 +231,7 @@ fn sample(block: &Rc<Block>, meta: i32) -> Vec<LootDrop>
 
     tallies
         .into_iter()
-        .map(|((id, damage), tally)| LootDrop
-        {
+        .map(|((id, damage), tally)| LootDrop {
             stack: StackData { id, count: tally.m_min, damage },
             max: tally.m_max,
             chance: tally.m_hits as f32 / SAMPLES as f32,
@@ -252,8 +247,7 @@ fn entities(registries: &Registries, tables: &HashMap<Identifier, LootTable>) ->
         .m_entities
         .rows()
         .filter(|row| row.m_numeric != UNASSIGNED && super::mob(row))
-        .map(|row|
-        {
+        .map(|row| {
             let table: Option<&LootTable> = tables.get(&row.m_id);
             let mut drops: Vec<LootDrop> = if table.is_none_or(|table| table.m_keepBeta)
             {
@@ -290,8 +284,7 @@ fn dungeon(registries: &Registries) -> Option<LootView>
     let table: Identifier = Identifier::minecraft(DUNGEON);
     registries.itemId(&Identifier::minecraft(CHEST))?;
 
-    Some(LootView
-    {
+    Some(LootView {
         source: LootSource::Chest { table },
         rolls: DUNGEON_PICKS,
         sampled: false,
@@ -303,8 +296,7 @@ fn written(registries: &Registries, drops: &[Drop]) -> Vec<LootDrop>
 {
     drops
         .iter()
-        .filter_map(|drop|
-        {
+        .filter_map(|drop| {
             let Some(id) = registries.itemId(&Identifier::minecraft(drop.m_item))
             else
             {
@@ -315,8 +307,7 @@ fn written(registries: &Registries, drops: &[Drop]) -> Vec<LootDrop>
                 return None;
             };
 
-            Some(LootDrop
-            {
+            Some(LootDrop {
                 stack: StackData { id, count: drop.m_min, damage: drop.m_damage },
                 max: drop.m_max,
                 chance: drop.m_chance,
@@ -338,8 +329,7 @@ fn specDrop(registries: &Registries, drop: &DropSpec) -> Option<LootDrop>
         _ => (1, 1),
     };
 
-    Some(LootDrop
-    {
+    Some(LootDrop {
         stack: StackData { id, count: min, damage: drop.meta },
         max,
         chance: drop.chance,
@@ -366,10 +356,8 @@ fn poolDrops(pool: &LootPool) -> Vec<LootDrop>
     pool.m_entries
         .iter()
         .filter(|entry| total > 0 && entry.m_weight > 0)
-        .filter_map(|entry|
-        {
-            Some(LootDrop
-            {
+        .filter_map(|entry| {
+            Some(LootDrop {
                 stack: StackData { id: entry.m_item?, count: entry.m_min, damage: entry.m_meta },
                 max: entry.m_max,
                 chance: entry.m_weight as f32 / total as f32,
@@ -405,8 +393,7 @@ fn ruleNote(rules: &LootRules) -> String
 
 fn entryDrop(entry: &LootEntry) -> LootDrop
 {
-    LootDrop
-    {
+    LootDrop {
         stack: StackData { id: entry.m_item, count: entry.m_min, damage: entry.m_meta },
         max: entry.m_max,
         chance: entry.m_chance,

@@ -8,8 +8,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-game::vtable!
-{
+game::vtable! {
     GuiButtonClass for GuiButton
     {
         fn getHoverState(hovered: bool) -> i32;
@@ -42,13 +41,11 @@ mod sheet
     pub const WIDTH: i32 = 200;
 }
 
-pub const GUI_BUTTON: GuiButtonClass = GuiButtonClass
-{
+pub const GUI_BUTTON: GuiButtonClass = GuiButtonClass {
     m_name: "GuiButton",
     m_parent: None,
     m_interfaces: &[],
-    getHoverState: |this, hovered|
-    {
+    getHoverState: |this, hovered| {
         if !this.m_enabled.get()
         {
             0
@@ -88,8 +85,7 @@ impl GuiButton
         message: &str,
     ) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_class: class,
             m_ext: ext,
             m_gui: Gui::new(),

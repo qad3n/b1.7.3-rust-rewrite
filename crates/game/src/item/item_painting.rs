@@ -2,12 +2,10 @@ use crate::entity::{Entity, entity_painting};
 use crate::item::{ITEM, Item, ItemClass};
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemPainting",
     m_parent: Some(&ITEM),
-    onItemUse: |_, stack, _, world, x, y, z, face|
-    {
+    onItemUse: |_, stack, _, world, x, y, z, face| {
         if face == 0
         {
             return false;

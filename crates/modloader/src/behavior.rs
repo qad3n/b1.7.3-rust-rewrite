@@ -218,8 +218,7 @@ fn accessCtx(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> 
 {
     let dimension: i32 = crate::host::context::currentDimension();
 
-    BlockCtx
-    {
+    BlockCtx {
         world: dimension,
         pos: BlockPos::new(x, y, z),
         block: this.m_blockID,
@@ -231,8 +230,7 @@ fn accessCtx(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> 
 // a place by dimension, side and block coordinates
 type Place = (i32, bool, i32, i32, i32);
 
-thread_local!
-{
+thread_local! {
     // connection masks answered this tick by place, models and collision ask many times a tick
     static CONNECTIONS: RefCell<HashMap<Place, u8>> = RefCell::new(HashMap::new());
 }
@@ -307,8 +305,7 @@ fn stateTexture(this: &Rc<Block>, face: i32, metadata: i32) -> i32
         return sprite;
     }
 
-    let metaCallback: bool = content::blockData(this.m_blockID).is_some_and(|data|
-    {
+    let metaCallback: bool = content::blockData(this.m_blockID).is_some_and(|data| {
         data.m_spec.behavior.as_ref().is_some_and(|behavior| behavior.methods.contains(&BlockMethod::Texture))
     });
     if metaCallback
@@ -348,8 +345,7 @@ pub fn overlays(blockId: i32) -> bool
 pub fn faceRotations(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> Option<[i32; 6]>
 {
     let turns: bool = content::blockData(this.m_blockID)
-        .and_then(|data|
-        {
+        .and_then(|data| {
             data.m_spec.behavior.as_ref().map(|behavior| behavior.methods.contains(&BlockMethod::FaceRotation))
         })
         .unwrap_or(false);
@@ -493,8 +489,7 @@ fn useOnBlock(
     face: i32,
 ) -> bool
 {
-    let call: ItemCall = ItemCall::UseOnBlock
-    {
+    let call: ItemCall = ItemCall::UseOnBlock {
         world: dimensionOf(world),
         player: player.m_entityId.get(),
         stack: stackData(stack),
@@ -516,8 +511,7 @@ fn useOnBlock(
 
 fn hitEntity(this: &Rc<Item>, stack: &Rc<ItemStack>, target: &Rc<Entity>, attacker: &Rc<Entity>) -> bool
 {
-    let call: ItemCall = ItemCall::HitEntity
-    {
+    let call: ItemCall = ItemCall::HitEntity {
         stack: stackData(stack),
         target: target.m_entityId.get(),
         attacker: attacker.m_entityId.get(),
@@ -549,8 +543,7 @@ fn blockDestroyed(
     entity: &Rc<Entity>,
 ) -> bool
 {
-    let call: ItemCall = ItemCall::BlockDestroyed
-    {
+    let call: ItemCall = ItemCall::BlockDestroyed {
         stack: stackData(stack),
         block,
         pos: BlockPos::new(x, y, z),
@@ -618,8 +611,7 @@ fn usingTick(this: &Rc<Item>, stack: &Rc<ItemStack>, player: &Rc<Entity>, left: 
 {
     let world: Rc<World> = player.world();
 
-    let call: ItemCall = ItemCall::UsingTick
-    {
+    let call: ItemCall = ItemCall::UsingTick {
         world: dimensionOf(&world),
         player: player.m_entityId.get(),
         stack: stackData(stack),
@@ -648,8 +640,7 @@ fn heldAfter(stack: &Rc<ItemStack>, player: &Rc<Entity>, reply: &Option<mod_prot
 
 fn stoppedUsing(this: &Rc<Item>, stack: &Rc<ItemStack>, world: &Rc<World>, player: &Rc<Entity>, left: i32)
 {
-    let call: ItemCall = ItemCall::StoppedUsing
-    {
+    let call: ItemCall = ItemCall::StoppedUsing {
         world: dimensionOf(world),
         player: player.m_entityId.get(),
         stack: stackData(stack),

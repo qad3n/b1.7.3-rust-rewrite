@@ -1,6 +1,5 @@
 use crate::argo::json_object::JsonFields;
-use crate::argo::
-{
+use crate::argo::{
     CompactJsonFormatter, EnumJsonNodeType, JsonArray, JsonFormatter, JsonNodeFactories, JsonNodeSelector,
     JsonNodeSelectors, JsonNumberNode, JsonObject, JsonStringNode, PATH_ELEMENTS_EXCEPTION, PathElement,
 };

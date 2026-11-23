@@ -35,8 +35,7 @@ pub(crate) struct Platform
     pub m_events: EventPump,
 }
 
-thread_local!
-{
+thread_local! {
     static PLATFORM: RefCell<Option<Platform>> = const { RefCell::new(None) };
 }
 
@@ -82,8 +81,7 @@ fn start() -> Result<Platform, LWJGLException>
 // runs body with sdl started, the first call starts it like lwjgl's Display class initializer
 pub(crate) fn with<R>(body: impl FnOnce(&mut Platform) -> R) -> Result<R, LWJGLException>
 {
-    PLATFORM.with(|platform|
-    {
+    PLATFORM.with(|platform| {
         let mut platform: RefMut<Option<Platform>> = platform.borrow_mut();
         if platform.is_none()
         {

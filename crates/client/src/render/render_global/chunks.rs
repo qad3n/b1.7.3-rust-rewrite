@@ -1,6 +1,5 @@
 use crate::gui::FontRenderer;
-use crate::render::
-{
+use crate::render::{
     EntityRenderer, EntitySorter, ICamera, RenderGlobal, RenderHelper, RenderManager, RenderSorter, Tessellator,
     TileEntityRenderer, WorldRenderer,
 };

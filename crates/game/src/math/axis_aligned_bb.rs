@@ -4,8 +4,7 @@ use jvm::floating_decimal::doubleToString;
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static BOUNDING_BOXES: JArrayList<Rc<AxisAlignedBB>> = JArrayList::new();
     static NUM_BOUNDING_BOXES_IN_USE: Cell<i32> = const { Cell::new(0) };
 }
@@ -47,8 +46,7 @@ impl AxisAlignedBB
 
     pub fn getBoundingBoxFromPool(minX: f64, minY: f64, minZ: f64, maxX: f64, maxY: f64, maxZ: f64) -> Rc<Self>
     {
-        BOUNDING_BOXES.with(|boxes|
-        {
+        BOUNDING_BOXES.with(|boxes| {
             let used: i32 = NUM_BOUNDING_BOXES_IN_USE.with(Cell::get);
             if used >= boxes.size()
             {
@@ -65,8 +63,7 @@ impl AxisAlignedBB
 
     fn new(minX: f64, minY: f64, minZ: f64, maxX: f64, maxY: f64, maxZ: f64) -> Self
     {
-        Self
-        {
+        Self {
             m_minX: Cell::new(minX),
             m_minY: Cell::new(minY),
             m_minZ: Cell::new(minZ),

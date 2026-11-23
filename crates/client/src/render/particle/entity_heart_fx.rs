@@ -43,8 +43,7 @@ pub fn floatUpward(this: &Rc<Entity>, drag: f32)
     entity_fx::groundFriction(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityHeartFX",
     m_parent: Some(&entity_fx::CLASS),
     renderParticle: renderGrowing,

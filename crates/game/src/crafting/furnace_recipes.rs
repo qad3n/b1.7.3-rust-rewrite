@@ -4,8 +4,7 @@ use jvm::hash_map::JHashMap;
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static SMELTING_BASE: OnceCell<Rc<FurnaceRecipes>> = const { OnceCell::new() };
 }
 

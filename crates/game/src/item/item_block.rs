@@ -76,8 +76,7 @@ fn onItemUse(
         // mods may refuse a placement
         let meta: i32 = this.getPlacedBlockMetadata(stack.getItemDamage());
 
-        if crate::hooks::fire(crate::hooks::GameEvent::BlockPlace
-        {
+        if crate::hooks::fire(crate::hooks::GameEvent::BlockPlace {
             world,
             x,
             y,
@@ -115,8 +114,7 @@ fn onItemUse(
     false
 }
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemBlock",
     m_parent: Some(&ITEM),
     onItemUse,

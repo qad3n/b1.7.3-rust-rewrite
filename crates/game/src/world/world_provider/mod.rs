@@ -16,8 +16,7 @@ pub use world_provider_surface::WORLD_PROVIDER_SURFACE;
 
 const PI_F: f32 = std::f32::consts::PI;
 
-crate::vtable!
-{
+crate::vtable! {
     WorldProviderClass for WorldProvider
     {
         fn generateLightBrightnessTable();
@@ -55,8 +54,7 @@ impl WorldProvider
 {
     pub fn alloc(class: &'static WorldProviderClass) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_class: class,
             m_worldObj: Field::new(None),
             m_worldChunkMgr: Field::new(None),
@@ -105,8 +103,7 @@ fn generateLightBrightnessTable(this: &Rc<WorldProvider>)
 {
     let f: f32 = 0.05;
 
-    this.m_lightBrightnessTable.update(|table|
-    {
+    this.m_lightBrightnessTable.update(|table| {
         for i in 0..=15
         {
             let f1: f32 = 1.0 - i as f32 / 15.0;
@@ -177,15 +174,13 @@ fn getFogColor(_this: &Rc<WorldProvider>, timeOfDay: f32, _tickDelta: f32) -> Rc
     Vec3D::createVector(f1 as f64, f2 as f64, f3 as f64)
 }
 
-pub const WORLD_PROVIDER: WorldProviderClass = WorldProviderClass
-{
+pub const WORLD_PROVIDER: WorldProviderClass = WorldProviderClass {
     m_name: "WorldProvider",
     m_parent: None,
     m_interfaces: &[],
     generateLightBrightnessTable,
     registerWorldChunkManager: |this| this.m_worldChunkMgr.set(Some(WorldChunkManager::new(&this.world()))),
-    getChunkProvider: |this|
-    {
+    getChunkProvider: |this| {
         let world: Rc<World> = this.world();
         ChunkProviderGenerate::new(&world, world.getRandomSeed())
     },

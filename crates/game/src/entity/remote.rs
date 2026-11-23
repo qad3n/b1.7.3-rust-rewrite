@@ -29,8 +29,7 @@ mod placement
     pub const SETTLE: f64 = 0.01;
 }
 
-thread_local!
-{
+thread_local! {
     static CLIENT_TICK: Cell<i32> = const { Cell::new(0) };
     static SERVER_TICK: Cell<Option<i32>> = const { Cell::new(None) };
 }
@@ -73,8 +72,7 @@ impl Pose
 
     fn lerp(&self, to: &Self, t: f64) -> Self
     {
-        Self
-        {
+        Self {
             m_pos: math_helper::lerp3(self.m_pos, to.m_pos, t),
             m_yaw: math_helper::lerpDegrees(self.m_yaw, to.m_yaw, t),
             m_pitch: math_helper::lerpDegrees(self.m_pitch, to.m_pitch, t),

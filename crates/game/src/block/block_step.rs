@@ -40,15 +40,13 @@ fn getBlockTextureFromSideAndMetadata(_this: &Rc<Block>, face: i32, metadata: i3
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockStep",
     m_parent: Some(&BLOCK),
     getBlockTextureFromSideAndMetadata,
     getBlockTextureFromSide: |this, face| this.getBlockTextureFromSideAndMetadata(face, 0),
     isOpaqueCube: |this| blockType(this),
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         if !Rc::ptr_eq(this, &Block::stairSingle())
         {
             (BLOCK.onBlockAdded)(this, world, x, y, z);
@@ -72,8 +70,7 @@ pub const CLASS: BlockClass = BlockClass
     quantityDropped: |this, _| if blockType(this) { 2 } else { 1 },
     damageDropped: |_, metadata| metadata,
     renderAsNormalBlock: |this| blockType(this),
-    shouldSideBeRendered: |this, world, x, y, z, face|
-    {
+    shouldSideBeRendered: |this, world, x, y, z, face| {
         if !Rc::ptr_eq(this, &Block::stairSingle())
         {
             (BLOCK.shouldSideBeRendered)(this, world, x, y, z, face);

@@ -46,8 +46,7 @@ pub fn describe(event: &GameEvent<'_>) -> Option<String>
         GameEvent::BucketFill { player, stack, .. } => format!("{} filled {}", name(player), stackName(stack)),
 
         // environment damage fires every tick before the hurt cooldown so only attacks by an entity log
-        GameEvent::LivingAttack
-        {
+        GameEvent::LivingAttack {
             entity,
             damage: DamageSource { m_attacker: Some(attacker), m_kind: kind, .. },
             amount,
@@ -107,8 +106,7 @@ fn position(entity: &Entity) -> String
 
 fn blockName(block: i32, meta: i32) -> String
 {
-    let id: String = registry::with(|registries|
-    {
+    let id: String = registry::with(|registries| {
         registries.m_blocks.byNumeric(block).map_or_else(|| format!("block {block}"), |row| row.m_id.to_string())
     });
 
@@ -131,8 +129,7 @@ fn stackName(stack: &ItemStack) -> String
     }
     else
     {
-        registry::with(|registries|
-        {
+        registry::with(|registries| {
             registries.m_items.byNumeric(item).map_or_else(|| format!("item {item}"), |row| row.m_id.to_string())
         })
     };

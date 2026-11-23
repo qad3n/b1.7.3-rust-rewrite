@@ -11,15 +11,13 @@ struct Task
     m_handler: Handle,
 }
 
-thread_local!
-{
+thread_local! {
     static TASKS: RefCell<Vec<Task>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn register(modIndex: usize, id: Identifier, handler: Handle) -> Result<(), String>
 {
-    TASKS.with(|tasks|
-    {
+    TASKS.with(|tasks| {
         let mut tasks = tasks.borrow_mut();
         if tasks.iter().any(|task| task.m_id == id)
         {
@@ -34,8 +32,7 @@ pub fn register(modIndex: usize, id: Identifier, handler: Handle) -> Result<(), 
 // the tasks of mods the joining client also runs, in load order
 pub fn forPeer(peer: &Hello) -> Vec<Identifier>
 {
-    TASKS.with(|tasks|
-    {
+    TASKS.with(|tasks| {
         tasks
             .borrow()
             .iter()

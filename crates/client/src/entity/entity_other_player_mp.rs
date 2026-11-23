@@ -97,8 +97,7 @@ fn outfitWithItem(this: &Rc<Entity>, slot: i32, item: i32, metadata: i32)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityOtherPlayerMP",
     m_parent: Some(&entity_player::CLASS),
     resetHeight: |this| this.m_yOffset.set(0.0),

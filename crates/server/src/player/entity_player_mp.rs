@@ -3,8 +3,7 @@ use crate::player::{EntityTracker, ItemInWorldManager};
 use crate::server::MinecraftServer;
 use crate::world::world_server;
 use common::world::ChunkCoordIntPair;
-use game::container::
-{
+use game::container::{
     Container, ICrafting, container_chest, container_dispenser, container_furnace, container_workbench,
 };
 use game::damage::{DamageKind, DamageSource};
@@ -16,8 +15,7 @@ use game::inventory::{IInventory, InventoryPlayer};
 use game::item::{Item, ItemStack};
 use game::locale::StringTranslate;
 use game::network::packet::Packet;
-use game::network::packets::
-{
+use game::network::packets::{
     Packet3Chat, Packet5PlayerInventory, Packet8UpdateHealth, Packet17Sleep, Packet18Animation, Packet22Collect,
     Packet39AttachEntity, Packet51MapChunk, Packet100OpenWindow, Packet101CloseWindow, Packet103SetSlot,
     Packet104WindowItems, Packet105UpdateProgressbar, Packet200Statistic,
@@ -113,8 +111,7 @@ pub fn new(
     interactionManager: &Rc<ItemInWorldManager>,
 ) -> Rc<Entity>
 {
-    let ext: PlayerMPExt = PlayerMPExt
-    {
+    let ext: PlayerMPExt = PlayerMPExt {
         m_living: LivingFields::default(),
         m_player: PlayerFields::default(),
         m_playerNetServerHandler: Field::new(None),
@@ -709,8 +706,7 @@ fn addChatMessage(this: &Rc<Entity>, message: &str)
     netServerHandler(this).sendPacket(Box::new(Packet3Chat::new(JString::from(s.as_str()))));
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityPlayerMP",
     m_parent: Some(&entity_player::CLASS),
     m_interfaces: &["ICrafting"],

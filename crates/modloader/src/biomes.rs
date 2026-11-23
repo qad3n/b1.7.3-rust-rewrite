@@ -34,8 +34,7 @@ struct Source
 // a column a mod turned to another biome, by dimension id and block x and z
 type Column = (Identifier, i32, i32);
 
-thread_local!
-{
+thread_local! {
     // sources by the address of the chunk manager they answer for
     static SOURCES: RefCell<HashMap<usize, Rc<Source>>> = RefCell::new(HashMap::new());
     // columns mods turned to other biomes, saved with the world and sent to every client
@@ -65,8 +64,7 @@ impl Source
 
         let chunk: ChunkInfo = ChunkInfo { world: self.m_dimension, x: chunkX, z: chunkZ, seed: world.getRandomSeed() };
 
-        let reply: Option<GuestReply> = crate::host::context::withWorld(&world, ||
-        {
+        let reply: Option<GuestReply> = crate::host::context::withWorld(&world, || {
             runtime.call(&GuestCall::BiomeSource { handler: self.m_handler, chunk })
         });
         match reply
@@ -109,8 +107,7 @@ impl Source
         let from: Column = (self.m_id.clone(), x0, i32::MIN);
         let to: Column = (self.m_id.clone(), x0 + 15, i32::MAX);
 
-        OVERRIDES.with(|overrides|
-        {
+        OVERRIDES.with(|overrides| {
             for ((_, x, z), biome) in overrides.borrow().range(from..=to)
             {
                 let Some(index) = self.m_ids.iter().position(|id| id == biome).filter(|_| (z0..z0 + 16).contains(z))
@@ -191,12 +188,10 @@ fn loadBlockGeneratorData(
 }
 
 // WorldChunkManagerHell with every column asked of the mod
-pub const MOD_BIOME_SOURCE: WorldChunkManagerClass = WorldChunkManagerClass
-{
+pub const MOD_BIOME_SOURCE: WorldChunkManagerClass = WorldChunkManagerClass {
     m_name: "WorldChunkManagerMod",
     m_parent: Some(&WORLD_CHUNK_MANAGER_HELL),
-    getBiomeGenAtChunkCoord: |this, pos|
-    {
+    getBiomeGenAtChunkCoord: |this, pos| {
         with(
             this,
             |source| source.biome(pos.m_chunkXPos << 4, pos.m_chunkZPos << 4),
@@ -204,22 +199,18 @@ pub const MOD_BIOME_SOURCE: WorldChunkManagerClass = WorldChunkManagerClass
         )
     },
 
-    getBiomeGenAt: |this, x, z|
-    {
+    getBiomeGenAt: |this, x, z| {
         with(this, |source| source.biome(x, z), || (WORLD_CHUNK_MANAGER_HELL.getBiomeGenAt)(this, x, z))
     },
 
-    getTemperature: |this, x, z|
-    {
+    getTemperature: |this, x, z| {
         with(this, |source| source.climate(x, z).0, || (WORLD_CHUNK_MANAGER_HELL.getTemperature)(this, x, z))
     },
 
-    getTemperatures: |this, temperatures, x, z, sizeX, sizeZ|
-    {
+    getTemperatures: |this, temperatures, x, z, sizeX, sizeZ| {
         with(
             this,
-            |source|
-            {
+            |source| {
                 let mut values: Vec<f64> = Vec::with_capacity((sizeX * sizeZ) as usize);
 
                 for dx in 0..sizeX
@@ -255,8 +246,7 @@ pub fn manager(
     let specs: Vec<dimensions::ModBiome> = dimensions::biomes();
     let climates: Vec<(f64, f64)> = ids
         .iter()
-        .map(|id|
-        {
+        .map(|id| {
             specs
                 .iter()
                 .find(|biome| biome.m_id == *id)
@@ -269,8 +259,7 @@ pub fn manager(
     let mut manager: Rc<WorldChunkManager> = WorldChunkManager::newHell(Rc::clone(&biomes[0]), temperature, rainfall);
     Rc::get_mut(&mut manager).expect("a new chunk manager has one owner").m_class = &MOD_BIOME_SOURCE;
 
-    let source: Source = Source
-    {
+    let source: Source = Source {
         m_mod: modIndex,
         m_handler: handler,
         m_dimension: dimension.m_numeric,
@@ -319,8 +308,7 @@ pub fn spawns(biome: &Identifier, kind: mod_protocol::spec::CreatureKind) -> Res
     let entries: Vec<SpawnEntry> = crate::entities::spawnList(&object, kind)
         .toVec()
         .iter()
-        .filter_map(|entry|
-        {
+        .filter_map(|entry| {
             let entity: Identifier = crate::modify::spawnEntity(entry.m_entityClass)?;
             Some(SpawnEntry { entity, weight: entry.m_spawnRarityRate })
         })
@@ -375,13 +363,11 @@ pub fn turn(dimension: Identifier, x: i32, z: i32, biome: Identifier)
 // every turned column, for a client that just joined
 pub fn columns() -> Vec<crate::network::loader::BiomeColumn>
 {
-    OVERRIDES.with(|overrides|
-    {
+    OVERRIDES.with(|overrides| {
         overrides
             .borrow()
             .iter()
-            .map(|((dimension, x, z), biome)| crate::network::loader::BiomeColumn
-            {
+            .map(|((dimension, x, z), biome)| crate::network::loader::BiomeColumn {
                 dimension: dimension.to_string(),
                 x: *x,
                 z: *z,
@@ -396,8 +382,7 @@ pub fn load(world: &World)
     let rows: Vec<(String, i32, i32, String)> = crate::persist::load(world, OVERRIDES_FILE).unwrap_or_default();
     let loaded: BTreeMap<Column, Identifier> = rows
         .into_iter()
-        .filter_map(|(dimension, x, z, biome)|
-        {
+        .filter_map(|(dimension, x, z, biome)| {
             Some(((Identifier::parse(&dimension).ok()?, x, z), Identifier::parse(&biome).ok()?))
         })
         .collect();
@@ -406,8 +391,7 @@ pub fn load(world: &World)
 
 pub fn save(world: &World)
 {
-    let rows: Vec<(String, i32, i32, String)> = OVERRIDES.with(|overrides|
-    {
+    let rows: Vec<(String, i32, i32, String)> = OVERRIDES.with(|overrides| {
         overrides
             .borrow()
             .iter()
@@ -431,8 +415,7 @@ struct Placed
     m_biome: Rc<BiomeGenBase>,
 }
 
-thread_local!
-{
+thread_local! {
     // built on first use after each tag change, an empty list costs one check per column
     static OVERWORLD: RefCell<Option<Rc<Vec<Placed>>>> = const { RefCell::new(None) };
 }
@@ -458,8 +441,7 @@ fn placed() -> Rc<Vec<Placed>>
     let list: Vec<Placed> = dimensions::biomes()
         .into_iter()
         .filter(|biome| !biome.m_id.isVanilla() && tagged.contains(&biome.m_id))
-        .filter_map(|biome|
-        {
+        .filter_map(|biome| {
             let reach: f64 = CLIMATE_REACH * (f64::from(biome.m_spec.weight.max(1)) / BASE_WEIGHT).sqrt();
             let climate: (f64, f64) = (f64::from(biome.m_spec.temperature), f64::from(biome.m_spec.rainfall));
             Some(Placed { m_climate: climate, m_reach: reach, m_biome: crate::worlds::modBiome(&biome.m_id)? })

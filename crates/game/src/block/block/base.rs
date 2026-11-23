@@ -98,8 +98,7 @@ pub(crate) fn dropBlockAsItemWithChance(
     }
 
     // mods may replace the drops of a harvested block
-    if crate::hooks::fire(crate::hooks::GameEvent::HarvestDrops
-    {
+    if crate::hooks::fire(crate::hooks::GameEvent::HarvestDrops {
         world,
         x,
         y,
@@ -120,8 +119,7 @@ pub(crate) fn dropBlockAsItemWithChance(
     if let Some(table) = table
     {
         let harvester: Option<Rc<Entity>> = loot::harvester();
-        let context: loot::LootContext = loot::LootContext
-        {
+        let context: loot::LootContext = loot::LootContext {
             m_world: Some(world),
             m_pos: Some([x, y, z]),
             m_block: this.m_blockID,

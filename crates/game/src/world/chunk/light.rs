@@ -398,8 +398,7 @@ pub(crate) fn setChunkData(
             let k: i32 = this.index(i, minY, j);
             let l: i32 = maxY - minY;
 
-            this.m_blocks.update(|blocks|
-            {
+            this.m_blocks.update(|blocks| {
                 blocks[k as usize..(k + l) as usize].copy_from_slice(&data[size as usize..(size + l) as usize])
             });
 
@@ -419,8 +418,7 @@ pub(crate) fn setChunkData(
                 let k2: i32 = this.index(i1, minY, l1) >> 1;
                 let j3: i32 = (maxY - minY) / 2;
 
-                target.m_data.update(|nibbles|
-                {
+                target.m_data.update(|nibbles| {
                     nibbles[k2 as usize..(k2 + j3) as usize].copy_from_slice(&data[size as usize..(size + j3) as usize])
                 });
 
@@ -469,8 +467,7 @@ pub(crate) fn getChunkData(
             let j1: i32 = this.index(l, minY, i1);
             let k1: i32 = maxY - minY;
 
-            this.m_blocks.with(|blocks|
-            {
+            this.m_blocks.with(|blocks| {
                 data[size as usize..(size + k1) as usize].copy_from_slice(&blocks[j1 as usize..(j1 + k1) as usize])
             });
 
@@ -487,8 +484,7 @@ pub(crate) fn getChunkData(
                 let j3: i32 = this.index(l1, minY, k2) >> 1;
                 let i4: i32 = (maxY - minY) / 2;
 
-                source.m_data.with(|nibbles|
-                {
+                source.m_data.with(|nibbles| {
                     data[size as usize..(size + i4) as usize].copy_from_slice(&nibbles[j3 as usize..(j3 + i4) as usize])
                 });
 

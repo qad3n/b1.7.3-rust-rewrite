@@ -49,19 +49,16 @@ fn getSaveDirectoryName(this: &GuiScreen)
     fields(this).m_folderName.set(GuiCreateWorld::generateUnusedFolderName(&*saveLoader, &folderName.to_string()));
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiCreateWorld",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         worldName(this).updateCursorCounter();
         seedField(this).updateCursorCounter();
     },
 
-    initGui: |this|
-    {
+    initGui: |this| {
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         Keyboard::enableRepeatEvents(true);
@@ -90,8 +87,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         getSaveDirectoryName(this);
     },
     onGuiClosed: |_| Keyboard::enableRepeatEvents(false),
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -138,8 +134,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         if worldName(this).m_isFocused.get()
         {
             worldName(this).textboxKeyTyped(chr, key);
@@ -158,15 +153,13 @@ const CLASS: GuiScreenClass = GuiScreenClass
         getSaveDirectoryName(this);
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         (GUI_SCREEN.mouseClicked)(this, mouseX, mouseY, button);
         worldName(this).mouseClicked(mouseX, mouseY, button);
         seedField(this).mouseClicked(mouseX, mouseY, button);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         this.drawDefaultBackground();
@@ -193,8 +186,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         (GUI_SCREEN.drawScreen)(this, mouseX, mouseY, tickDelta);
     },
 
-    selectNextField: |this|
-    {
+    selectNextField: |this| {
         let focusName: bool = !worldName(this).m_isFocused.get();
         worldName(this).setFocused(focusName);
         seedField(this).setFocused(!focusName);
@@ -208,8 +200,7 @@ impl GuiCreateWorld
 {
     pub fn new(parent: &Rc<GuiScreen>) -> Rc<GuiScreen>
     {
-        let ext: CreateWorldExt = CreateWorldExt
-        {
+        let ext: CreateWorldExt = CreateWorldExt {
             m_parent: Rc::clone(parent),
             m_textboxWorldName: Field::new(None),
             m_textboxSeed: Field::new(None),

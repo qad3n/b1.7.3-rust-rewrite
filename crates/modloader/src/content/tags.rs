@@ -54,8 +54,7 @@ type Key = (Scope, Identifier);
 type Entries = BTreeMap<Key, BTreeSet<TagEntry>>;
 
 // shared lists such as c:ores/ruby that mods fill and read without depending on each other
-thread_local!
-{
+thread_local! {
     static TAGS: RefCell<Entries> = const { RefCell::new(BTreeMap::new()) };
     // the client's own tags while a modded server's tags stand in for them
     static LOCAL: RefCell<Option<Entries>> = const { RefCell::new(None) };
@@ -74,8 +73,7 @@ pub fn addEntries(registry: impl Into<Scope>, tag: Identifier, entries: Vec<TagE
 {
     let registry: Scope = registry.into();
 
-    TAGS.with(|tags|
-    {
+    TAGS.with(|tags| {
         let mut tags: RefMut<Entries> = tags.borrow_mut();
         let members: &mut BTreeSet<TagEntry> = tags.entry((registry, tag)).or_default();
 
@@ -167,8 +165,7 @@ pub fn push()
         let ids: Vec<i32> = match row.m_registry
         {
             Registry::Block => numericBlocks(&members).into_iter().collect(),
-            Registry::Item => crate::registry::with(|registries|
-            {
+            Registry::Item => crate::registry::with(|registries| {
                 members.keys().filter_map(|member| numeric(registries, row.m_registry, member)).collect()
             }),
         };
@@ -292,8 +289,7 @@ pub fn applySynced(text: &str) -> Result<(), String>
 
     let own: Entries = TAGS.with(|tags| std::mem::replace(&mut *tags.borrow_mut(), synced));
 
-    LOCAL.with(|local|
-    {
+    LOCAL.with(|local| {
         local.borrow_mut().get_or_insert(own);
     });
 
@@ -313,8 +309,7 @@ pub fn restoreLocal()
 // members of one tag with nested tags expanded, each marked required when any path to it is
 fn resolved(registry: &Scope, tag: &Identifier, problems: &mut Vec<String>) -> BTreeMap<Identifier, bool>
 {
-    TAGS.with(|tags|
-    {
+    TAGS.with(|tags| {
         let mut members: BTreeMap<Identifier, bool> = BTreeMap::new();
         expand(&tags.borrow(), registry, tag, &mut Vec::new(), &mut members, problems);
         members

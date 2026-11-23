@@ -19,8 +19,7 @@ mod chunk
 
 const DEFAULT_GROUND: i32 = 64;
 
-thread_local!
-{
+thread_local! {
     // one biome per mod dimension, keyed by its identifier so a remapped numeric id never picks another's biome
     static BIOMES: RefCell<HashMap<mod_protocol::Identifier, Rc<BiomeGenBase>>> = RefCell::new(HashMap::new());
     // sky color of each mod dimension biome, keyed by the biome object
@@ -41,12 +40,10 @@ pub fn setSkyTime(dimension: i32, time: Option<i64>)
 fn biomeKey(biome: &Rc<BiomeGenBase>) -> usize { Rc::as_ptr(biome) as usize }
 
 // a mod dimension's biome paints the sky with the dimension's color, as BiomeGenSky does for the sky dimension
-const MOD_BIOME: BiomeGenBaseClass = BiomeGenBaseClass
-{
+const MOD_BIOME: BiomeGenBaseClass = BiomeGenBaseClass {
     m_name: "BiomeGenMod",
     m_parent: Some(&game::worldgen::BIOME_GEN_BASE),
-    getSkyColorByTemp: |this, temperature|
-    {
+    getSkyColorByTemp: |this, temperature| {
         SKIES
             .with(|skies| skies.borrow().get(&biomeKey(this)).copied())
             .unwrap_or_else(|| (game::worldgen::BIOME_GEN_BASE.getSkyColorByTemp)(this, temperature))
@@ -61,8 +58,7 @@ fn blockId(id: Option<&mod_protocol::Identifier>, fallback: i32) -> i32
     id.and_then(|id| crate::registry::with(|registries| registries.blockId(id))).unwrap_or(fallback)
 }
 
-thread_local!
-{
+thread_local! {
     // one biome object per mod biome, shared by every dimension that lists it
     static MOD_BIOMES: RefCell<HashMap<mod_protocol::Identifier, Rc<BiomeGenBase>>> = RefCell::new(HashMap::new());
 }
@@ -295,12 +291,10 @@ fn fogColor(this: &Rc<WorldProvider>, timeOfDay: f32, tickDelta: f32) -> Rc<Vec3
     }
 }
 
-pub const MOD_PROVIDER: WorldProviderClass = WorldProviderClass
-{
+pub const MOD_PROVIDER: WorldProviderClass = WorldProviderClass {
     m_name: "WorldProviderMod",
     m_parent: Some(&WORLD_PROVIDER),
-    registerWorldChunkManager: |this|
-    {
+    registerWorldChunkManager: |this| {
         let dimension: i32 = this.m_worldType.get();
         let Some(spec) = dimensions::dimension(dimension)
         else
@@ -316,14 +310,12 @@ pub const MOD_PROVIDER: WorldProviderClass = WorldProviderClass
         this.m_hasNoSky.set(!spec.m_spec.has_sky);
     },
 
-    getChunkProvider: |this|
-    {
+    getChunkProvider: |this| {
         let world: Rc<World> = this.world();
         let flat: Option<ModDimension> = spec(this);
         let fill: i32 = blockId(flat.as_ref().and_then(|spec| spec.m_spec.fill_block.as_ref()), Block::STONE);
 
-        let ground: i32 = flat.map_or(DEFAULT_GROUND, |spec|
-        {
+        let ground: i32 = flat.map_or(DEFAULT_GROUND, |spec| {
             if spec.m_spec.ground_height > 0
             {
                 spec.m_spec.ground_height
@@ -337,8 +329,7 @@ pub const MOD_PROVIDER: WorldProviderClass = WorldProviderClass
         let dimension: i32 = this.m_worldType.get();
         let terrain: Option<(usize, Handle)> = spec(this).and_then(|spec| dimensions::terrain(&spec.m_id));
 
-        Rc::new(FlatGenerator
-        {
+        Rc::new(FlatGenerator {
             m_world: Rc::downgrade(&world),
             m_fill: fill,
             m_ground: ground,
@@ -348,15 +339,13 @@ pub const MOD_PROVIDER: WorldProviderClass = WorldProviderClass
         })
     },
     getFogColor: fogColor,
-    calculateCelestialAngle: |this, time, tickDelta|
-    {
+    calculateCelestialAngle: |this, time, tickDelta| {
         let dimension: i32 = this.m_worldType.get();
         let shown: i64 = SKY_TIMES.with(|times| times.borrow().get(&dimension).copied()).unwrap_or(time);
         (WORLD_PROVIDER.calculateCelestialAngle)(this, shown, tickDelta)
     },
 
-    canCoordinateBeSpawn: |this, x, z|
-    {
+    canCoordinateBeSpawn: |this, x, z| {
         this.world().getChunkFromChunkCoords(x >> 4, z >> 4).getHeightValue(x & 15, z & 15) > 0
     },
     canRespawnHere: |this| spec(this).is_some_and(|dimension| dimension.m_spec.beds),

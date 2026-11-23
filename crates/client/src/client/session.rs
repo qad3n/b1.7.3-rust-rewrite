@@ -4,8 +4,7 @@ use jvm::field::Field;
 use std::cell::OnceCell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static REGISTERED_BLOCKS_LIST: OnceCell<Rc<JArrayList<Rc<Block>>>> = const { OnceCell::new() };
 }
 

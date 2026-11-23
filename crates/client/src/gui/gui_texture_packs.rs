@@ -230,8 +230,7 @@ fn isSelected(slot: &Rc<GuiSlot>, index: i32) -> bool
     index as usize <= selected
 }
 
-const TEXTURE_PACK_SLOT: GuiSlotClass = GuiSlotClass
-{
+const TEXTURE_PACK_SLOT: GuiSlotClass = GuiSlotClass {
     m_name: "GuiTexturePackSlot",
     m_parent: Some(&GUI_SLOT),
     m_interfaces: &[],
@@ -259,13 +258,11 @@ fn refreshPending(this: &GuiScreen)
         .collect();
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiTexturePacks",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let ext: &TexturePacksExt = fields(this);
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
         let center: i32 = this.m_width.get() / 2;
@@ -308,8 +305,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         ext.m_guiTexturePackSlot.set(Some(slot));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -342,8 +338,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
     },
     mouseClicked: |this, mouseX, mouseY, button| (GUI_SCREEN.mouseClicked)(this, mouseX, mouseY, button),
     mouseMovedOrUp: |this, mouseX, mouseY, button| (GUI_SCREEN.mouseMovedOrUp)(this, mouseX, mouseY, button),
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let ext: &TexturePacksExt = fields(this);
         ext.m_mouse.set((mouseX, mouseY));
         ext.m_lastHover.set(ext.m_hover.take());
@@ -375,8 +370,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         (GUI_SCREEN.drawScreen)(this, mouseX, mouseY, tickDelta);
     },
 
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         (GUI_SCREEN.updateScreen)(this);
 
         let ext: &TexturePacksExt = fields(this);
@@ -391,8 +385,7 @@ impl GuiTexturePacks
 {
     pub fn new(parent: &Rc<GuiScreen>) -> Rc<GuiScreen>
     {
-        let ext: TexturePacksExt = TexturePacksExt
-        {
+        let ext: TexturePacksExt = TexturePacksExt {
             m_guiScreen: Rc::clone(parent),
             m_cooldown: Cell::new(-1),
             m_fileLocation: Field::new(String::new()),

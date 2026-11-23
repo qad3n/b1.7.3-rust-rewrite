@@ -45,8 +45,7 @@ pub struct StackBatch
     pub stacks: Vec<Stack>,
 }
 
-thread_local!
-{
+thread_local! {
     // component types whose values clients need, such as a charge a tooltip or a durability bar shows
     static SYNCED: RefCell<BTreeSet<String>> = const { RefCell::new(BTreeSet::new()) };
 }
@@ -65,8 +64,7 @@ pub fn register(id: Identifier, synced: bool) -> Result<(), String>
 
 fn synced(stack: &ItemStack) -> Attachments
 {
-    SYNCED.with(|types|
-    {
+    SYNCED.with(|types| {
         let types = types.borrow();
         stack
             .m_components
@@ -155,8 +153,7 @@ pub fn outgoing(player: &Rc<Entity>, packet: &dyn Packet) -> Option<StackBatch>
     let any: &dyn Any = packet;
     let stacks: Vec<Stack> = holders(any)
         .into_iter()
-        .filter_map(|holder|
-        {
+        .filter_map(|holder| {
             let stack: Rc<ItemStack> = holderStack(player, &holder)?;
             let components: Attachments = synced(&stack);
             (!components.is_empty()).then_some(Stack { holder, components })

@@ -15,8 +15,7 @@ use lwjgl::opengl::GL11;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-thread_local!
-{
+thread_local! {
     static ITEM_RENDERER: RenderItem = RenderItem::new();
 }
 
@@ -67,8 +66,7 @@ fn renderStatIcon(this: &GuiScreen, x: i32, y: i32, icon: i32)
     let mc: Rc<Minecraft> = this.mc();
     let iconIndex: i32 = Item::byIdOrNpe(icon).getIconFromDamage(0);
 
-    ITEM_RENDERER.with(|renderer|
-    {
+    ITEM_RENDERER.with(|renderer| {
         renderer.drawItemIntoGui(
             &this.fontRenderer(),
             &mc.m_renderEngine.get().orNpe(),
@@ -121,8 +119,7 @@ struct StatsListKind
     m_headers: [&'static str; 3],
 }
 
-const BLOCK_STATS: StatsListKind = StatsListKind
-{
+const BLOCK_STATS: StatsListKind = StatsListKind {
     m_class: &SLOT_STATS_BLOCK,
     m_source: || StatList::mined().toVec(),
     m_filter: [StatColumn::Used, StatColumn::Crafted],
@@ -132,8 +129,7 @@ const BLOCK_STATS: StatsListKind = StatsListKind
     m_headers: ["stat.crafted", "stat.used", "stat.mined"],
 };
 
-const ITEM_STATS: StatsListKind = StatsListKind
-{
+const ITEM_STATS: StatsListKind = StatsListKind {
     m_class: &SLOT_STATS_ITEM,
     m_source: || StatList::used().toVec(),
     m_filter: [StatColumn::Broken, StatColumn::Crafted],
@@ -386,8 +382,7 @@ fn drawStatsSlot(slot: &Rc<GuiSlot>, index: i32, x: i32, y: i32, _height: i32, _
     }
 }
 
-const SLOT_STATS: GuiSlotClass = GuiSlotClass
-{
+const SLOT_STATS: GuiSlotClass = GuiSlotClass {
     m_name: "GuiStats$GuiSlotStats",
     m_parent: Some(&GUI_SLOT),
     m_interfaces: &[],
@@ -395,8 +390,7 @@ const SLOT_STATS: GuiSlotClass = GuiSlotClass
     isSelected: |_, _| false,
     drawBackground: |slot| slotScreen(slot).drawDefaultBackground(),
     renderHeader,
-    headerClicked: |slot, x, _y|
-    {
+    headerClicked: |slot, x, _y| {
         let ext: &SlotStatsExt = slotFields(slot);
 
         let clicked: i32 = match x
@@ -419,8 +413,7 @@ const SLOT_STATS: GuiSlotClass = GuiSlotClass
     ..GUI_SLOT
 };
 
-const SLOT_STATS_BLOCK: GuiSlotClass = GuiSlotClass
-{
+const SLOT_STATS_BLOCK: GuiSlotClass = GuiSlotClass {
     m_name: "GuiSlotStatsBlock",
     m_parent: Some(&SLOT_STATS),
     m_interfaces: &[],
@@ -430,8 +423,7 @@ const SLOT_STATS_BLOCK: GuiSlotClass = GuiSlotClass
     ..SLOT_STATS
 };
 
-const SLOT_STATS_ITEM: GuiSlotClass = GuiSlotClass
-{
+const SLOT_STATS_ITEM: GuiSlotClass = GuiSlotClass {
     m_name: "GuiSlotStatsItem",
     m_parent: Some(&SLOT_STATS),
     m_interfaces: &[],
@@ -460,8 +452,7 @@ fn newSlotStats(this: &GuiScreen, kind: &'static StatsListKind) -> Rc<GuiSlot>
         }
     }
 
-    let ext: SlotStatsExt = SlotStatsExt
-    {
+    let ext: SlotStatsExt = SlotStatsExt {
         m_screen: Rc::downgrade(&this.rc()),
         m_kind: kind,
         m_clickedIconId: Cell::new(-1),
@@ -491,8 +482,7 @@ struct SlotGeneralExt
 
 fn generalScreen(slot: &GuiSlot) -> Rc<GuiScreen> { slot.ext::<SlotGeneralExt>().m_screen.upgrade().orNpe() }
 
-const SLOT_STATS_GENERAL: GuiSlotClass = GuiSlotClass
-{
+const SLOT_STATS_GENERAL: GuiSlotClass = GuiSlotClass {
     m_name: "GuiSlotStatsGeneral",
     m_parent: Some(&GUI_SLOT),
     m_interfaces: &[],
@@ -501,8 +491,7 @@ const SLOT_STATS_GENERAL: GuiSlotClass = GuiSlotClass
     isSelected: |_, _| false,
     getContentHeight: |slot| slot.getSize() * 10,
     drawBackground: |slot| generalScreen(slot).drawDefaultBackground(),
-    drawSlot: |slot, index, x, y, _, _|
-    {
+    drawSlot: |slot, index, x, y, _, _| {
         let this: Rc<GuiScreen> = generalScreen(slot);
         let font: Rc<FontRenderer> = this.fontRenderer();
         let statbase: Rc<StatBase> = StatList::general().get(index);
@@ -516,13 +505,11 @@ const SLOT_STATS_GENERAL: GuiSlotClass = GuiSlotClass
 
 fn selectedList(this: &GuiScreen) -> Rc<GuiSlot> { fields(this).m_selectedStatsList.get().orNpe() }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiStats",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let ext: &StatsExt = fields(this);
         ext.m_title.set(StatCollector::translateToLocal("gui.stats"));
 
@@ -551,8 +538,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         createButtons(this);
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -578,14 +564,12 @@ const CLASS: GuiScreenClass = GuiScreenClass
     },
 
     // rewrite: the wheel arrives as a release event and scrolls the shown list
-    mouseMovedOrUp: |this, mouseX, mouseY, button|
-    {
+    mouseMovedOrUp: |this, mouseX, mouseY, button| {
         selectedList(this).scrollWheel(Mouse::getEventDWheel());
         (GUI_SCREEN.mouseMovedOrUp)(this, mouseX, mouseY, button);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         selectedList(this).drawScreen(mouseX, mouseY, tickDelta);
         this.m_gui.drawCenteredString(
             &this.fontRenderer(),
@@ -654,8 +638,7 @@ impl GuiStats
 {
     pub fn new(parent: Rc<GuiScreen>, stats: Rc<StatFileWriter>) -> Rc<GuiScreen>
     {
-        let ext: StatsExt = StatsExt
-        {
+        let ext: StatsExt = StatsExt {
             m_parent: parent,
             m_title: Field::new("Select world".to_string()),
             m_generalStats: Field::new(None),

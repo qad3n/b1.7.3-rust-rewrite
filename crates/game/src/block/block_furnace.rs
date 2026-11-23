@@ -9,8 +9,7 @@ use jvm::throwable::OrNpe;
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static KEEP_FURNACE_INVENTORY: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -194,21 +193,18 @@ fn onBlockRemoval(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
     (block_container::CLASS.onBlockRemoval)(this, world, x, y, z);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockFurnace",
     m_parent: Some(&block_container::CLASS),
     idDropped: |_, _, _| Block::STONE_OVEN_IDLE,
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         (block_container::CLASS.onBlockAdded)(this, world, x, y, z);
         setDefaultDirection(world, x, y, z);
     },
     getBlockTexture,
     randomDisplayTick,
     getBlockTextureFromSide,
-    blockActivated: |_, world, x, y, z, player|
-    {
+    blockActivated: |_, world, x, y, z, player| {
         if world.m_multiplayerWorld.get()
         {
             return true;

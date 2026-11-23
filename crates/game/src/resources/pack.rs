@@ -61,8 +61,7 @@ impl Pack
 {
     pub fn new(name: &str, description: &[&str], layout: Layout, source: Source) -> Self
     {
-        Self
-        {
+        Self {
             m_name: name.to_owned(),
             m_description: description.iter().map(|line| truncate(line)).collect(),
             m_layout: layout,
@@ -228,8 +227,7 @@ fn filters(pack: &str, block: &Value) -> Vec<Filter>
     let entries: &[Value] = block.as_array().map_or(&[], Vec::as_slice);
     entries
         .iter()
-        .filter_map(|entry| -> Option<Filter>
-        {
+        .filter_map(|entry| -> Option<Filter> {
             let namespace: Option<Regex> = pattern(pack, entry.get("namespace"))?;
             let path: Option<Regex> = pattern(pack, entry.get("path"))?;
             Some(Filter { m_namespace: namespace, m_path: path })

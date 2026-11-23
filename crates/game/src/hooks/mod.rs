@@ -280,8 +280,7 @@ pub trait LoaderHooks
     fn overworldBiome(&self, _temperature: f64, _downfall: f64) -> Option<Rc<crate::worldgen::BiomeGenBase>> { None }
 }
 
-thread_local!
-{
+thread_local! {
     static HOOKS: Cell<Option<&'static dyn LoaderHooks>> = const { Cell::new(None) };
 }
 
@@ -442,12 +441,9 @@ pub fn itemByName(nbt: &NBTTagCompound) -> Option<i32>
 pub fn savesBlockNames() -> bool { active().is_some_and(|hooks| hooks.savesNames()) }
 
 // mod content reuses a vanilla constructor while the next constructed object takes a derived class
-macro_rules! class_override
-{
-    ($slot:ident, $with:ident, $take:ident, $class:ty) =>
-    {
-        thread_local!
-        {
+macro_rules! class_override {
+    ($slot:ident, $with:ident, $take:ident, $class:ty) => {
+        thread_local! {
             static $slot: Cell<Option<&'static $class>> = const { Cell::new(None) };
         }
 

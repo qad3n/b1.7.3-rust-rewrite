@@ -60,8 +60,7 @@ fn moveEntityWithHeading(this: &Rc<Entity>, sideways: f32, forwards: f32)
     living.m_walkAnimationProgress.set(living.m_walkAnimationProgress.get() + living.m_walkAnimationSpeed.get());
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityFlying",
     m_parent: Some(&entity_living::CLASS),
     fall: |_, _| {},

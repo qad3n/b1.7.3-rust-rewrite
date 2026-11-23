@@ -257,16 +257,14 @@ pub fn getItemBurnTime(item: Option<Rc<ItemStack>>) -> i32
     0
 }
 
-pub const CLASS: TileEntityClass = TileEntityClass
-{
+pub const CLASS: TileEntityClass = TileEntityClass {
     m_name: "TileEntityFurnace",
     m_parent: Some(&TILE_ENTITY),
     m_interfaces: &["IInventory"],
     getSizeInventory: |this| stacks(this).borrow().len() as i32,
     getStackInSlot: |this, index| stack(this, index),
     decrStackSize: |this, index, amount| tile_entity_chest::decrSlot(this, stacks(this), index, amount, false),
-    setInventorySlotContents: |this, index, item|
-    {
+    setInventorySlotContents: |this, index, item| {
         tile_entity_chest::setSlotContents(this, stacks(this), index, item, false)
     },
     getInvName: |_| "Furnace",
@@ -280,8 +278,7 @@ pub const CLASS: TileEntityClass = TileEntityClass
 
 pub fn create() -> Rc<TileEntity>
 {
-    let ext: FurnaceExt = FurnaceExt
-    {
+    let ext: FurnaceExt = FurnaceExt {
         m_furnaceItemStacks: RefCell::new(vec![None; 3]),
         m_furnaceBurnTime: Cell::new(0),
         m_currentItemBurnTime: Cell::new(0),

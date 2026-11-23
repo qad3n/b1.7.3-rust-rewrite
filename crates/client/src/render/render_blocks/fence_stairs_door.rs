@@ -91,8 +91,7 @@ impl RenderBlocks
         let f5: f32 = block.getBlockBrightness(&*world, x, y, z);
         let lit: bool = Block::lightValue(block.m_blockID) > 0;
 
-        let shade = |brightness: f32, ownLight: bool| -> f32
-        {
+        let shade = |brightness: f32, ownLight: bool| -> f32 {
             let f6: f32 = if ownLight { f5 } else { brightness };
             if lit { 1.0 } else { f6 }
         };

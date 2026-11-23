@@ -32,8 +32,7 @@ impl ButtonRect
 const ITEM_LIGHT_TILT: f32 = 120.0;
 const OPAQUE_WHITE: u32 = 0xFFFFFFFF;
 
-thread_local!
-{
+thread_local! {
     static ITEMS: OnceCell<Rc<RenderItem>> = const { OnceCell::new() };
 }
 

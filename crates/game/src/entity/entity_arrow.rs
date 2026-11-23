@@ -38,8 +38,7 @@ fn alloc() -> Rc<Entity>
 {
     Entity::alloc(
         &CLASS,
-        Box::new(ArrowFields
-        {
+        Box::new(ArrowFields {
             m_xTile: Cell::new(0),
             m_yTile: Cell::new(0),
             m_zTile: Cell::new(0),
@@ -446,14 +445,12 @@ fn onUpdate(this: &Rc<Entity>)
     this.setPosition(this.posX(), this.posY(), this.posZ());
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityArrow",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],
     entityInit: |_| {},
-    setVelocity: |this, x, y, z|
-    {
+    setVelocity: |this, x, y, z| {
         if faceVelocity(this, x, y, z)
         {
             this.m_prevRotationPitch.set(this.m_rotationPitch.get());
@@ -469,8 +466,7 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
     onUpdate,
-    writeEntityToNBT: |this, nbt: &NBTTagCompound|
-    {
+    writeEntityToNBT: |this, nbt: &NBTTagCompound| {
         let arrow: &ArrowFields = fields(this);
         nbt.setShort("xTile", arrow.m_xTile.get() as i16);
         nbt.setShort("yTile", arrow.m_yTile.get() as i16);
@@ -482,8 +478,7 @@ pub const CLASS: EntityClass = EntityClass
         nbt.setBoolean("player", arrow.m_doesArrowBelongToPlayer.get());
     },
 
-    readEntityFromNBT: |this, nbt: &NBTTagCompound|
-    {
+    readEntityFromNBT: |this, nbt: &NBTTagCompound| {
         let arrow: &ArrowFields = fields(this);
         arrow.m_xTile.set(nbt.getShort("xTile") as i32);
         arrow.m_yTile.set(nbt.getShort("yTile") as i32);
@@ -495,8 +490,7 @@ pub const CLASS: EntityClass = EntityClass
         arrow.m_doesArrowBelongToPlayer.set(nbt.getBoolean("player"));
     },
 
-    onCollideWithPlayer: |this, player|
-    {
+    onCollideWithPlayer: |this, player| {
         let world: Rc<World> = this.world();
         if world.m_multiplayerWorld.get()
         {

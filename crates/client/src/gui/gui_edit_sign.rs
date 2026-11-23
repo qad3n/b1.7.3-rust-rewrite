@@ -34,20 +34,17 @@ fn setSignLine(sign: &TileEntity, line: i32, value: JString)
     tile_entity_sign::fields(sign).m_signText.update(|text| text[line as usize] = Some(value));
 }
 
-pub const GUI_EDIT_SIGN: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_EDIT_SIGN: GuiScreenClass = GuiScreenClass {
     m_name: "GuiEditSign",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         this.m_controlList.clear();
         Keyboard::enableRepeatEvents(true);
         this.m_controlList.add(GuiButton::new(0, this.m_width.get() / 2 - 100, this.m_height.get() / 4 + 120, "Done"));
     },
 
-    onGuiClosed: |this|
-    {
+    onGuiClosed: |this| {
         Keyboard::enableRepeatEvents(false);
 
         let mc: Rc<Minecraft> = this.mc();
@@ -64,8 +61,7 @@ pub const GUI_EDIT_SIGN: GuiScreenClass = GuiScreenClass
         }
     },
     updateScreen: |this| fields(this).m_updateCounter.set(fields(this).m_updateCounter.get() + 1),
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -78,8 +74,7 @@ pub const GUI_EDIT_SIGN: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         let edit: &GuiEditSign = fields(this);
 
         if key == 200
@@ -108,8 +103,7 @@ pub const GUI_EDIT_SIGN: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let edit: &GuiEditSign = fields(this);
 
         this.drawDefaultBackground();
@@ -162,8 +156,7 @@ impl GuiEditSign
     {
         GuiScreen::construct(
             &GUI_EDIT_SIGN,
-            Box::new(Self
-            {
+            Box::new(Self {
                 m_screenTitle: "Edit sign message:".to_owned(),
                 m_entitySign: Rc::clone(sign),
                 m_updateCounter: Cell::new(0),

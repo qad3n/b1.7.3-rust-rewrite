@@ -146,29 +146,25 @@ pub fn setDamagePartialTime(mc: &Minecraft, prevBlockDamage: f32, curBlockDamage
     mc.m_renderGlobal.get().orNpe().m_damagePartialTime.set(damage);
 }
 
-pub const CLASS: PlayerControllerClass = PlayerControllerClass
-{
+pub const CLASS: PlayerControllerClass = PlayerControllerClass {
     m_name: "PlayerControllerSP",
     m_parent: Some(&PLAYER_CONTROLLER),
     m_interfaces: &[],
     flipPlayer: |_, player| player.m_rotationYaw.set(-180.0),
     sendBlockRemoved,
     clickBlock,
-    resetBlockRemoving: |this|
-    {
+    resetBlockRemoving: |this| {
         fields(this).m_curBlockDamage.set(0.0);
         fields(this).m_blockHitWait.set(0);
     },
     sendBlockRemoving,
-    setPartialTime: |this, tickDelta|
-    {
+    setPartialTime: |this, tickDelta| {
         let ext: &ControllerSPExt = fields(this);
         setDamagePartialTime(&this.m_mc, ext.m_prevBlockDamage.get(), ext.m_curBlockDamage.get(), tickDelta);
     },
     getBlockReachDistance: |_| 4.0,
     initWorld: |this, world: &Rc<World>| (PLAYER_CONTROLLER.initWorld)(this, world),
-    updateController: |this|
-    {
+    updateController: |this| {
         fields(this).m_prevBlockDamage.set(fields(this).m_curBlockDamage.get());
         this.m_mc.m_sndManager.get().orNpe().playRandomMusicIfReady();
     },
@@ -177,8 +173,7 @@ pub const CLASS: PlayerControllerClass = PlayerControllerClass
 
 pub fn new(minecraft: &Rc<Minecraft>) -> Rc<PlayerController>
 {
-    let ext: ControllerSPExt = ControllerSPExt
-    {
+    let ext: ControllerSPExt = ControllerSPExt {
         m_targetBlockX: Cell::new(-1),
         m_targetBlockY: Cell::new(-1),
         m_targetBlockZ: Cell::new(-1),

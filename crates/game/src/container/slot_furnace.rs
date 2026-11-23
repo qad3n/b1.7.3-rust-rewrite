@@ -37,8 +37,7 @@ fn onPickupFromSlot(this: &Rc<Slot>, item: Option<Rc<ItemStack>>)
     (SLOT.onPickupFromSlot)(this, item);
 }
 
-pub const CLASS: SlotClass = SlotClass
-{
+pub const CLASS: SlotClass = SlotClass {
     m_name: "SlotFurnace",
     m_parent: Some(&SLOT),
     m_interfaces: &[],

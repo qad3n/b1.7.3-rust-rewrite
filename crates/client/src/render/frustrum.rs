@@ -15,8 +15,7 @@ impl Frustrum
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_clippingHelper: ClippingHelperImpl::getInstance(),
             m_xPosition: Cell::new(0.0),
             m_yPosition: Cell::new(0.0),

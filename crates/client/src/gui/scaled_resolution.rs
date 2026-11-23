@@ -29,8 +29,7 @@ impl ScaledResolution
         let scaledWidthD: f64 = width as f64 / scaleFactor as f64;
         let scaledHeightD: f64 = height as f64 / scaleFactor as f64;
 
-        Self
-        {
+        Self {
             m_scaledWidth: scaledWidthD.ceil() as i32,
             m_scaledHeight: scaledHeightD.ceil() as i32,
             m_scaledWidthD: scaledWidthD,

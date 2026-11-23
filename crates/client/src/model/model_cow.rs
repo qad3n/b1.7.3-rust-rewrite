@@ -21,8 +21,7 @@ impl ModelCow
         udders.m_rotateAngleX.set(1.5707964);
         quadruped.m_body = ModelRenderer::new(18, 4).withBox(-6.0, -10.0, -7.0, 12, 18, 10, 0.0).at(0.0, 5.0, 2.0);
 
-        let shift = |part: &ModelRenderer, dx: f32, dz: f32|
-        {
+        let shift = |part: &ModelRenderer, dx: f32, dz: f32| {
             part.m_rotationPointX.set(part.m_rotationPointX.get() + dx);
             part.m_rotationPointZ.set(part.m_rotationPointZ.get() + dz);
         };

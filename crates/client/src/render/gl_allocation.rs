@@ -2,8 +2,7 @@ use jvm::array_list::JArrayList;
 use lwjgl::buffers::{ByteBuffer, ByteOrder, FloatBuffer, IntBuffer};
 use lwjgl::opengl::GL11;
 
-thread_local!
-{
+thread_local! {
     static DISPLAY_LISTS: JArrayList<i32> = JArrayList::new();
     static TEXTURE_NAMES: JArrayList<i32> = JArrayList::new();
 }
@@ -16,8 +15,7 @@ impl GLAllocation
     {
         let n: i32 = GL11::glGenLists(s);
 
-        DISPLAY_LISTS.with(|lists|
-        {
+        DISPLAY_LISTS.with(|lists| {
             lists.add(n);
             lists.add(s);
         });
@@ -29,8 +27,7 @@ impl GLAllocation
     {
         GL11::glGenTextures(lists);
 
-        TEXTURE_NAMES.with(|names|
-        {
+        TEXTURE_NAMES.with(|names| {
             for i in lists.position()..lists.limit()
             {
                 names.add(lists.getAt(i));
@@ -40,8 +37,7 @@ impl GLAllocation
 
     pub fn releaseList(list: i32)
     {
-        DISPLAY_LISTS.with(|lists|
-        {
+        DISPLAY_LISTS.with(|lists| {
             let n: i32 = lists.indexOf(&list);
             GL11::glDeleteLists(lists.get(n), lists.get(n + 1));
             lists.removeAt(n);
@@ -51,8 +47,7 @@ impl GLAllocation
 
     pub fn deleteTexturesAndDisplayLists()
     {
-        DISPLAY_LISTS.with(|lists|
-        {
+        DISPLAY_LISTS.with(|lists| {
             let mut i: i32 = 0;
             while i < lists.size()
             {
@@ -61,8 +56,7 @@ impl GLAllocation
             }
         });
 
-        TEXTURE_NAMES.with(|names|
-        {
+        TEXTURE_NAMES.with(|names| {
             let intBuffer: IntBuffer = Self::createDirectIntBuffer(names.size());
             intBuffer.flip();
             GL11::glDeleteTextures(&intBuffer);

@@ -79,14 +79,12 @@ fn connect(this: &GuiScreen)
     mc.displayGuiScreen(Some(GuiConnecting::new(&mc, &ext.m_host, ext.m_port)));
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiName",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     updateScreen: |this| nameField(this).updateCursorCounter(),
-    initGui: |this|
-    {
+    initGui: |this| {
         Keyboard::enableRepeatEvents(true);
 
         let x: i32 = this.m_width.get() / 2 - layout::FIELD_WIDTH / 2;
@@ -118,8 +116,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         fields(this).m_field.set(Some(Rc::new(field)));
     },
     onGuiClosed: |_| Keyboard::enableRepeatEvents(false),
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -134,8 +131,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         nameField(this).textboxKeyTyped(chr, key);
 
         if chr == b'\r' as u16
@@ -146,14 +142,12 @@ const CLASS: GuiScreenClass = GuiScreenClass
         this.m_controlList.get(0).m_enabled.set(nameField(this).getText().length() > 0);
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         (GUI_SCREEN.mouseClicked)(this, mouseX, mouseY, button);
         nameField(this).mouseClicked(mouseX, mouseY, button);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
 
         let font: Rc<FontRenderer> = this.fontRenderer();
@@ -185,8 +179,7 @@ impl GuiName
 {
     pub fn new(parent: &Rc<GuiScreen>, host: &str, port: i32) -> Rc<GuiScreen>
     {
-        let ext: NameExt = NameExt
-        {
+        let ext: NameExt = NameExt {
             m_parent: Rc::clone(parent),
             m_host: host.to_string(),
             m_port: port,

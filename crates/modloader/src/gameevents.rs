@@ -19,8 +19,7 @@ fn post(world: Option<&Rc<World>>, kind: EventKind, data: EventData) -> EventEnv
 
 fn block(world: &Rc<World>, x: i32, y: i32, z: i32, block: i32, meta: i32, player: Option<&Rc<Entity>>) -> EventData
 {
-    EventData::Block
-    {
+    EventData::Block {
         world: dimension(world),
         pos: BlockPos::new(x, y, z),
         block,
@@ -167,8 +166,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
 
         GameEvent::HarvestDrops { world, x, y, z, block: id, meta } =>
         {
-            let data: EventData = EventData::Drops
-            {
+            let data: EventData = EventData::Drops {
                 world: dimension(world),
                 pos: BlockPos::new(x, y, z),
                 block: id,
@@ -186,8 +184,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
 
         GameEvent::ItemUse { world, player, stack } =>
         {
-            let data: EventData = EventData::ItemUse
-            {
+            let data: EventData = EventData::ItemUse {
                 world: dimension(world),
                 player: id(player),
                 stack: Some(stackData(stack)),
@@ -199,8 +196,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
 
         GameEvent::ItemUseOnBlock { world, player, stack, x, y, z, face } =>
         {
-            let data: EventData = EventData::ItemUse
-            {
+            let data: EventData = EventData::ItemUse {
                 world: dimension(world),
                 player: id(player),
                 stack: Some(stackData(stack)),
@@ -214,8 +210,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
         {
             let world: Option<Rc<World>> = player.m_worldObj.get();
 
-            let data: EventData = EventData::Item
-            {
+            let data: EventData = EventData::Item {
                 world: world.as_ref().map_or(0, |world| dimension(world)),
                 player: id(player),
                 stack: stackData(stack),
@@ -230,8 +225,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
         {
             let world: Option<Rc<World>> = player.m_worldObj.get();
 
-            let data: EventData = EventData::Item
-            {
+            let data: EventData = EventData::Item {
                 world: world.as_ref().map_or(0, |world| dimension(world)),
                 player: id(player),
                 stack: stackData(stack),
@@ -241,8 +235,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
 
         GameEvent::BucketFill { world, player, stack } =>
         {
-            let data: EventData = EventData::ItemUse
-            {
+            let data: EventData = EventData::ItemUse {
                 world: dimension(world),
                 player: id(player),
                 stack: Some(stackData(stack)),
@@ -278,13 +271,11 @@ fn dispatch(event: GameEvent<'_>) -> bool
             post(entity.m_worldObj.get().as_ref(), kind, EventData::Entity { entity: entityInfo(entity) }).canceled
         }
 
-        GameEvent::LivingAttack { entity, damage, amount } => crate::damage::with(damage.m_kind, ||
-        {
+        GameEvent::LivingAttack { entity, damage, amount } => crate::damage::with(damage.m_kind, || {
             let source: Option<&Rc<Entity>> = damage.m_attacker;
             let world: Option<Rc<World>> = entity.m_worldObj.get();
 
-            let data: EventData = EventData::Attack
-            {
+            let data: EventData = EventData::Attack {
                 entity: entityInfo(entity),
                 source: source.map(|source| id(source)),
                 amount: *amount,
@@ -307,8 +298,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
 
         GameEvent::LivingDeath { entity, source } =>
         {
-            let data: EventData = EventData::Death
-            {
+            let data: EventData = EventData::Death {
                 entity: entityInfo(entity),
                 source: source.map(|source| id(source)),
                 drops: Vec::new(),
@@ -320,8 +310,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
         {
             let world: Option<Rc<World>> = entity.m_worldObj.get();
 
-            let data: EventData = EventData::Death
-            {
+            let data: EventData = EventData::Death {
                 entity: entityInfo(entity),
                 source: source.map(|source| id(source)),
                 drops: Vec::new(),
@@ -361,8 +350,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
             let world: Option<Rc<World>> = player.m_worldObj.get();
             let dimensionId: i32 = world.as_ref().map_or(0, |world| dimension(world));
 
-            let data: EventData = EventData::Block
-            {
+            let data: EventData = EventData::Block {
                 world: dimensionId,
                 pos: BlockPos::new(x, y, z),
                 block: 0,
@@ -377,8 +365,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
         {
             let world: Option<Rc<World>> = player.m_worldObj.get();
 
-            let data: EventData = EventData::BreakSpeed
-            {
+            let data: EventData = EventData::BreakSpeed {
                 player: id(player),
                 world: world.as_ref().map_or(0, |world| dimension(world)),
                 pos: BlockPos::default(),

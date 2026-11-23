@@ -43,8 +43,7 @@ impl BufferedImage
             );
         }
 
-        Self
-        {
+        Self {
             m_width: width,
             m_height: height,
             m_type: kind,
@@ -119,8 +118,7 @@ fn alphaTables() -> &'static AlphaTables
 {
     static TABLES: OnceLock<AlphaTables> = OnceLock::new();
 
-    TABLES.get_or_init(||
-    {
+    TABLES.get_or_init(|| {
         let mut mul8: Vec<[u8; 256]> = vec![[0; 256]; 256];
         let mut div8: Vec<[u8; 256]> = vec![[0; 256]; 256];
 
@@ -298,8 +296,7 @@ impl ImageIO
         let channels: usize = frame.color_type.samples();
         let pixels: Vec<i32> = buffer[..frame.buffer_size()]
             .chunks_exact(channels)
-            .map(|sample|
-            {
+            .map(|sample| {
                 let (r, g, b, a): (u8, u8, u8, u8) = match sample.len()
                 {
                     1 => (sample[0], sample[0], sample[0], 0xFF),
@@ -348,8 +345,7 @@ impl ImageIO
             .m_pixels
             .borrow()
             .iter()
-            .flat_map(|pixel|
-            {
+            .flat_map(|pixel| {
                 let [a, r, g, b]: [u8; 4] = pixel.to_be_bytes();
 
                 if alpha

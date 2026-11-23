@@ -146,38 +146,32 @@ fn canPlaceBlockOnSide(_this: &Rc<Block>, world: &Rc<World>, mut x: i32, y: i32,
 
 pub fn isTrapdoorOpen(metadata: i32) -> bool { (metadata & 4) != 0 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockTrapDoor",
     m_parent: Some(&BLOCK),
     isOpaqueCube: |_| false,
     renderAsNormalBlock: |_| false,
     getRenderType: |_| 0,
-    getSelectedBoundingBoxFromPool: |this, world, x, y, z|
-    {
+    getSelectedBoundingBoxFromPool: |this, world, x, y, z| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (BLOCK.getSelectedBoundingBoxFromPool)(this, world, x, y, z)
     },
 
-    getCollisionBoundingBoxFromPool: |this, world, x, y, z|
-    {
+    getCollisionBoundingBoxFromPool: |this, world, x, y, z| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (BLOCK.getCollisionBoundingBoxFromPool)(this, world, x, y, z)
     },
     setBlockBoundsBasedOnState,
-    setBlockBoundsForItemRender: |this|
-    {
+    setBlockBoundsForItemRender: |this| {
         let f: f32 = 0.1875;
         this.setBlockBounds(0.0, 0.5 - f / 2.0, 0.0, 1.0, 0.5 + f / 2.0, 1.0);
     },
 
-    onBlockClicked: |this, world, x, y, z, player|
-    {
+    onBlockClicked: |this, world, x, y, z, player| {
         this.blockActivated(world, x, y, z, player);
     },
 
-    blockActivated: |this, world, x, y, z, player|
-    {
+    blockActivated: |this, world, x, y, z, player| {
         if isIron(this)
         {
             return true;
@@ -189,8 +183,7 @@ pub const CLASS: BlockClass = BlockClass
         true
     },
 
-    onPoweredBlockChange: |_, world, x, y, z, open|
-    {
+    onPoweredBlockChange: |_, world, x, y, z, open| {
         let n: i32 = world.getBlockMetadata(x, y, z);
         let bl: bool = (n & 4) > 0;
         if bl == open
@@ -202,8 +195,7 @@ pub const CLASS: BlockClass = BlockClass
         world.doEventFrom(None, 1003, x, y, z, 0);
     },
     onNeighborBlockChange,
-    collisionRayTrace: |this, world, x, y, z, from, to|
-    {
+    collisionRayTrace: |this, world, x, y, z, from, to| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (BLOCK.collisionRayTrace)(this, world, x, y, z, from, to)
     },

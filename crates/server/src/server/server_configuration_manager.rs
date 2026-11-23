@@ -98,8 +98,7 @@ impl ServerConfigurationManager
         let maxPlayers: i32 = server.propertyManager().getIntProperty("max-players", 20);
         let whiteListEnforced: bool = server.propertyManager().getBooleanProperty("white-list", false);
 
-        let manager: Rc<Self> = Rc::new(Self
-        {
+        let manager: Rc<Self> = Rc::new(Self {
             m_playerEntities: playerEntities,
             m_mcServer: Rc::clone(server),
             m_playerManagerObj: managers,

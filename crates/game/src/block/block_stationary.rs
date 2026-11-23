@@ -55,12 +55,10 @@ fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, rando
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockStationary",
     m_parent: Some(&block_fluid::CLASS),
-    onNeighborBlockChange: |this, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, neighborBlock| {
         (block_fluid::CLASS.onNeighborBlockChange)(this, world, x, y, z, neighborBlock);
 
         if world.getBlockId(x, y, z) == this.m_blockID

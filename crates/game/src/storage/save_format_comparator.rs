@@ -13,8 +13,7 @@ impl SaveFormatComparator
 {
     pub fn new(fileName: String, worldName: String, lastPlayed: i64, size: i64, sameVersion: bool) -> Self
     {
-        Self
-        {
+        Self {
             m_fileName: fileName,
             m_displayName: worldName,
             m_lastPlayed: lastPlayed,

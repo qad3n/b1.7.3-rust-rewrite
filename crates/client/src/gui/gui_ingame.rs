@@ -18,8 +18,7 @@ use lwjgl::opengl::GL11;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static ITEM_RENDERER: OnceCell<Rc<RenderItem>> = const { OnceCell::new() };
 }
 
@@ -47,8 +46,7 @@ impl GuiIngame
 {
     pub fn new(minecraft: Rc<Minecraft>) -> Self
     {
-        Self
-        {
+        Self {
             m_gui: Gui::new(),
             m_chatMessageList: RefCell::new(Vec::new()),
             m_rand: Random::new(),

@@ -25,14 +25,12 @@ fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, rando
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockMushroom",
     m_parent: Some(&block_flower::CLASS),
     updateTick,
     canThisPlantGrowOnThisBlockID: |_, block| Block::opaqueCubeLookup(block),
-    canBlockStay: |this, world, x, y, z|
-    {
+    canBlockStay: |this, world, x, y, z| {
         if y < 0 || y >= world.height()
         {
             return false;

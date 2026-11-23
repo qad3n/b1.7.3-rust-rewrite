@@ -4,19 +4,16 @@ use crate::gui::{GuiButton, GuiMainMenu, GuiScreen};
 use std::cell::Cell;
 use std::rc::Rc;
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiConflictWarning",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         let updateCounter: &Cell<i32> = this.ext::<Cell<i32>>();
         updateCounter.set(updateCounter.get() + 1);
     },
 
-    initGui: |this|
-    {
+    initGui: |this| {
         this.m_controlList.clear();
         this.m_controlList.add(GuiButton::new(
             0,
@@ -26,8 +23,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         ));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -39,8 +35,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         drawWarning(
             this,
             "Level save conflict",

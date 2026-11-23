@@ -107,8 +107,7 @@ fn onUpdate(this: &Rc<Entity>)
 
 pub fn getWorld(this: &Entity) -> Option<Rc<World>> { this.m_worldObj.get() }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityFallingSand",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],

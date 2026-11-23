@@ -7,8 +7,7 @@ use jvm::random::Random;
 use jvm::throwable::OrNpe;
 use std::rc::Rc;
 
-crate::vtable!
-{
+crate::vtable! {
     WorldChunkManagerClass for WorldChunkManager
     {
         fn getBiomeGenAtChunkCoord(pos: ChunkCoordIntPair) -> Rc<BiomeGenBase>;
@@ -64,8 +63,7 @@ impl WorldChunkManager
             None => (None, None, None),
         };
 
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_class: class,
             m_temperatureNoise: temperatureNoise,
             m_downfallNoise: downfallNoise,
@@ -276,15 +274,13 @@ fn loadBlockGeneratorData(
     biomes
 }
 
-pub const WORLD_CHUNK_MANAGER: WorldChunkManagerClass = WorldChunkManagerClass
-{
+pub const WORLD_CHUNK_MANAGER: WorldChunkManagerClass = WorldChunkManagerClass {
     m_name: "WorldChunkManager",
     m_parent: None,
     m_interfaces: &[],
     getBiomeGenAtChunkCoord: |this, pos| this.getBiomeGenAt(pos.m_chunkXPos << 4, pos.m_chunkZPos << 4),
     getBiomeGenAt: |this, x, z| this.getBiomes(x, z, 1, 1)[0].clone().orNpe(),
-    getTemperature: |this, x, z|
-    {
+    getTemperature: |this, x, z| {
         let temperature: Vec<f64> = this.temperatureNoise().getRegion(
             this.m_temperature.take(),
             x as f64,
@@ -337,15 +333,13 @@ fn loadBlockGeneratorDataHell(
     biomes
 }
 
-pub const WORLD_CHUNK_MANAGER_HELL: WorldChunkManagerClass = WorldChunkManagerClass
-{
+pub const WORLD_CHUNK_MANAGER_HELL: WorldChunkManagerClass = WorldChunkManagerClass {
     m_name: "WorldChunkManagerHell",
     m_parent: Some(&WORLD_CHUNK_MANAGER),
     getBiomeGenAtChunkCoord: |this, _| Rc::clone(&this.hell().m_biome),
     getBiomeGenAt: |this, _, _| Rc::clone(&this.hell().m_biome),
     getTemperature: |this, _, _| this.hell().m_hellTemperature,
-    getTemperatures: |this, temperatures, _, _, sizeX, sizeZ|
-    {
+    getTemperatures: |this, temperatures, _, _, sizeX, sizeZ| {
         let n: usize = (sizeX * sizeZ) as usize;
 
         let mut temperatures: Vec<f64> = match temperatures

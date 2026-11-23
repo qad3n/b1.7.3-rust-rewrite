@@ -6,8 +6,7 @@ use jvm::debug;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INIT: Cell<u8> = const { Cell::new(0) };
     static MIN_DISPLAY_COLUMN: Cell<i32> = const { Cell::new(0) };
     static MIN_DISPLAY_ROW: Cell<i32> = const { Cell::new(0) };
@@ -30,8 +29,7 @@ macro_rules! named_achievements
     };
 }
 
-named_achievements!
-{
+named_achievements! {
     openInventory = 0,
     mineWood = 1,
     buildWorkBench = 2,

@@ -87,8 +87,7 @@ impl PanelCrashReport
         let mut string2: String = String::new();
         let mut string3: String = String::new();
 
-        let properties: Result<(), Throwable> = catchThrowable(&THROWABLE, ||
-        {
+        let properties: Result<(), Throwable> = catchThrowable(&THROWABLE, || {
             string3 += &format!("Generated {}\n", formatDefault(jvm::system::currentTimeMillis()));
             string3 += "\n";
             string3 += "Minecraft: Minecraft Beta 1.7.3\n";

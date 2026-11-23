@@ -7,8 +7,7 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INSTANCE: OnceCell<Rc<CraftingManager>> = const { OnceCell::new() };
 }
 
@@ -416,8 +415,7 @@ impl CraftingManager
 
         for k in 0..width * height
         {
-            let char1: char = s.chars().nth(k as usize).unwrap_or_else(||
-            {
+            let char1: char = s.chars().nth(k as usize).unwrap_or_else(|| {
                 jvm::throwable::throw(&jvm::throwable::STRING_INDEX, &format!("String index out of range: {k}"))
             });
             ingredients.push(hashMap.get(&char1).map(|choice| choice.iter().map(|stack| stack.copy()).collect()));

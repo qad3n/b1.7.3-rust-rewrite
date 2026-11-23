@@ -3,8 +3,7 @@ mod sky;
 mod world_access;
 
 use crate::client::Minecraft;
-use crate::render::
-{
+use crate::render::{
     EntitySorter, GLAllocation, RenderBlocks, RenderEngine, RenderList, RenderManager, Tessellator, WorldRenderer,
 };
 use crate::settings::GameSettings;
@@ -158,8 +157,7 @@ impl RenderGlobal
         tessellator.draw();
         GL11::glEndList();
 
-        Rc::new_cyclic(|this| Self
-        {
+        Rc::new_cyclic(|this| Self {
             m_self: Weak::clone(this),
             m_tileEntities: Rc::new(JArrayList::new()),
             m_worldObj: Field::new(None),

@@ -2,18 +2,15 @@ use crate::block::{BLOCK, Block, BlockClass, Material};
 use std::any::Any;
 use std::rc::Rc;
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockContainer",
     m_parent: Some(&BLOCK),
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         (BLOCK.onBlockAdded)(this, world, x, y, z);
         world.setBlockTileEntity(x, y, z, &this.getBlockEntity());
     },
 
-    onBlockRemoval: |this, world, x, y, z|
-    {
+    onBlockRemoval: |this, world, x, y, z| {
         (BLOCK.onBlockRemoval)(this, world, x, y, z);
         world.removeBlockTileEntity(x, y, z);
     },

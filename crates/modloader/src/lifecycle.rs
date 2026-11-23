@@ -34,8 +34,7 @@ pub mod ids
     pub const BIOME_FIRST: i32 = 13;
 }
 
-thread_local!
-{
+thread_local! {
     static RECIPE_REMOVALS: RefCell<Vec<Identifier>> = const { RefCell::new(Vec::new()) };
     // mod recipes a data file removed, every rebuild leaves them out again
     static REMOVED_RECIPES: RefCell<BTreeSet<Identifier>> = const { RefCell::new(BTreeSet::new()) };
@@ -154,8 +153,7 @@ fn freezeRegistries() -> Result<(), RegistryError>
 {
     let blockLimit: i32 = blockLimit();
 
-    registry::with(|registries|
-    {
+    registry::with(|registries| {
         let vanillaItems: std::collections::HashSet<i32> =
             registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
         // block ids above 255 must not land on a vanilla item id, the item form shares the number
@@ -225,8 +223,7 @@ pub fn buildContent()
 
 fn buildRegistered()
 {
-    let blocks: Vec<(Identifier, String)> = registry::with(|registries|
-    {
+    let blocks: Vec<(Identifier, String)> = registry::with(|registries| {
         registries
             .m_blocks
             .rows()
@@ -239,8 +236,7 @@ fn buildRegistered()
         rebuildBlock(&id, &owner);
     }
 
-    let itemIds: Vec<(Identifier, String)> = registry::with(|registries|
-    {
+    let itemIds: Vec<(Identifier, String)> = registry::with(|registries| {
         registries.m_items.modded().map(|row| (row.m_id.clone(), row.m_owner.clone())).collect()
     });
     for (id, owner) in itemIds
@@ -255,8 +251,7 @@ fn buildRegistered()
 
 fn clone(row: &registry::Row<registry::BlockEntry>) -> registry::Row<registry::BlockEntry>
 {
-    registry::Row
-    {
+    registry::Row {
         m_id: row.m_id.clone(),
         m_numeric: row.m_numeric,
         m_owner: row.m_owner.clone(),
@@ -267,8 +262,7 @@ fn clone(row: &registry::Row<registry::BlockEntry>) -> registry::Row<registry::B
 
 fn cloneItem(row: &registry::Row<registry::ItemEntry>) -> registry::Row<registry::ItemEntry>
 {
-    registry::Row
-    {
+    registry::Row {
         m_id: row.m_id.clone(),
         m_numeric: row.m_numeric,
         m_owner: row.m_owner.clone(),
@@ -290,14 +284,12 @@ fn removeRecipes()
 
     for id in queued
     {
-        let found: Option<(bool, i32)> = registry::with(|registries|
-        {
+        let found: Option<(bool, i32)> = registry::with(|registries| {
             let crafting: Option<&Row<RecipeEntry>> = registries
                 .m_recipes
                 .get(&id)
                 .or_else(|| legacyRecipe(&id).and_then(|n| registries.m_recipes.byNumeric(n)));
-            crafting.map(|row| (row.m_id.isVanilla(), row.m_numeric)).or_else(||
-            {
+            crafting.map(|row| (row.m_id.isVanilla(), row.m_numeric)).or_else(|| {
                 registries.m_smelting.get(&id).filter(|row| !row.m_id.isVanilla()).map(|row| (false, row.m_numeric))
             })
         });
@@ -320,8 +312,7 @@ fn removeRecipes()
 
 fn applyRecipes()
 {
-    let recipes: Vec<(String, Identifier, mod_protocol::spec::RecipeSpec)> = registry::with(|registries|
-    {
+    let recipes: Vec<(String, Identifier, mod_protocol::spec::RecipeSpec)> = registry::with(|registries| {
         registries
             .m_recipes
             .modded()
@@ -348,8 +339,7 @@ fn applyWorldgen()
     let list: Vec<(String, Identifier, WorldgenSpec)> = WORLDGEN.with(|list| list.borrow().clone());
     let mut rows: Vec<OreRow> = list
         .iter()
-        .map(|(owner, id, spec)| OreRow
-        {
+        .map(|(owner, id, spec)| OreRow {
             m_owner: owner.clone(),
             m_id: id.clone(),
             m_block: spec.block.clone(),
@@ -426,8 +416,7 @@ pub(crate) fn loadSprites()
     }
 
     let problems: Vec<String> =
-        atlas::loadSprites(&|id: &Identifier| game::resources::read(&sprite(id)), &|id: &Identifier|
-        {
+        atlas::loadSprites(&|id: &Identifier| game::resources::read(&sprite(id)), &|id: &Identifier| {
             // a .mcmeta only counts from the pack serving the png or one above it
             let meta: Location = Location::new(id.namespace(), &format!("textures/{}.png.mcmeta", id.path()));
             let current: bool = game::resources::owner(&meta) >= game::resources::owner(&sprite(id));
@@ -467,8 +456,7 @@ pub fn load(paths: &LoaderPaths)
 
 fn registryCounts() -> String
 {
-    registry::with(|registries|
-    {
+    registry::with(|registries| {
         format!(
             "{} blocks, {} items, {} entities, {} tile entities, {} recipes, {} dimensions, {} biomes",
             registries.m_blocks.modded().count(),
@@ -637,8 +625,7 @@ fn start(paths: &LoaderPaths)
     state::setPhase(Phase::Frozen);
     log::debug(log::LOADER, &format!("registries frozen with {}", registryCounts()));
 
-    registry::with(|registries|
-    {
+    registry::with(|registries| {
         for runtime in state::mods()
         {
             registry::report(registries, runtime.id());

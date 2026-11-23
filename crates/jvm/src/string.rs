@@ -148,8 +148,7 @@ impl JString
         };
 
         self.m_chars.len() == other.m_chars.len()
-            && self.m_chars.iter().zip(&other.m_chars).all(|(&a, &b)|
-            {
+            && self.m_chars.iter().zip(&other.m_chars).all(|(&a, &b)| {
                 let upperA: i32 = character::toUpperCase(a as i32) as u16 as i32;
                 let upperB: i32 = character::toUpperCase(b as i32) as u16 as i32;
                 a == b
@@ -167,8 +166,7 @@ impl JString
     {
         let localeDependent: bool = isLocaleDependent(language);
 
-        self.mapCase(|chars, index, codePoint|
-        {
+        self.mapCase(|chars, index, codePoint| {
             let lowerChar: i32 = if localeDependent || codePoint == GREEK_CAPITAL_SIGMA
             {
                 special_casing::toLowerCaseEx(chars, index, language)
@@ -194,8 +192,7 @@ impl JString
     {
         let localeDependent: bool = isLocaleDependent(language);
 
-        self.mapCase(|chars, index, codePoint|
-        {
+        self.mapCase(|chars, index, codePoint| {
             let upperChar: i32 = if localeDependent
             {
                 special_casing::toUpperCaseEx(chars, index, language)

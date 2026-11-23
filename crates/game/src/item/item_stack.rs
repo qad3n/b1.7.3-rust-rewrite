@@ -39,8 +39,7 @@ impl ItemStack
 
     pub fn withDamage(id: i32, size: i32, metadata: i32) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_stackSize: Cell::new(size),
             m_animationsToGo: Cell::new(0),
             m_itemID: Cell::new(id),
@@ -72,8 +71,7 @@ impl ItemStack
     pub fn useItem(self: &Rc<Self>, player: &Rc<Entity>, world: &Rc<World>, x: i32, y: i32, z: i32, face: i32) -> bool
     {
         // mods may take the use before the item does, a canceled use counts as used so the right click stops here
-        if world.playerEdit(||
-        {
+        if world.playerEdit(|| {
             crate::hooks::fire(crate::hooks::GameEvent::ItemUseOnBlock { world, player, stack: self, x, y, z, face })
         })
         {

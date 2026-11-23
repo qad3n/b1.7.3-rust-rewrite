@@ -5,13 +5,11 @@ use jvm::math;
 use jvm::throwable::OrNpe;
 use std::rc::Rc;
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockNote",
     m_parent: Some(&block_container::CLASS),
     getBlockTextureFromSide: |this, _| this.m_blockIndexInTexture.get(),
-    onNeighborBlockChange: |_, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |_, world, x, y, z, neighborBlock| {
         if neighborBlock > 0 && Block::byId(neighborBlock).orNpe().canProvidePower()
         {
             let bl: bool = world.isBlockGettingPowered(x, y, z);
@@ -30,8 +28,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    blockActivated: |_, world, x, y, z, _|
-    {
+    blockActivated: |_, world, x, y, z, _| {
         if world.m_multiplayerWorld.get()
         {
             return true;
@@ -44,8 +41,7 @@ pub const CLASS: BlockClass = BlockClass
         true
     },
 
-    onBlockClicked: |_, world, x, y, z, _|
-    {
+    onBlockClicked: |_, world, x, y, z, _| {
         if world.m_multiplayerWorld.get()
         {
             return;
@@ -56,8 +52,7 @@ pub const CLASS: BlockClass = BlockClass
         tile_entity_note::triggerNote(&tileEntityNote, world, x, y, z);
     },
     getBlockEntity: |_| tile_entity_note::create(),
-    playBlock: |_, world, x, y, z, kind, data|
-    {
+    playBlock: |_, world, x, y, z, kind, data| {
         let f: f32 = math::pow(2.0, (data - 12) as f64 / 12.0) as f32;
         let mut string: &str = "harp";
 

@@ -42,8 +42,7 @@ struct Sheet
     m_animations: Vec<Animation>,
 }
 
-thread_local!
-{
+thread_local! {
     static SHEETS: RefCell<HashMap<String, Sheet>> = RefCell::new(HashMap::new());
 }
 
@@ -80,8 +79,7 @@ fn steps(meta: Option<&[u8]>, frames: usize) -> Vec<Step>
         .filter_map(|entry| match entry
         {
             Value::Number(index) => Some(Step { m_frame: index.as_u64()? as usize, m_ticks: time }),
-            Value::Object(step) => Some(Step
-            {
+            Value::Object(step) => Some(Step {
                 m_frame: step.get("index")?.as_u64()? as usize,
                 m_ticks: step.get("time").map_or(time, |ticks| frametime(Some(ticks))),
             }),
@@ -153,8 +151,7 @@ impl Animation
 // the result of the last sheet overlay replaces what the sheet had
 pub(crate) fn set(path: &str, painted: Vec<usize>, animations: Vec<Animation>)
 {
-    SHEETS.with(|sheets|
-    {
+    SHEETS.with(|sheets| {
         sheets.borrow_mut().insert(path.to_owned(), Sheet { m_ticks: 0, m_painted: painted, m_animations: animations })
     });
 }
@@ -170,8 +167,7 @@ pub fn painted(path: &str, slot: usize) -> bool
 pub fn animate(path: &str, upload: &mut dyn FnMut(Frame<'_>))
 {
     let path: &str = path.trim_start_matches('/');
-    SHEETS.with(|sheets|
-    {
+    SHEETS.with(|sheets| {
         let mut sheets: std::cell::RefMut<HashMap<String, Sheet>> = sheets.borrow_mut();
         let Some(sheet) = sheets.get_mut(path)
         else
@@ -190,8 +186,7 @@ pub fn animate(path: &str, upload: &mut dyn FnMut(Frame<'_>))
             }
 
             animation.m_shown = Some(frame);
-            upload(Frame
-            {
+            upload(Frame {
                 m_x: animation.m_x,
                 m_y: animation.m_y,
                 m_size: animation.m_size,

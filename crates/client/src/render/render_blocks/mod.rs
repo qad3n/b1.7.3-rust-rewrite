@@ -47,8 +47,7 @@ const SHAPES: [ShapeRow; 18] = [
     ShapeRow { m_draw: |renderer, block, x, y, z| renderer.tesselatePistonHead(block, x, y, z, true), m_item3d: false },
 ];
 
-thread_local!
-{
+thread_local! {
     static FANCY_GRASS: Cell<bool> = const { Cell::new(true) };
 }
 
@@ -133,8 +132,7 @@ impl RenderBlocks
 {
     fn alloc(world: Option<Rc<dyn IBlockAccess>>) -> Self
     {
-        Self
-        {
+        Self {
             m_blockAccess: world,
             m_overrideBlockTexture: -1,
             m_flipTexture: false,

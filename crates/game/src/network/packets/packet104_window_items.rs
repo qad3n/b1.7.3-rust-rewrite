@@ -53,8 +53,7 @@ impl Packet for Packet104WindowItems
                 let b0: i8 = input.readByte()?;
                 let short3: i16 = input.readShort()?;
 
-                *item = Some(PacketItemStack
-                {
+                *item = Some(PacketItemStack {
                     m_itemID: short2 as i32,
                     m_stackSize: b0 as i32,
                     m_itemDamage: short3 as i32,

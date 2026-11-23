@@ -35,13 +35,11 @@ fn shared(id: &Identifier) -> bool
 
 fn ownNames() -> BTreeMap<String, Vec<Identifier>>
 {
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         RegistryKind::ROWS
             .iter()
             .filter(|row| checked(row.kind))
-            .map(|row|
-            {
+            .map(|row| {
                 let ids: Vec<Identifier> =
                     registries.list(row.kind).into_iter().filter(|id| !id.isVanilla() && shared(id)).collect();
                 (row.singular.to_owned(), ids)
@@ -57,8 +55,7 @@ fn sharedRegistries() -> BTreeMap<Identifier, Vec<Identifier>>
 
 pub fn build() -> Served
 {
-    Served
-    {
+    Served {
         names: ownNames(),
         registries: sharedRegistries(),
         custom: super::custom::synced(),

@@ -65,8 +65,7 @@ fn keyTyped(this: &Rc<GuiScreen>, chr: u16, key: i32)
     }
 }
 
-pub const GUI_CHAT: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_CHAT: GuiScreenClass = GuiScreenClass {
     m_name: "GuiChat",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
@@ -74,8 +73,7 @@ pub const GUI_CHAT: GuiScreenClass = GuiScreenClass
     onGuiClosed: |_| Keyboard::enableRepeatEvents(false),
     updateScreen: |this| fields(this).m_updateCounter.set(fields(this).m_updateCounter.get() + 1),
     keyTyped,
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let chat: &GuiChat = fields(this);
         let height: i32 = this.m_height.get();
         this.m_gui.drawRect(2, height - 14, this.m_width.get() - 2, height - 2, i32::MIN);
@@ -93,8 +91,7 @@ pub const GUI_CHAT: GuiScreenClass = GuiScreenClass
         (GUI_SCREEN.drawScreen)(this, mouseX, mouseY, tickDelta);
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         if button != 0
         {
             return;
@@ -148,13 +145,11 @@ fn stopSleeping(this: &GuiScreen)
     }
 }
 
-pub const GUI_SLEEP_MP: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_SLEEP_MP: GuiScreenClass = GuiScreenClass {
     m_name: "GuiSleepMP",
     m_parent: Some(&GUI_CHAT),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         Keyboard::enableRepeatEvents(true);
 
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
@@ -167,8 +162,7 @@ pub const GUI_SLEEP_MP: GuiScreenClass = GuiScreenClass
     },
     onGuiClosed: |_| Keyboard::enableRepeatEvents(false),
     drawScreen: |this, mouseX, mouseY, tickDelta| (GUI_CHAT.drawScreen)(this, mouseX, mouseY, tickDelta),
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         if key == 1
         {
             stopSleeping(this);
@@ -192,8 +186,7 @@ pub const GUI_SLEEP_MP: GuiScreenClass = GuiScreenClass
         }
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if button.m_id.get() == 1
         {
             stopSleeping(this);

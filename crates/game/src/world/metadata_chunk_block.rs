@@ -19,8 +19,7 @@ impl MetadataChunkBlock
 {
     pub fn new(kind: EnumSkyBlock, minX: i32, minY: i32, minZ: i32, maxX: i32, maxY: i32, maxZ: i32) -> Self
     {
-        Self
-        {
+        Self {
             m_type: kind,
             m_minX: Cell::new(minX),
             m_minY: Cell::new(minY),

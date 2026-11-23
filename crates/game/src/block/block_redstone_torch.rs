@@ -14,8 +14,7 @@ pub struct RedstoneUpdateInfo
     m_updateTime: i64,
 }
 
-thread_local!
-{
+thread_local! {
     static TORCH_UPDATES: JArrayList<RedstoneUpdateInfo> = JArrayList::new();
 }
 
@@ -29,8 +28,7 @@ fn active(this: &Block) -> bool { this.ext::<TorchExt>().m_torchActive.get() }
 
 fn checkForBurnout(world: &Rc<World>, x: i32, y: i32, z: i32, logToggle: bool) -> bool
 {
-    TORCH_UPDATES.with(|updates|
-    {
+    TORCH_UPDATES.with(|updates| {
         if logToggle
         {
             updates.add(RedstoneUpdateInfo { m_x: x, m_y: y, m_z: z, m_updateTime: world.getWorldTime() });
@@ -108,8 +106,7 @@ fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, rando
 {
     let bl: bool = hasNeighborSignal(world, x, y, z);
 
-    TORCH_UPDATES.with(|updates|
-    {
+    TORCH_UPDATES.with(|updates| {
         while updates.size() > 0 && world.getWorldTime() - updates.get(0).m_updateTime > 100
         {
             updates.removeAt(0);
@@ -175,12 +172,10 @@ fn randomDisplayTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32
     world.spawnParticle("reddust", px, py, pz, 0.0, 0.0, 0.0);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockRedstoneTorch",
     m_parent: Some(&block_torch::CLASS),
-    getBlockTextureFromSideAndMetadata: |this, face, metadata|
-    {
+    getBlockTextureFromSideAndMetadata: |this, face, metadata| {
         if face == 1
         {
             return Block::redstoneWire().getBlockTextureFromSideAndMetadata(face, metadata);
@@ -189,8 +184,7 @@ pub const CLASS: BlockClass = BlockClass
         (block_torch::CLASS.getBlockTextureFromSideAndMetadata)(this, face, metadata)
     },
     tickRate: |_| 2,
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         if world.getBlockMetadata(x, y, z) == 0
         {
             (block_torch::CLASS.onBlockAdded)(this, world, x, y, z);
@@ -202,8 +196,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    onBlockRemoval: |this, world, x, y, z|
-    {
+    onBlockRemoval: |this, world, x, y, z| {
         if active(this)
         {
             notifyAround(this, world, x, y, z);
@@ -211,14 +204,12 @@ pub const CLASS: BlockClass = BlockClass
     },
     isPoweringTo,
     updateTick,
-    onNeighborBlockChange: |this, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, neighborBlock| {
         (block_torch::CLASS.onNeighborBlockChange)(this, world, x, y, z, neighborBlock);
         world.scheduleBlockUpdate(x, y, z, this.m_blockID, this.tickRate());
     },
 
-    isIndirectlyPoweringTo: |this, world, x, y, z, dir|
-    {
+    isIndirectlyPoweringTo: |this, world, x, y, z, dir| {
         if dir == 0
         {
             this.isPoweringTo(&**world, x, y, z, dir)

@@ -78,8 +78,7 @@ fn newInstance<T: Packet + Default>() -> Box<dyn Packet> { Box::new(T::default()
 
 const fn mapping<T: Packet + Default>(id: i32, clientbound: bool, serverbound: bool) -> PacketRow
 {
-    PacketRow
-    {
+    PacketRow {
         m_id: id,
         m_clientbound: clientbound,
         m_serverbound: serverbound,
@@ -188,8 +187,7 @@ pub fn read(input: &mut PacketInput) -> IoResult<i32> { input.m_in.read() }
 pub fn readPacket(input: &mut PacketInput, server: bool) -> IoResult<Option<Box<dyn Packet>>>
 {
     let mut i: i32 = 0;
-    let mut body = |i: &mut i32| -> IoResult<Option<Box<dyn Packet>>>
-    {
+    let mut body = |i: &mut i32| -> IoResult<Option<Box<dyn Packet>>> {
         *i = read(input)?;
         if *i == -1
         {

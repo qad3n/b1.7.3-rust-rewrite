@@ -49,8 +49,7 @@ pub fn register()
         Err(error) => crate::log::warn(crate::log::LOADER, &format!("bad chunk extension: {error}")),
     });
 
-    super::registerChannel(Channel
-    {
+    super::registerChannel(Channel {
         m_id: id(),
         m_version: "1".to_owned(),
         m_direction: ChannelDirection::ToClient,
@@ -141,8 +140,7 @@ pub fn outgoing(player: &Rc<Entity>, mut packet: Box<dyn Packet>) -> (Box<dyn Pa
         coordinates
             .iter()
             .take(multi.m_size.max(0) as usize)
-            .filter_map(|packed|
-            {
+            .filter_map(|packed| {
                 let packed: i32 = *packed as i32;
                 let x: i32 = multi.m_xPosition * 16 + (packed >> 12 & 15);
                 let z: i32 = multi.m_zPosition * 16 + (packed >> 8 & 15);

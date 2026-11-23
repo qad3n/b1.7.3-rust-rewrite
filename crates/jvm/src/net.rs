@@ -28,8 +28,7 @@ impl Response
 {
     fn header(&self, name: &str) -> Option<String>
     {
-        self.m_head.lines().find_map(|line|
-        {
+        self.m_head.lines().find_map(|line| {
             let (key, value): (&str, &str) = line.split_once(':')?;
             key.eq_ignore_ascii_case(name).then(|| value.trim().to_owned())
         })

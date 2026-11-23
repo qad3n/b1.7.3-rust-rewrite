@@ -15,8 +15,7 @@ pub struct Command
     pub m_usage: String,
 }
 
-thread_local!
-{
+thread_local! {
     static COMMANDS: RefCell<BTreeMap<String, Command>> = const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -54,8 +53,7 @@ pub fn register(
     let owner: String = state::modId(modIndex);
     let command: Command = Command { m_mod: modIndex, m_handler: handler, m_permission: permission, m_usage: usage };
 
-    COMMANDS.with(|commands|
-    {
+    COMMANDS.with(|commands| {
         let mut commands: RefMut<BTreeMap<String, crate::commands::Command>> = commands.borrow_mut();
         let qualified: String = format!("{owner}:{name}");
         if commands.contains_key(&qualified)
@@ -84,8 +82,7 @@ pub fn register(
 
 pub fn names() -> Vec<(String, String)>
 {
-    COMMANDS.with(|commands|
-    {
+    COMMANDS.with(|commands| {
         commands.borrow().iter().map(|(name, command)| (name.clone(), command.m_usage.clone())).collect()
     })
 }

@@ -33,14 +33,12 @@ fn attackEntity(this: &Rc<Entity>, target: &Rc<Entity>, distance: f32)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntitySpider",
     m_parent: Some(&entity_mob::CLASS),
     getMountedYOffset: |this| this.m_height.get() as f64 * 0.75 - 0.5,
     canTriggerWalking: |_| false,
-    findPlayerToAttack: |this|
-    {
+    findPlayerToAttack: |this| {
         let f: f32 = this.getEntityBrightness(1.0);
         if f < 0.5
         {

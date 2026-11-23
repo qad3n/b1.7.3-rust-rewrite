@@ -37,8 +37,7 @@ impl Explosion
 {
     pub fn new(world: &Rc<World>, source: Option<&Rc<Entity>>, x: f64, y: f64, z: f64, power: f32) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_isFlaming: Cell::new(false),
             m_destructive: Cell::new(true),
             m_dropChance: Cell::new(VANILLA_DROP_CHANCE),

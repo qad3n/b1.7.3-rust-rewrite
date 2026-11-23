@@ -231,8 +231,7 @@ pub fn getTarget(this: &Entity) -> Option<Rc<Entity>> { fields(this).m_playerToA
 
 pub fn setTarget(this: &Entity, target: Option<Rc<Entity>>) { fields(this).m_playerToAttack.set(target); }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityCreature",
     m_parent: Some(&entity_living::CLASS),
     isMovementCeased: |_| false,
@@ -241,8 +240,7 @@ pub const CLASS: EntityClass = EntityClass
     attackBlockedEntity: |_, _, _| {},
     getBlockPathWeight: |_, _, _, _| 0.0,
     findPlayerToAttack: |_| None,
-    getCanSpawnHere: |this|
-    {
+    getCanSpawnHere: |this| {
         let i: i32 = math_helper::floor_double(this.posX());
         let j: i32 = math_helper::floor_double(this.m_boundingBox.minY());
         let k: i32 = math_helper::floor_double(this.posZ());

@@ -1,5 +1,4 @@
-use crate::worldgen::
-{
+use crate::worldgen::{
     BIOME_GEN_BASE, BiomeGenBase, BiomeGenBaseClass, SpawnListEntry, WorldGenTaiga1, WorldGenTaiga2, WorldGenerator,
 };
 use jvm::random::Random;
@@ -22,8 +21,7 @@ fn getRandomWorldGenForTrees(_this: &Rc<BiomeGenBase>, random: &Random) -> Box<d
     Box::new(WorldGenTaiga2::new())
 }
 
-pub const BIOME_GEN_TAIGA: BiomeGenBaseClass = BiomeGenBaseClass
-{
+pub const BIOME_GEN_TAIGA: BiomeGenBaseClass = BiomeGenBaseClass {
     m_name: "BiomeGenTaiga",
     m_parent: Some(&BIOME_GEN_BASE),
     getRandomWorldGenForTrees,

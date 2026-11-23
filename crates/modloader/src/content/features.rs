@@ -115,8 +115,7 @@ fn config() -> LoaderConfig
 // the stable keys of every feature that runs in a dimension, legacy rows included
 pub fn keys(dimension: i32) -> Vec<(Identifier, i64)>
 {
-    let mut keys: Vec<(Identifier, i64)> = TABLE.with(|table|
-    {
+    let mut keys: Vec<(Identifier, i64)> = TABLE.with(|table| {
         table
             .borrow()
             .m_rows
@@ -135,8 +134,7 @@ pub fn retrogen() -> Vec<Identifier> { config().retrogen.features }
 pub fn populateOne(world: &Rc<World>, chunkX: i32, chunkZ: i32, key: i64)
 {
     let dimension: i32 = crate::host::context::dimension(world);
-    let found: Option<(Option<Identifier>, Rc<Placer>)> = TABLE.with(|table|
-    {
+    let found: Option<(Option<Identifier>, Rc<Placer>)> = TABLE.with(|table| {
         let table = table.borrow();
         let row: &Row = table.m_rows.iter().find(|row| row.m_key == key && row.m_enabled)?;
         Some((row.m_spec.biomes.clone(), row.m_placer.clone()?))
@@ -156,8 +154,7 @@ pub fn populateOne(world: &Rc<World>, chunkX: i32, chunkZ: i32, key: i64)
     }
 }
 
-thread_local!
-{
+thread_local! {
     static TABLE: RefCell<Table> = RefCell::new(Table::default());
 }
 
@@ -180,15 +177,13 @@ pub fn register(
         heightRange(&ore.height)?;
     }
 
-    TABLE.with(|table|
-    {
+    TABLE.with(|table| {
         crate::registry::claim(RegistryKind::Feature, &id)?;
         let mut table = table.borrow_mut();
 
         let key: i64 = super::worldgen::stableKey(&id);
         let at: usize = table.m_rows.partition_point(|row| (row.m_spec.step, row.m_key) < (spec.step, key));
-        let row: Row = Row
-        {
+        let row: Row = Row {
             m_id: id,
             m_owner: owner.to_owned(),
             m_mod: modIndex,
@@ -223,16 +218,14 @@ fn heightRange(height: &HeightSpec) -> Result<(), String>
 
 pub fn oreRows() -> Vec<OreRow>
 {
-    TABLE.with(|table|
-    {
+    TABLE.with(|table| {
         table
             .borrow()
             .m_rows
             .iter()
             .filter_map(|row| match &row.m_spec.kind
             {
-                FeatureKind::Ore(ore) => Some(OreRow
-                {
+                FeatureKind::Ore(ore) => Some(OreRow {
                     m_owner: row.m_owner.clone(),
                     m_id: row.m_id.clone(),
                     m_block: ore.block.clone(),
@@ -254,8 +247,7 @@ pub fn resolve(decisions: &BTreeMap<Identifier, Unified>) -> Vec<(String, String
     let mut problems: Vec<(String, String)> = Vec::new();
     let config: Vec<Identifier> = configDisabled();
 
-    TABLE.with(|table|
-    {
+    TABLE.with(|table| {
         let mut table = table.borrow_mut();
         let disabled: BTreeSet<Identifier> = table.m_disabled.iter().cloned().chain(config).collect();
 
@@ -305,16 +297,14 @@ fn placer(row: &Row, target: Option<&Identifier>) -> Result<Placer, String>
         FeatureKind::Ore(ore) =>
         {
             let block: &Identifier = target.unwrap_or(&ore.block);
-            Ok(Placer::Ore
-            {
+            Ok(Placer::Ore {
                 state: state(block, &ore.properties)?,
                 spec: ore.clone(),
                 replaces: blocks(&ore.replaces),
             })
         }
 
-        FeatureKind::Tree(tree) => Ok(Placer::Tree
-        {
+        FeatureKind::Tree(tree) => Ok(Placer::Tree {
             log: state(&tree.log, &tree.log_properties)?,
             leaves: state(&tree.leaves, &tree.leaves_properties)?,
             spec: tree.clone(),
@@ -335,14 +325,12 @@ pub fn clear() { TABLE.with(|table| table.borrow_mut().m_rows.iter_mut().for_eac
 
 pub fn list() -> Vec<FeatureInfo>
 {
-    TABLE.with(|table|
-    {
+    TABLE.with(|table| {
         table
             .borrow()
             .m_rows
             .iter()
-            .map(|row| FeatureInfo
-            {
+            .map(|row| FeatureInfo {
                 id: row.m_id.clone(),
                 owner: row.m_owner.clone(),
                 spec: row.m_spec.clone(),
@@ -363,8 +351,7 @@ pub fn summary() -> String
 {
     let lines: Vec<String> = list()
         .iter()
-        .map(|feature|
-        {
+        .map(|feature| {
             let kind: &str = match feature.spec.kind
             {
                 FeatureKind::Ore(_) => "ore",
@@ -407,8 +394,7 @@ fn biomeFits(world: &World, tag: Option<&Identifier>, x: i32, z: i32) -> bool
 pub fn populate(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let dimension: i32 = crate::host::context::dimension(world);
-    let runs: Vec<(i64, Option<Identifier>, Rc<Placer>)> = TABLE.with(|table|
-    {
+    let runs: Vec<(i64, Option<Identifier>, Rc<Placer>)> = TABLE.with(|table| {
         table
             .borrow()
             .m_rows
@@ -435,8 +421,7 @@ pub fn populate(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 pub fn place(world: &Rc<World>, id: &Identifier, pos: BlockPos, seed: i64) -> Result<bool, String>
 {
     let placer: Option<Rc<Placer>> = TABLE
-        .with(|table|
-        {
+        .with(|table| {
             let table = table.borrow();
             let row: &Row = table.m_rows.iter().find(|row| row.m_id == *id)?;
             Some(row.m_enabled.then(|| row.m_placer.clone()).flatten())
@@ -482,8 +467,7 @@ fn run(world: &Rc<World>, placer: &Placer, random: &Random, origin: BlockPos, ch
 
         Placer::Tree { log, leaves, spec, soil, foliage } =>
         {
-            let parts: Tree = Tree
-            {
+            let parts: Tree = Tree {
                 m_log: *log,
                 m_leaves: *leaves,
                 m_spec: spec,
@@ -520,8 +504,7 @@ fn run(world: &Rc<World>, placer: &Placer, random: &Random, origin: BlockPos, ch
                 return false;
             };
 
-            let call: GuestCall = GuestCall::Feature
-            {
+            let call: GuestCall = GuestCall::Feature {
                 handler: *handler,
                 call: FeatureCall { world: dimension, origin, seed: random.nextLong(), chunk },
             };

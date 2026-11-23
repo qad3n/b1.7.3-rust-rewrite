@@ -5,8 +5,7 @@ use jvm::throwable::OrNpe;
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     pub static FALL_INSTANTLY: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -65,13 +64,11 @@ pub fn canFallBelow(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
     Rc::ptr_eq(&material, &Material::lava())
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockSand",
     m_parent: Some(&BLOCK),
     onBlockAdded: |this, world, x, y, z| world.scheduleBlockUpdate(x, y, z, this.m_blockID, this.tickRate()),
-    onNeighborBlockChange: |this, world, x, y, z, _|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, _| {
         world.scheduleBlockUpdate(x, y, z, this.m_blockID, this.tickRate())
     },
     updateTick: |this, world, x, y, z, _: &Random| tryToFall(this, world, x, y, z),

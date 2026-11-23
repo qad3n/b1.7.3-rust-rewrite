@@ -17,8 +17,7 @@ pub fn isLink(text: &str) -> bool { SCHEMES.iter().any(|scheme| hasScheme(text, 
 
 pub fn youtube(link: &str) -> bool
 {
-    host(link).is_some_and(|host|
-    {
+    host(link).is_some_and(|host| {
         YOUTUBE_HOSTS.iter().any(|youtube| host == *youtube || host.ends_with(&format!(".{youtube}")))
     })
 }

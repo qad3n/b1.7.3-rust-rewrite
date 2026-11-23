@@ -62,13 +62,11 @@ fn renderParticle(
     GL11::glEnable(2896);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityFootStepFX",
     m_parent: Some(&entity_fx::CLASS),
     renderParticle,
-    onUpdate: |this|
-    {
+    onUpdate: |this| {
         let step: &FootStepFields = extra::<FootStepFields>(this);
         step.m_age.set(step.m_age.get() + 1);
 

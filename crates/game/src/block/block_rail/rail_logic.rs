@@ -42,8 +42,7 @@ impl RailLogic
             isPoweredRail = false;
         }
 
-        let mut logic: Self = Self
-        {
+        let mut logic: Self = Self {
             m_worldObj: Rc::clone(world),
             m_trackX: x,
             m_trackY: y,

@@ -37,13 +37,11 @@ fn getBlockTextureFromSideAndMetadata(this: &Rc<Block>, face: i32, metadata: i32
     sprite + 16
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockPumpkin",
     m_parent: Some(&BLOCK),
     getBlockTextureFromSideAndMetadata,
-    getBlockTextureFromSide: |this, face|
-    {
+    getBlockTextureFromSide: |this, face| {
         let sprite: i32 = this.m_blockIndexInTexture.get();
 
         match face
@@ -54,14 +52,12 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
     onBlockAdded: |this, world, x, y, z| (BLOCK.onBlockAdded)(this, world, x, y, z),
-    canPlaceBlockAt: |_, world, x, y, z|
-    {
+    canPlaceBlockAt: |_, world, x, y, z| {
         let n: i32 = world.getBlockId(x, y, z);
         (n == 0 || Block::byId(n).orNpe().m_blockMaterial.getIsGroundCover()) && world.isBlockNormalCube(x, y - 1, z)
     },
 
-    onBlockPlacedBy: |_, world, x, y, z, entity|
-    {
+    onBlockPlacedBy: |_, world, x, y, z, entity| {
         let n: i32 = math_helper::floor_double((entity.m_rotationYaw.get() * 4.0 / 360.0) as f64 + 2.5) & 3;
         world.setBlockMetadataWithNotify(x, y, z, n);
     },

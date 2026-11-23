@@ -17,8 +17,7 @@ impl LavaSimulation
 {
     pub(crate) fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_current: RefCell::new(vec![0.0; TILE_PIXELS]),
             m_next: RefCell::new(vec![0.0; TILE_PIXELS]),
             m_heat: RefCell::new(vec![0.0; TILE_PIXELS]),
@@ -102,8 +101,7 @@ impl TextureLavaFX
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_fx: TextureFXFields::new(Block::lavaMoving().m_blockIndexInTexture.get()),
             m_simulation: LavaSimulation::new(),
         }

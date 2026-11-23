@@ -11,8 +11,7 @@ use std::rc::Rc;
 
 type StatArray = Option<Vec<Option<Rc<StatBase>>>>;
 
-thread_local!
-{
+thread_local! {
     static INIT: Cell<u8> = const { Cell::new(0) };
     static BY_ID: RefCell<JHashMap<i32, Rc<StatBase>>> = RefCell::new(JHashMap::new());
     static ALL: Rc<JArrayList<Rc<StatBase>>> = Rc::new(JArrayList::new());
@@ -51,8 +50,7 @@ macro_rules! named_stats
 
 pub struct StatList;
 
-named_stats!
-{
+named_stats! {
     startGameStat = 0 (1000, "stat.startGame", StatBase::NUMBER_FORMATTER, true),
     createWorldStat = 1 (1001, "stat.createWorld", StatBase::NUMBER_FORMATTER, true),
     loadWorldStat = 2 (1002, "stat.loadWorld", StatBase::NUMBER_FORMATTER, true),
@@ -117,8 +115,7 @@ fn element(array: &'static std::thread::LocalKey<RefCell<StatArray>>, index: i32
 {
     ensureInit();
 
-    array.with(|array|
-    {
+    array.with(|array| {
         let array: std::cell::Ref<StatArray> = array.borrow();
         let stats: &Vec<Option<Rc<StatBase>>> = array.as_ref().orNpe();
         if !(0..stats.len() as i32).contains(&index)

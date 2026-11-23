@@ -12,8 +12,7 @@ impl ClippingHelper
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_frustum: RefCell::new([[0.0; 16]; 16]),
             m_projectionMatrix: RefCell::new([0.0; 16]),
             m_modelviewMatrix: RefCell::new([0.0; 16]),

@@ -6,8 +6,7 @@ use mod_protocol::data::{self, DATA, DataFile, Parsed};
 use mod_protocol::spec::{BlockSpec, ItemSpec, RecipeSpec, WorldgenSpec};
 use std::cell::RefCell;
 
-thread_local!
-{
+thread_local! {
     // worldgen applies after freeze, when block ids exist
     static PENDING_WORLDGEN: RefCell<Vec<(String, Identifier, WorldgenSpec)>> = const { RefCell::new(Vec::new()) };
 }
@@ -151,8 +150,7 @@ pub fn registerBlock(id: Identifier, owner: &str, spec: BlockSpec) -> Result<(),
         super::tags::add(RegistryKind::Block, tag.clone(), vec![id.clone()], false);
     }
 
-    crate::registry::with(|registries| -> Result<(), String>
-    {
+    crate::registry::with(|registries| -> Result<(), String> {
         registries
             .m_blocks
             .register(id.clone(), owner, BlockEntry { m_spec: Some(spec), m_page: None })
@@ -174,8 +172,7 @@ pub fn registerItem(id: Identifier, owner: &str, spec: ItemSpec) -> Result<(), S
         super::tags::add(RegistryKind::Item, tag.clone(), vec![id.clone()], false);
     }
 
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         registries
             .m_items
             .register(id, owner, ItemEntry { m_spec: Some(spec), m_block: None })
@@ -187,8 +184,7 @@ pub fn registerRecipe(id: Identifier, owner: &str, spec: RecipeSpec) -> Result<(
 {
     super::recipes::validate(&spec)?;
 
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         let registry: &mut Registry<RecipeEntry> = match spec
         {
             RecipeSpec::Smelting(_) => &mut registries.m_smelting,

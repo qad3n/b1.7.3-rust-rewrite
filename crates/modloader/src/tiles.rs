@@ -38,8 +38,7 @@ pub struct ModTileExt
     pub m_slots: RefCell<Vec<Option<Rc<ItemStack>>>>,
 }
 
-thread_local!
-{
+thread_local! {
     static TYPES: RefCell<HashMap<Identifier, Rc<TileType>>> = RefCell::new(HashMap::new());
     // block id to the tile type its spec names
     static BLOCK_TYPES: RefCell<HashMap<i32, Rc<TileType>>> = RefCell::new(HashMap::new());
@@ -54,8 +53,7 @@ pub fn register(id: Identifier, owner: &str, modIndex: usize, spec: TileEntitySp
 {
     define(id.clone(), modIndex, spec);
 
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         let entry: crate::registry::TileEntityEntry =
             crate::registry::TileEntityEntry { m_saveId: id.to_string(), m_spec: None };
         registries.m_tileEntities.register(id, owner, entry).map_err(|error| error.to_string())
@@ -64,8 +62,7 @@ pub fn register(id: Identifier, owner: &str, modIndex: usize, spec: TileEntitySp
 
 pub fn define(id: Identifier, owner: usize, spec: TileEntitySpec)
 {
-    let tileType: Rc<TileType> = Rc::new(TileType
-    {
+    let tileType: Rc<TileType> = Rc::new(TileType {
         m_id: id.clone(),
         m_owner: owner,
         m_spec: spec,
@@ -259,10 +256,8 @@ fn canInteract(this: &Rc<TileEntity>, player: &Rc<Entity>) -> bool
 
 fn tileClass(tileType: &Rc<TileType>) -> &'static TileEntityClass
 {
-    tileType.m_class.get_or_init(||
-    {
-        crate::classes::deriveTileEntityClass(&TILE_ENTITY, &tileType.m_id.to_string(), |class|
-        {
+    tileType.m_class.get_or_init(|| {
+        crate::classes::deriveTileEntityClass(&TILE_ENTITY, &tileType.m_id.to_string(), |class| {
             class.updateEntity = tick;
             class.writeToNBT = writeNbt;
             class.readFromNBT = readNbt;
@@ -286,8 +281,7 @@ pub fn create(tileType: &Rc<TileType>) -> Rc<TileEntity>
 {
     let slots: usize = tileType.m_spec.inventory.max(0) as usize;
 
-    let ext: ModTileExt = ModTileExt
-    {
+    let ext: ModTileExt = ModTileExt {
         m_type: Rc::clone(tileType),
         m_data: RefCell::new(Vec::new()),
         m_slots: RefCell::new(vec![None; slots]),

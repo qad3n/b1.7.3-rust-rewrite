@@ -14,8 +14,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-game::vtable!
-{
+game::vtable! {
     RenderClass for Render
     {
         fn doRender(entity: &Rc<Entity>, dx: f64, dy: f64, dz: f64, yaw: f32, tickDelta: f32);
@@ -55,8 +54,7 @@ impl Render
 {
     pub fn alloc(class: &'static RenderClass, living: Option<LivingRenderFields>, ext: Box<dyn Any>) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_class: class,
             m_shadowSize: Cell::new(0.0),
             m_shadowDarkness: Cell::new(1.0),
@@ -356,8 +354,7 @@ fn boxFaces(shape: &AxisAlignedBB) -> [[(f64, f64, f64); 4]; 6]
     ]
 }
 
-pub const RENDER: RenderClass = RenderClass
-{
+pub const RENDER: RenderClass = RenderClass {
     m_name: "Render",
     m_parent: None,
     m_interfaces: &[],

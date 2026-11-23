@@ -102,8 +102,7 @@ fn renderBody(this: &Rc<Render>, entity: &Rc<Entity>, dx: f64, dy: f64, dz: f64,
         GL11::glBlendFunc(GL11::GL_SRC_ALPHA, GL11::GL_ONE_MINUS_SRC_ALPHA);
         GL11::glDepthFunc(GL11::GL_EQUAL);
 
-        let overlay = |r: f32, g: f32, b: f32, a: f32|
-        {
+        let overlay = |r: f32, g: f32, b: f32, a: f32| {
             GL11::glColor4f(r, g, b, a);
             mainModel.render(f6, f5, f3, f1 - f, f2, f4);
 
@@ -249,8 +248,7 @@ pub fn labelBackground(fontrenderer: &FontRenderer, name: &str, top: f64)
     GL11::glEnable(GL11::GL_TEXTURE_2D);
 }
 
-pub const RENDER_LIVING: RenderClass = RenderClass
-{
+pub const RENDER_LIVING: RenderClass = RenderClass {
     m_name: "RenderLiving",
     m_parent: Some(&RENDER),
     doRender,
@@ -264,8 +262,7 @@ pub const RENDER_LIVING: RenderClass = RenderClass
     getDeathMaxRotation: |_, _| 90.0,
     getColorMultiplier: |_, _, _, _| 0,
     preRenderCallback: |_, _, _| {},
-    passSpecialRender: |this, entity, dx, dy, dz|
-    {
+    passSpecialRender: |this, entity, dx, dy, dz| {
         if Minecraft::isDebugInfoEnabled()
         {
             renderLivingLabel(this, entity, &entity.m_entityId.get().to_string(), dx, dy, dz, 64);

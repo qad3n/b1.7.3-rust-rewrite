@@ -4,8 +4,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-crate::vtable!
-{
+crate::vtable! {
     SlotClass for Slot
     {
         fn getSlotStackLimit() -> i32;
@@ -14,8 +13,7 @@ crate::vtable!
     }
 }
 
-pub const SLOT: SlotClass = SlotClass
-{
+pub const SLOT: SlotClass = SlotClass {
     m_name: "Slot",
     m_parent: None,
     m_interfaces: &[],
@@ -51,8 +49,7 @@ impl Slot
         y: i32,
     ) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_class: class,
             m_ext: ext,
             m_slotIndex: id,

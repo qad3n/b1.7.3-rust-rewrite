@@ -19,8 +19,7 @@ use std::rc::Rc;
 // the one source records stream through
 const STREAMING: &str = "streaming";
 
-thread_local!
-{
+thread_local! {
     static SND_SYSTEM: Field<Option<Rc<SoundSystem>>> = Field::new(None);
     static LOADED: Cell<bool> = const { Cell::new(false) };
 }
@@ -49,8 +48,7 @@ impl SoundManager
         let rand: Random = Random::new();
         let ticksBeforeMusic: i32 = rand.nextIntBounded(12000);
 
-        Self
-        {
+        Self {
             m_soundPoolSounds: SoundPool::new(),
             m_soundPoolStreaming: SoundPool::new(),
             m_soundPoolMusic: SoundPool::new(),
@@ -97,8 +95,7 @@ impl SoundManager
     fn tryToSetLibraryAndCodecs(&self)
     {
         let result: Result<(), jvm::throwable::Throwable> =
-            jvm::throwable::catchThrowable(&jvm::throwable::THROWABLE, ||
-            {
+            jvm::throwable::catchThrowable(&jvm::throwable::THROWABLE, || {
                 let options: Rc<GameSettings> = self.options();
                 let f: f32 = options.m_soundVolume.get();
                 let f2: f32 = options.m_musicVolume.get();

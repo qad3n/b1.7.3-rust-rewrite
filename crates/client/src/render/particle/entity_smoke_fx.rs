@@ -25,8 +25,7 @@ fn onUpdate(this: &Rc<Entity>)
     entity_fx::groundFriction(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntitySmokeFX",
     m_parent: Some(&entity_fx::CLASS),
     renderParticle: entity_heart_fx::renderGrowing,

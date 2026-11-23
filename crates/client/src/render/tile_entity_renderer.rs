@@ -1,7 +1,6 @@
 use crate::gui::FontRenderer;
 use crate::render::RenderEngine;
-use crate::render::tile::
-{
+use crate::render::tile::{
     TileEntityMobSpawnerRenderer, TileEntityRendererPiston, TileEntitySignRenderer, TileEntitySpecialRenderer,
 };
 use game::entity::Entity;
@@ -14,8 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INSTANCE: Rc<TileEntityRenderer> = Rc::new(TileEntityRenderer::new());
     static STATIC_PLAYER_POS: Cell<(f64, f64, f64)> = const { Cell::new((0.0, 0.0, 0.0)) };
 }
@@ -47,8 +45,7 @@ impl TileEntityRenderer
             ("TileEntityPiston", Rc::new(TileEntityRendererPiston::new())),
         ];
 
-        Self
-        {
+        Self {
             m_specialRendererMap: RefCell::new(
                 renderers.into_iter().map(|(name, renderer)| (name, Some(renderer))).collect(),
             ),

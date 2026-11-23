@@ -279,13 +279,11 @@ pub fn triggerLavaMixEffects(world: &Rc<World>, x: i32, y: i32, z: i32)
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockFluid",
     m_parent: Some(&BLOCK),
     colorMultiplier: |_, _, _, _, _| 0xFFFFFF,
-    getBlockTextureFromSide: |this, face|
-    {
+    getBlockTextureFromSide: |this, face| {
         fluid::faceSprite(&this.m_blockMaterial, face, this.m_blockIndexInTexture.get())
     },
     renderAsNormalBlock: |_| false,
@@ -301,8 +299,7 @@ pub const CLASS: BlockClass = BlockClass
     tickRate,
     getBlockBrightness,
     updateTick: |this, world, x, y, z, random| (BLOCK.updateTick)(this, world, x, y, z, random),
-    getRenderBlockPass: |this|
-    {
+    getRenderBlockPass: |this| {
         if fluidOf(this).m_style == FluidStyle::Water
         {
             1

@@ -270,8 +270,7 @@ fn isIndirectlyPoweringTo(_this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, 
     n2 == 1 && dir == 5
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockLever",
     m_parent: Some(&BLOCK),
     getCollisionBoundingBoxFromPool: |_, _, _, _, _| None,
@@ -283,8 +282,7 @@ pub const CLASS: BlockClass = BlockClass
     onBlockPlaced,
     onNeighborBlockChange,
     setBlockBoundsBasedOnState,
-    onBlockClicked: |this, world, x, y, z, player|
-    {
+    onBlockClicked: |this, world, x, y, z, player| {
         this.blockActivated(world, x, y, z, player);
     },
     blockActivated,

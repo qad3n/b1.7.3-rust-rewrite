@@ -1,5 +1,4 @@
-use crate::render::particle::
-{
+use crate::render::particle::{
     entity_bubble_fx, entity_explode_fx, entity_flame_fx, entity_foot_step_fx, entity_heart_fx, entity_lava_fx,
     entity_note_fx, entity_portal_fx, entity_reddust_fx, entity_slime_fx, entity_smoke_fx, entity_snow_shovel_fx,
     entity_splash_fx,
@@ -68,66 +67,54 @@ struct ParticleRow
 
 // beta's particles by the name RenderGlobal.spawnParticle takes, mod particles build on one of these
 const PARTICLES: [ParticleRow; 15] = [
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "bubble",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_bubble_fx::new(w, x, y, z, vx, vy, vz),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "smoke",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_smoke_fx::new(w, x, y, z, vx, vy, vz),
     },
     ParticleRow { m_name: "note", m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_note_fx::new(w, x, y, z, vx, vy, vz) },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "portal",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_portal_fx::new(w, x, y, z, vx, vy, vz),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "explode",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_explode_fx::new(w, x, y, z, vx, vy, vz),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "flame",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_flame_fx::new(w, x, y, z, vx, vy, vz),
     },
     ParticleRow { m_name: "lava", m_make: |_, w, [x, y, z], _| entity_lava_fx::new(w, x, y, z) },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "footstep",
         m_make: |global, w, [x, y, z], _| entity_foot_step_fx::new(&global.m_renderEngine, w, x, y, z),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "splash",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_splash_fx::new(w, x, y, z, vx, vy, vz),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "largesmoke",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_smoke_fx::newScaled(w, x, y, z, vx, vy, vz, 2.5),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "reddust",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_reddust_fx::new(w, x, y, z, vx as f32, vy as f32, vz as f32),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "snowballpoof",
         m_make: |_, w, [x, y, z], _| entity_slime_fx::new(w, x, y, z, &Item::snowball()),
     },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "snowshovel",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_snow_shovel_fx::new(w, x, y, z, vx, vy, vz),
     },
     ParticleRow { m_name: "slime", m_make: |_, w, [x, y, z], _| entity_slime_fx::new(w, x, y, z, &Item::slimeBall()) },
-    ParticleRow
-    {
+    ParticleRow {
         m_name: "heart",
         m_make: |_, w, [x, y, z], [vx, vy, vz]| entity_heart_fx::new(w, x, y, z, vx, vy, vz),
     },

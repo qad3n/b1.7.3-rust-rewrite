@@ -48,16 +48,14 @@ mod beta
     pub const BUCKET_LAVA: i32 = 256 + 71;
 }
 
-thread_local!
-{
+thread_local! {
     static FLUIDS: RefCell<Vec<Rc<Fluid>>> = RefCell::new(vanilla());
 }
 
 fn vanilla() -> Vec<Rc<Fluid>>
 {
     vec![
-        Rc::new(Fluid
-        {
+        Rc::new(Fluid {
             m_name: "minecraft:water".to_owned(),
             m_material: Material::water(),
             m_style: FluidStyle::Water,
@@ -73,8 +71,7 @@ fn vanilla() -> Vec<Rc<Fluid>>
             m_flowSprite: Cell::new(beta::WATER_SPRITE + 1),
             m_fog: Cell::new(None),
         }),
-        Rc::new(Fluid
-        {
+        Rc::new(Fluid {
             m_name: "minecraft:lava".to_owned(),
             m_material: Material::lava(),
             m_style: FluidStyle::Lava,
@@ -124,8 +121,7 @@ pub fn alike(material: &Rc<Material>, liquid: &Rc<Material>) -> bool
 
 pub fn add(fluid: Fluid)
 {
-    FLUIDS.with(|fluids|
-    {
+    FLUIDS.with(|fluids| {
         let mut fluids: RefMut<Vec<Rc<Fluid>>> = fluids.borrow_mut();
         fluids.retain(|old| old.m_name != fluid.m_name);
         fluids.push(Rc::new(fluid));
@@ -160,8 +156,7 @@ pub fn fogAround(entity: &Rc<crate::entity::Entity>) -> Option<u32>
 // runs for each mod fluid of a style without collecting them, entity movement asks this every tick
 pub fn eachModded(style: FluidStyle, mut body: impl FnMut(&Fluid))
 {
-    FLUIDS.with(|fluids|
-    {
+    FLUIDS.with(|fluids| {
         for fluid in fluids.borrow().iter().filter(|fluid| fluid.m_style == style && !fluid.vanilla())
         {
             body(fluid);

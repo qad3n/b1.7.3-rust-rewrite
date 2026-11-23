@@ -268,12 +268,10 @@ pub fn update(world: &Rc<World>, entity: &Rc<Entity>, base: &MapDataBase)
     }
 }
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemMap",
     m_parent: Some(&item_map_base::CLASS),
-    onUpdate: |_, stack, world, entity, _, selected|
-    {
+    onUpdate: |_, stack, world, entity, _, selected| {
         if world.m_multiplayerWorld.get()
         {
             return;
@@ -292,8 +290,7 @@ pub const CLASS: ItemClass = ItemClass
         }
     },
 
-    onCreated: |_, stack, world, player|
-    {
+    onCreated: |_, stack, world, player| {
         stack.setItemDamage(world.getUniqueDataId("map"));
 
         let string: String = format!("map_{}", stack.getItemDamage());
@@ -306,8 +303,7 @@ pub const CLASS: ItemClass = ItemClass
         mapData.markDirty();
     },
 
-    getUpdatePacket: |_, stack, world, player|
-    {
+    getUpdatePacket: |_, stack, world, player| {
         let byArray: Vec<i8> = getSavedMapData(stack, world).m_map.getUpdateData(stack, world, player)?;
         Some(Box::new(Packet131MapData::new(
             Item::mapItem().m_shiftedIndex as i16,

@@ -15,8 +15,7 @@ use lwjgl::opengl::GL11;
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static RAND: Random = Random::new();
 }
 
@@ -64,15 +63,13 @@ const HOLIDAY_SPLASHES: [(i32, i32, &str); 4] = [
     (1, 1, "Happy new year!"),
 ];
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiMainMenu",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     updateScreen: |this| fields(this).m_updateCounter.set(fields(this).m_updateCounter.get() + 1.0),
     keyTyped: |_, _, _| {},
-    initGui: |this|
-    {
+    initGui: |this| {
         let ext: &MainMenuExt = fields(this);
         // port dateFields stands in for java Calendar fields in local time
         let date: DateFields = dateFields(jvm::system::currentTimeMillis());
@@ -124,8 +121,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         let mc: Rc<Minecraft> = this.mc();
         let parent: Rc<GuiScreen> = this.rc();
 
@@ -141,8 +137,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
 
         let tessellator: Rc<Tessellator> = Tessellator::instance();
@@ -190,8 +185,7 @@ impl GuiMainMenu
 {
     pub fn new() -> Rc<GuiScreen>
     {
-        let ext: MainMenuExt = MainMenuExt
-        {
+        let ext: MainMenuExt = MainMenuExt {
             m_updateCounter: Cell::new(0.0),
             m_splashText: Field::new("missingno".to_string()),
             m_multiplayerButton: Field::new(None),

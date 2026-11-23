@@ -7,8 +7,7 @@ use jvm::array_list::{JArrayList, ListIterator};
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static MOVED_ENTITIES: JArrayList<Rc<Entity>> = JArrayList::new();
 }
 
@@ -96,8 +95,7 @@ fn moveEntities(this: &TileEntity, mut progress: f32, amount: f32)
         return;
     }
 
-    MOVED_ENTITIES.with(|movedEntities|
-    {
+    MOVED_ENTITIES.with(|movedEntities| {
         movedEntities.addAll(&list.toVec());
 
         let mut iterator: ListIterator = movedEntities.iterator();
@@ -169,14 +167,12 @@ fn updateEntity(this: &Rc<TileEntity>)
     }
 }
 
-pub const CLASS: TileEntityClass = TileEntityClass
-{
+pub const CLASS: TileEntityClass = TileEntityClass {
     m_name: "TileEntityPiston",
     m_parent: Some(&TILE_ENTITY),
     getBlockMetadata: |this| piston(this).m_storedMetadata.get(),
     updateEntity,
-    readFromNBT: |this, nbt|
-    {
+    readFromNBT: |this, nbt| {
         (TILE_ENTITY.readFromNBT)(this, nbt);
 
         let state: &PistonExt = piston(this);
@@ -190,8 +186,7 @@ pub const CLASS: TileEntityClass = TileEntityClass
         state.m_extending.set(nbt.getBoolean("extending"));
     },
 
-    writeToNBT: |this, nbt|
-    {
+    writeToNBT: |this, nbt| {
         (TILE_ENTITY.writeToNBT)(this, nbt);
 
         let state: &PistonExt = piston(this);
@@ -208,8 +203,7 @@ pub fn createEmpty() -> Rc<TileEntity> { TileEntity::new(&CLASS, Box::new(Piston
 
 pub fn create(movedBlock: i32, movedMetadata: i32, facing: i32, extending: bool, source: bool) -> Rc<TileEntity>
 {
-    let ext: PistonExt = PistonExt
-    {
+    let ext: PistonExt = PistonExt {
         m_storedBlockID: Cell::new(movedBlock),
         m_storedMetadata: Cell::new(movedMetadata),
         m_facing: Cell::new(facing),

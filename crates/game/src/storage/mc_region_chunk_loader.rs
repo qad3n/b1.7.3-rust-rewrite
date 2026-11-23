@@ -38,8 +38,7 @@ impl IChunkLoader for McRegionChunkLoader
     {
         world.checkSessionLock();
 
-        catchException(||
-        {
+        catchException(|| {
             let mut dataOutputStream: ChunkOutputStream =
                 RegionFileCache::getChunkOutputStream(&self.m_worldDir, chunk.m_xPosition, chunk.m_zPosition).orNpe();
             let nbtTagCompound: Rc<NBTBase> = NBTTagCompound::create();

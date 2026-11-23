@@ -11,8 +11,7 @@ use crate::entity::Entity;
 use crate::gamerule::{GameRule, GameRules};
 use crate::math::AxisAlignedBB;
 use crate::tileentity::TileEntity;
-use crate::world::
-{
+use crate::world::{
     IChunkProvider, ISaveHandler, IWorldAccess, MapStorage, MetadataChunkBlock, WorldInfo, WorldProvider,
 };
 pub use class::{WORLD, WorldClass};
@@ -29,8 +28,7 @@ use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     pub(crate) static LIGHTING_UPDATES_SCHEDULED: Cell<i32> = const { Cell::new(0) };
 }
 
@@ -95,8 +93,7 @@ impl World
         let rand: Random = Random::new();
         let soundCounter: i32 = rand.nextIntBounded(12000);
 
-        Self
-        {
+        Self {
             m_class: class,
             m_ext: ext,
             m_scheduledUpdatesAreImmediate: Cell::new(false),
@@ -361,8 +358,7 @@ impl World
     pub fn spawnPlayerWithLoadedChunks(self: &Rc<Self>, player: &Rc<Entity>)
     {
         let result: Result<(), jvm::throwable::Throwable> =
-            jvm::throwable::catchThrowable(&jvm::throwable::EXCEPTION, ||
-            {
+            jvm::throwable::catchThrowable(&jvm::throwable::EXCEPTION, || {
                 let info: Rc<WorldInfo> = self.worldInfo();
                 if let Some(nbttagcompound) = info.getPlayerNBTTagCompound()
                 {

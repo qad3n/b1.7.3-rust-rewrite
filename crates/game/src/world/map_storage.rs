@@ -34,8 +34,7 @@ impl MapStorage
 {
     pub fn new(storage: Rc<dyn ISaveHandler>) -> Self
     {
-        let mapStorage: Self = Self
-        {
+        let mapStorage: Self = Self {
             m_storage: Some(storage),
             m_loadedDataMap: RefCell::new(HashMap::new()),
             m_loadedDataList: JArrayList::new(),
@@ -56,8 +55,7 @@ impl MapStorage
 
         if let Some(storage) = &self.m_storage
         {
-            printExceptions(||
-            {
+            printExceptions(|| {
                 let file1: Option<PathBuf> = storage.getDataFile(id);
                 if let Some(file1) = file1
                     && file1.exists()
@@ -120,8 +118,7 @@ impl MapStorage
             return;
         };
 
-        printExceptions(||
-        {
+        printExceptions(|| {
             if let Some(dataFile) = storage.getDataFile(&data.m_id)
             {
                 let nbtTagCompound: Rc<NBTBase> = NBTTagCompound::create();
@@ -141,8 +138,7 @@ impl MapStorage
 
     fn loadIdCounts(&self)
     {
-        printExceptions(||
-        {
+        printExceptions(|| {
             self.m_idCounts.borrow_mut().clear();
 
             let Some(storage) = &self.m_storage
@@ -189,8 +185,7 @@ impl MapStorage
             return oshort as i32;
         };
 
-        printExceptions(||
-        {
+        printExceptions(|| {
             if let Some(file1) = storage.getDataFile("idcounts")
             {
                 let nbttagcompound: Rc<NBTBase> = NBTTagCompound::create();

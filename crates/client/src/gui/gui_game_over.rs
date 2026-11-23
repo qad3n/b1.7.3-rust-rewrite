@@ -8,13 +8,11 @@ use std::rc::Rc;
 
 pub struct GuiGameOver;
 
-pub const GUI_GAME_OVER: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_GAME_OVER: GuiScreenClass = GuiScreenClass {
     m_name: "GuiGameOver",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         this.m_controlList.clear();
 
         let (width, height): (i32, i32) = (this.m_width.get(), this.m_height.get());
@@ -27,8 +25,7 @@ pub const GUI_GAME_OVER: GuiScreenClass = GuiScreenClass
         }
     },
     keyTyped: |_, _, _| {},
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         let mc: Rc<Minecraft> = this.mc();
 
         if button.m_id.get() == 1
@@ -44,8 +41,7 @@ pub const GUI_GAME_OVER: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let (width, height): (i32, i32) = (this.m_width.get(), this.m_height.get());
         this.m_gui.drawGradientRect(0, 0, width, height, 0x60500000, -1602211792);
         GL11::glPushMatrix();
@@ -59,8 +55,7 @@ pub const GUI_GAME_OVER: GuiScreenClass = GuiScreenClass
     },
 
     // rewrite: a dead player stops ticking, so a multiplayer client went silent and the server dropped it after 30 seconds
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         let mc: Rc<Minecraft> = this.mc();
         if mc.isMultiplayerWorld()
         {

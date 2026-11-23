@@ -21,8 +21,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
-crate::vtable!
-{
+crate::vtable! {
     TileEntityClass for TileEntity
     {
         fn canInteractWith(player: &Rc<Entity>) -> bool;
@@ -45,24 +44,21 @@ fn notInventory(name: &str) -> !
     jvm::throwable::throw(&jvm::throwable::ERROR, &format!("java.lang.AbstractMethodError: {name}"))
 }
 
-pub const TILE_ENTITY: TileEntityClass = TileEntityClass
-{
+pub const TILE_ENTITY: TileEntityClass = TileEntityClass {
     m_name: "TileEntity",
     m_parent: None,
     m_interfaces: &[],
     canInteractWith: |_, _| notInventory("canInteractWith"),
     decrStackSize: |_, _, _| notInventory("decrStackSize"),
     getDescriptionPacket: |_| None,
-    getBlockMetadata: |this|
-    {
+    getBlockMetadata: |this| {
         this.world().getBlockMetadata(this.m_xCoord.get(), this.m_yCoord.get(), this.m_zCoord.get())
     },
     getInvName: |_| notInventory("getInvName"),
     getInventoryStackLimit: |_| notInventory("getInventoryStackLimit"),
     getSizeInventory: |_| notInventory("getSizeInventory"),
     getStackInSlot: |_, _| notInventory("getStackInSlot"),
-    readFromNBT: |this, nbt|
-    {
+    readFromNBT: |this, nbt| {
         this.m_xCoord.set(nbt.getInteger("x"));
         this.m_yCoord.set(nbt.getInteger("y"));
         this.m_zCoord.set(nbt.getInteger("z"));
@@ -71,8 +67,7 @@ pub const TILE_ENTITY: TileEntityClass = TileEntityClass
     },
     setInventorySlotContents: |_, _, _| notInventory("setInventorySlotContents"),
     updateEntity: |_| {},
-    writeToNBT: |this, nbt|
-    {
+    writeToNBT: |this, nbt| {
         let Some(kind) = TileEntityKind::forClass(this.className())
         else
         {
@@ -128,57 +123,49 @@ pub struct TileEntityRow
 }
 
 const MAPPINGS: [TileEntityRow; 8] = [
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::Furnace,
         m_className: "TileEntityFurnace",
         m_id: "Furnace",
         m_create: tile_entity_furnace::create,
     },
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::Chest,
         m_className: "TileEntityChest",
         m_id: "Chest",
         m_create: tile_entity_chest::create,
     },
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::RecordPlayer,
         m_className: "BlockJukeBox$TileEntityRecordPlayer",
         m_id: "RecordPlayer",
         m_create: block_juke_box::newRecordPlayer,
     },
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::Dispenser,
         m_className: "TileEntityDispenser",
         m_id: "Trap",
         m_create: tile_entity_dispenser::create,
     },
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::Sign,
         m_className: "TileEntitySign",
         m_id: "Sign",
         m_create: tile_entity_sign::create,
     },
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::MobSpawner,
         m_className: "TileEntityMobSpawner",
         m_id: "MobSpawner",
         m_create: tile_entity_mob_spawner::create,
     },
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::Note,
         m_className: "TileEntityNote",
         m_id: "Music",
         m_create: tile_entity_note::create,
     },
-    TileEntityRow
-    {
+    TileEntityRow {
         m_kind: TileEntityKind::Piston,
         m_className: "TileEntityPiston",
         m_id: "Piston",
@@ -216,8 +203,7 @@ impl TileEntity
 {
     pub fn new(class: &'static TileEntityClass, ext: Box<dyn Any>) -> Rc<Self>
     {
-        Rc::new_cyclic(|this| Self
-        {
+        Rc::new_cyclic(|this| Self {
             // mod content reuses a vanilla constructor with a class derived from it
             m_class: crate::hooks::tileEntityClass(class),
             m_ext: ext,

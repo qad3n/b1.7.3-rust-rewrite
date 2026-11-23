@@ -145,20 +145,17 @@ fn updateEntity(this: &Rc<TileEntity>)
 
 fn updateDelay(this: &TileEntity) { fields(this).m_delay.set(200 + this.world().m_rand.nextIntBounded(600)); }
 
-pub const CLASS: TileEntityClass = TileEntityClass
-{
+pub const CLASS: TileEntityClass = TileEntityClass {
     m_name: "TileEntityMobSpawner",
     m_parent: Some(&TILE_ENTITY),
     updateEntity,
-    readFromNBT: |this, nbt|
-    {
+    readFromNBT: |this, nbt| {
         (TILE_ENTITY.readFromNBT)(this, nbt);
         fields(this).m_mobID.set(nbt.getString("EntityId"));
         fields(this).m_delay.set(nbt.getShort("Delay") as i32);
     },
 
-    writeToNBT: |this, nbt|
-    {
+    writeToNBT: |this, nbt| {
         (TILE_ENTITY.writeToNBT)(this, nbt);
         nbt.setString("EntityId", fields(this).m_mobID.get());
         nbt.setShort("Delay", fields(this).m_delay.get() as i16);

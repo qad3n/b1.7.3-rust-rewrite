@@ -130,19 +130,16 @@ fn attackEntity(this: &Rc<Entity>, _target: &Rc<Entity>, distance: f32)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityCreeper",
     m_parent: Some(&entity_mob::CLASS),
-    entityInit: |this|
-    {
+    entityInit: |this| {
         (entity_mob::CLASS.entityInit)(this);
         this.m_dataWatcher.addObject(16, WatchedValue::Byte(-1));
         this.m_dataWatcher.addObject(17, WatchedValue::Byte(0));
     },
 
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         (entity_mob::CLASS.writeEntityToNBT)(this, nbt);
 
         if this.m_dataWatcher.getWatchableObjectByte(17) == 1
@@ -151,14 +148,12 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         (entity_mob::CLASS.readEntityFromNBT)(this, nbt);
         this.m_dataWatcher.updateObject(17, WatchedValue::Byte(if nbt.getBoolean("powered") { 1 } else { 0 }));
     },
 
-    attackBlockedEntity: |this, _, _|
-    {
+    attackBlockedEntity: |this, _, _| {
         if this.world().m_multiplayerWorld.get()
         {
             return;
@@ -173,8 +168,7 @@ pub const CLASS: EntityClass = EntityClass
     getHurtSound: |_| Some("mob.creeper".to_string()),
     getDeathSound: |_| Some("mob.creeperdeath".to_string()),
     // beta drops this disc in onDeath right after dropFewItems so a loot table that replaces beta drops removes it too
-    killDrops: |this, killer|
-    {
+    killDrops: |this, killer| {
         if killer.is_some_and(|killer| killer.instanceOf("EntitySkeleton"))
         {
             this.dropItem(Item::record13().m_shiftedIndex + this.m_rand.nextIntBounded(2), 1);
@@ -182,8 +176,7 @@ pub const CLASS: EntityClass = EntityClass
     },
     attackEntity,
     getDropItemId: |_| Item::gunpowder().m_shiftedIndex,
-    onStruckByLightning: |this, lightning|
-    {
+    onStruckByLightning: |this, lightning| {
         (entity_mob::CLASS.onStruckByLightning)(this, lightning);
         this.m_dataWatcher.updateObject(17, WatchedValue::Byte(1));
     },

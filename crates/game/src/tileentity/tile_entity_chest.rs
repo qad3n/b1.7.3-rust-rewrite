@@ -119,8 +119,7 @@ pub fn canInteractWith(this: &Rc<TileEntity>, player: &Rc<Entity>) -> bool
     ) > 64.0)
 }
 
-pub const CLASS: TileEntityClass = TileEntityClass
-{
+pub const CLASS: TileEntityClass = TileEntityClass {
     m_name: "TileEntityChest",
     m_parent: Some(&TILE_ENTITY),
     m_interfaces: &["IInventory"],
@@ -129,14 +128,12 @@ pub const CLASS: TileEntityClass = TileEntityClass
     decrStackSize: |this, index, amount| decrSlot(this, contents(this), index, amount, true),
     setInventorySlotContents: |this, index, item| setSlotContents(this, contents(this), index, item, true),
     getInvName: |_| "Chest",
-    readFromNBT: |this, nbt|
-    {
+    readFromNBT: |this, nbt| {
         (TILE_ENTITY.readFromNBT)(this, nbt);
         readSlots(this, contents(this), nbt);
     },
 
-    writeToNBT: |this, nbt|
-    {
+    writeToNBT: |this, nbt| {
         (TILE_ENTITY.writeToNBT)(this, nbt);
         writeSlots(contents(this), nbt);
     },

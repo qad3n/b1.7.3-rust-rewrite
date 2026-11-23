@@ -338,8 +338,7 @@ fn randomDisplayTick(_this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i3
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockFire",
     m_parent: Some(&BLOCK),
     initializeBlock,
@@ -351,21 +350,18 @@ pub const CLASS: BlockClass = BlockClass
     tickRate: |_| 40,
     updateTick,
     isCollidable: |_| false,
-    canPlaceBlockAt: |this, world, x, y, z|
-    {
+    canPlaceBlockAt: |this, world, x, y, z| {
         world.isBlockNormalCube(x, y - 1, z) || hasFlammableNeighbor(this, world, x, y, z)
     },
 
-    onNeighborBlockChange: |this, world, x, y, z, _|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, _| {
         if !world.isBlockNormalCube(x, y - 1, z) && !hasFlammableNeighbor(this, world, x, y, z)
         {
             world.setBlockWithNotify(x, y, z, 0);
         }
     },
 
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         if world.getBlockId(x, y - 1, z) == Block::OBSIDIAN
             && crate::block::block_portal::tryToCreatePortal(world, x, y, z)
         {
@@ -386,8 +382,7 @@ pub const CLASS: BlockClass = BlockClass
 
 pub fn create(id: i32, sprite: i32) -> Rc<Block>
 {
-    let ext: FireExt = FireExt
-    {
+    let ext: FireExt = FireExt {
         m_chanceToEncourageFire: RefCell::new([0; crate::block::BLOCK_IDS]),
         m_abilityToCatchFire: RefCell::new([0; crate::block::BLOCK_IDS]),
     };

@@ -15,8 +15,7 @@ pub fn register(id: Identifier, spec: AttributeSpec) -> Result<(), String>
     }
 
     crate::registry::claim(mod_protocol::abi::RegistryKind::Attribute, &id)?;
-    attribute::register(AttributeType
-    {
+    attribute::register(AttributeType {
         m_name: id.to_string(),
         m_default: spec.default,
         m_min: spec.min,
@@ -42,8 +41,7 @@ pub fn set(
 {
     let attribute: Attribute = attributeOf(attribute)?;
     let living: &LivingFields = entity.m_ext.living().ok_or("only living entities have attributes")?;
-    living.m_attributes.set(Modifier
-    {
+    living.m_attributes.set(Modifier {
         m_attribute: attribute,
         m_id: modifier.to_string(),
         m_amount: amount,
@@ -68,8 +66,7 @@ pub fn setMaxHealth(entity: &Rc<Entity>, health: i32)
     match extra
     {
         0 => living.m_attributes.remove(Attribute::MAX_HEALTH, id),
-        _ => living.m_attributes.set(Modifier
-        {
+        _ => living.m_attributes.set(Modifier {
             m_attribute: Attribute::MAX_HEALTH,
             m_id: id.to_owned(),
             m_amount: extra as f64,
@@ -107,8 +104,7 @@ pub fn syncOwn(entity: &Rc<Entity>)
         .m_attributes
         .modifiers()
         .into_iter()
-        .map(|modifier| SyncedModifier
-        {
+        .map(|modifier| SyncedModifier {
             attribute: modifier.m_attribute.name(),
             id: modifier.m_id,
             amount: modifier.m_amount,
@@ -134,10 +130,8 @@ pub fn received(message: AttributeSync)
     let modifiers: Vec<Modifier> = message
         .modifiers
         .into_iter()
-        .filter_map(|modifier|
-        {
-            Some(Modifier
-            {
+        .filter_map(|modifier| {
+            Some(Modifier {
                 m_attribute: Attribute::byName(&modifier.attribute)?,
                 m_id: modifier.id,
                 m_amount: modifier.amount,

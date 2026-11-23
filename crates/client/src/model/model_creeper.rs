@@ -22,13 +22,11 @@ impl ModelCreeper
     {
         let n: f32 = 4.0;
 
-        let leg = |x: f32, z: f32| -> ModelRenderer
-        {
+        let leg = |x: f32, z: f32| -> ModelRenderer {
             ModelRenderer::new(0, 16).withBox(-2.0, 0.0, -2.0, 4, 6, 4, reduction).at(x, 12.0 + n, z)
         };
 
-        Self
-        {
+        Self {
             m_base: ModelBaseFields::default(),
             m_head: ModelRenderer::new(0, 0).withBox(-4.0, -8.0, -4.0, 8, 8, 8, reduction).at(0.0, n, 0.0),
             m_hat: ModelRenderer::new(32, 0).withBox(-4.0, -8.0, -4.0, 8, 8, 8, reduction + 0.5).at(0.0, n, 0.0),

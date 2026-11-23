@@ -41,12 +41,10 @@ impl<T: 'static, U: 'static, V: 'static> Functor<T, V> for ChainedFunctor<T, U, 
     {
         let parent: Rc<dyn Described> = Rc::clone(&self.m_parentJsonNodeSelector) as Rc<dyn Described>;
 
-        let u: U = self.m_parentJsonNodeSelector.getValue(node).map_err(|mismatch|
-        {
+        let u: U = self.m_parentJsonNodeSelector.getValue(node).map_err(|mismatch| {
             ChainedMismatch::createUnchainedJsonNodeDoesNotMatchJsonNodeSelectorException(&mismatch, Rc::clone(&parent))
         })?;
-        self.m_childJsonNodeSelector.getValue(&u).map_err(|mismatch|
-        {
+        self.m_childJsonNodeSelector.getValue(&u).map_err(|mismatch| {
             ChainedMismatch::createChainedJsonNodeDoesNotMatchJsonNodeSelectorException(&mismatch, parent)
         })
     }

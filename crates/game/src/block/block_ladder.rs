@@ -26,34 +26,29 @@ fn applyBounds(this: &Block, n: i32)
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockLadder",
     m_parent: Some(&BLOCK),
-    getCollisionBoundingBoxFromPool: |this, world, x, y, z|
-    {
+    getCollisionBoundingBoxFromPool: |this, world, x, y, z| {
         applyBounds(this, world.getBlockMetadata(x, y, z));
         (BLOCK.getCollisionBoundingBoxFromPool)(this, world, x, y, z)
     },
 
-    getSelectedBoundingBoxFromPool: |this, world, x, y, z|
-    {
+    getSelectedBoundingBoxFromPool: |this, world, x, y, z| {
         applyBounds(this, world.getBlockMetadata(x, y, z));
         (BLOCK.getSelectedBoundingBoxFromPool)(this, world, x, y, z)
     },
     isOpaqueCube: |_| false,
     renderAsNormalBlock: |_| false,
     getRenderType: |_| 8,
-    canPlaceBlockAt: |_, world, x, y, z|
-    {
+    canPlaceBlockAt: |_, world, x, y, z| {
         world.isBlockNormalCube(x - 1, y, z)
             || world.isBlockNormalCube(x + 1, y, z)
             || world.isBlockNormalCube(x, y, z - 1)
             || world.isBlockNormalCube(x, y, z + 1)
     },
 
-    onBlockPlaced: |_, world, x, y, z, face|
-    {
+    onBlockPlaced: |_, world, x, y, z, face| {
         let mut n: i32 = world.getBlockMetadata(x, y, z);
         if (n == 0 || face == 2) && world.isBlockNormalCube(x, y, z + 1)
         {
@@ -78,8 +73,7 @@ pub const CLASS: BlockClass = BlockClass
         world.setBlockMetadataWithNotify(x, y, z, n);
     },
 
-    onNeighborBlockChange: |this, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, neighborBlock| {
         let n: i32 = world.getBlockMetadata(x, y, z);
         let mut bl: bool = false;
 

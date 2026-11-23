@@ -258,8 +258,7 @@ impl World
         if let Some(block) = Block::byId(self.getBlockId(x, y, z))
         {
             // mods may observe or suppress a neighbor update
-            if crate::hooks::fire(crate::hooks::GameEvent::NeighborChange
-            {
+            if crate::hooks::fire(crate::hooks::GameEvent::NeighborChange {
                 world: self,
                 x,
                 y,

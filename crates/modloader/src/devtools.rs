@@ -315,8 +315,7 @@ fn namedPlayer(name: &str) -> Result<Rc<game::entity::Entity>, String>
     context::worlds()
         .iter()
         .flat_map(|world| world.m_playerEntities.toVec())
-        .find(|player|
-        {
+        .find(|player| {
             game::entity::entity_player::fields(player)
                 .m_username
                 .get()
@@ -343,10 +342,8 @@ fn useItem(args: &[String]) -> Result<String, String>
     let used: bool = stack.useItem(&player, &world, x, y, z, face);
     let held: String = inventory
         .getCurrentItem()
-        .and_then(|held|
-        {
-            crate::registry::with(|registries|
-            {
+        .and_then(|held| {
+            crate::registry::with(|registries| {
                 registries.m_items.byNumeric(held.m_itemID.get()).map(|row| row.m_id.to_string())
             })
         })
@@ -499,10 +496,8 @@ fn tile(world: &World, args: &[String]) -> Result<String, String>
         0
     };
     let slots: Vec<String> = (0..size)
-        .map(|slot|
-        {
-            tile.getStackInSlot(slot).map_or("empty".to_owned(), |stack|
-            {
+        .map(|slot| {
+            tile.getStackInSlot(slot).map_or("empty".to_owned(), |stack| {
                 let components: Vec<String> = stack.m_components.borrow().keys().cloned().collect();
                 format!(
                     "{} {}@{} {components:?}",
@@ -522,8 +517,7 @@ fn tile(world: &World, args: &[String]) -> Result<String, String>
 
 fn entities(world: &World) -> String
 {
-    let describe = |entity: &Rc<game::entity::Entity>|
-    {
+    let describe = |entity: &Rc<game::entity::Entity>| {
         let info = context::entityInfo(entity);
         format!(
             "{} {} {:.1},{:.1},{:.1}",

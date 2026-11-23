@@ -25,8 +25,7 @@ struct Bus
     m_custom: HashSet<Identifier>,
 }
 
-thread_local!
-{
+thread_local! {
     static BUS: RefCell<Bus> = RefCell::new(Bus::default());
 }
 
@@ -48,8 +47,7 @@ pub fn subscribe(
     let listener: Listener =
         Listener { m_mod: modIndex, m_handler: handler, m_priority: priority, m_receiveCanceled: receiveCanceled };
 
-    BUS.with(|bus|
-    {
+    BUS.with(|bus| {
         let mut bus: RefMut<Bus> = bus.borrow_mut();
         let list: &mut Vec<Listener> = Rc::make_mut(bus.m_listeners.entry((kind, custom)).or_default());
         list.push(listener);
@@ -129,8 +127,7 @@ pub fn postCustom(id: Identifier, data: Vec<u8>) -> Result<EventEnvelope, String
         return Err(format!("custom event {id} is not defined"));
     }
 
-    let envelope: EventEnvelope = EventEnvelope
-    {
+    let envelope: EventEnvelope = EventEnvelope {
         kind: EventKind::Custom,
         canceled: false,
         result: None,
@@ -141,8 +138,7 @@ pub fn postCustom(id: Identifier, data: Vec<u8>) -> Result<EventEnvelope, String
 
 pub fn removeMod(modIndex: usize)
 {
-    BUS.with(|bus|
-    {
+    BUS.with(|bus| {
         for list in bus.borrow_mut().m_listeners.values_mut()
         {
             Rc::make_mut(list).retain(|listener| listener.m_mod != modIndex);

@@ -6,8 +6,7 @@ use jvm::throwable::OrNpe;
 use std::cell::Cell;
 use std::rc::Rc;
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockTNT",
     m_parent: Some(&BLOCK),
     getBlockTextureFromSide: |this, face| match face
@@ -17,8 +16,7 @@ pub const CLASS: BlockClass = BlockClass
         _ => this.m_blockIndexInTexture.get(),
     },
 
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         (BLOCK.onBlockAdded)(this, world, x, y, z);
 
         if world.isBlockIndirectlyGettingPowered(x, y, z) && world.rule(GameRule::TNT_EXPLODES)
@@ -28,8 +26,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    onNeighborBlockChange: |this, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, neighborBlock| {
         if neighborBlock > 0
             && Block::byId(neighborBlock).orNpe().canProvidePower()
             && world.isBlockIndirectlyGettingPowered(x, y, z)
@@ -40,8 +37,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
     quantityDropped: |_, _| 0,
-    onBlockDestroyedByExplosion: |_, world, x, y, z|
-    {
+    onBlockDestroyedByExplosion: |_, world, x, y, z| {
         if !world.rule(GameRule::TNT_EXPLODES)
         {
             return;
@@ -59,8 +55,7 @@ pub const CLASS: BlockClass = BlockClass
         world.entityJoinedWorld(&entity);
     },
 
-    onBlockDestroyedByPlayer: |this, world, x, y, z, metadata|
-    {
+    onBlockDestroyedByPlayer: |this, world, x, y, z, metadata| {
         if world.m_multiplayerWorld.get()
         {
             return;
@@ -89,8 +84,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    onBlockClicked: |this, world, x, y, z, player|
-    {
+    onBlockClicked: |this, world, x, y, z, player| {
         if crate::entity::entity_player::getCurrentEquippedItem(player)
             .is_some_and(|stack| stack.m_itemID.get() == Item::flintAndSteel().m_shiftedIndex)
         {

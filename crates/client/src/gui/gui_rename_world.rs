@@ -21,14 +21,12 @@ fn fields(this: &GuiScreen) -> &RenameWorldExt { this.ext::<RenameWorldExt>() }
 
 fn searchField(this: &GuiScreen) -> Rc<GuiTextField> { fields(this).m_searchField.get().orNpe() }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiRenameWorld",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     updateScreen: |this| searchField(this).updateCursorCounter(),
-    initGui: |this|
-    {
+    initGui: |this| {
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         Keyboard::enableRepeatEvents(true);
@@ -53,8 +51,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         fields(this).m_searchField.set(Some(Rc::new(field)));
     },
     onGuiClosed: |_| Keyboard::enableRepeatEvents(false),
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -79,8 +76,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         let field: Rc<GuiTextField> = searchField(this);
         field.textboxKeyTyped(chr, key);
         // port trim strips chars up to space like java String.trim
@@ -92,14 +88,12 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         (GUI_SCREEN.mouseClicked)(this, mouseX, mouseY, button);
         searchField(this).mouseClicked(mouseX, mouseY, button);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         this.drawDefaultBackground();
@@ -131,8 +125,7 @@ impl GuiRenameWorld
 {
     pub fn new(parent: &Rc<GuiScreen>, worldName: &str) -> Rc<GuiScreen>
     {
-        let ext: RenameWorldExt = RenameWorldExt
-        {
+        let ext: RenameWorldExt = RenameWorldExt {
             m_parent: Rc::clone(parent),
             m_searchField: Field::new(None),
             m_worldName: worldName.to_string(),

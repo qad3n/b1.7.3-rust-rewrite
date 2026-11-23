@@ -8,14 +8,12 @@ struct UnusedExt
     m_message2: Option<String>,
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiUnused",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     initGui: |_| {},
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let ext: &UnusedExt = this.ext::<UnusedExt>();
 
         this.m_gui.drawGradientRect(0, 0, this.m_width.get(), this.m_height.get(), -12574688, -11530224);

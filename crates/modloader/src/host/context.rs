@@ -6,8 +6,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
-thread_local!
-{
+thread_local! {
     static WORLDS: RefCell<HashMap<i32, Weak<World>>> = RefCell::new(HashMap::new());
     static CURRENT: RefCell<Vec<Rc<World>>> = const { RefCell::new(Vec::new()) };
 }
@@ -56,8 +55,7 @@ pub fn withWorld<R>(world: &Rc<World>, body: impl FnOnce() -> R) -> R
 
 pub fn blockCtx(world: &Rc<World>, block: i32, x: i32, y: i32, z: i32) -> BlockCtx
 {
-    BlockCtx
-    {
+    BlockCtx {
         world: dimension(world),
         pos: BlockPos::new(x, y, z),
         block,
@@ -71,8 +69,7 @@ pub fn entityById(world: &World, id: i32) -> Option<Rc<Entity>>
 {
     let loaded: Option<Rc<Entity>> =
         world.m_loadedEntityList.with(|entities| entities.iter().find(|entity| entity.m_entityId.get() == id).cloned());
-    loaded.or_else(||
-    {
+    loaded.or_else(|| {
         world.m_playerEntities.with(|players| players.iter().find(|player| player.m_entityId.get() == id).cloned())
     })
 }
@@ -89,8 +86,7 @@ pub fn entityKind(entity: &Entity) -> Option<Identifier>
 {
     let key: String = game::entity::EntityList::getEntityString(entity)?.to_string();
 
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         registries.m_entities.rows().find(|row| row.m_value.m_saveKey == key).map(|row| row.m_id.clone())
     })
 }
@@ -99,8 +95,7 @@ pub fn entityInfo(entity: &Rc<Entity>) -> EntityInfo
 {
     let isPlayer: bool = entity.instanceOf("EntityPlayer");
 
-    EntityInfo
-    {
+    EntityInfo {
         id: entity.m_entityId.get(),
         world: entity.m_worldObj.get().map_or(0, |world| dimension(&world)),
         kind: if isPlayer

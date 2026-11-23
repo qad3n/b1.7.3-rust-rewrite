@@ -81,13 +81,11 @@ fn finishConnecting(ext: &ConnectingExt, connection: Connection)
     )));
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiConnecting",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         let ext: &ConnectingExt = fields(this);
         let connection: Option<Connection> = ext.m_connection.lock().unwrap_or_else(PoisonError::into_inner).take();
         if let Some(connection) = connection
@@ -102,8 +100,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
     keyTyped: |_, _, _| {},
-    initGui: |this|
-    {
+    initGui: |this| {
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         this.m_controlList.clear();
@@ -115,8 +112,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         ));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if button.m_id.get() == 0
         {
             let ext: &ConnectingExt = fields(this);
@@ -131,8 +127,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
 
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
@@ -185,8 +180,7 @@ impl GuiConnecting
         info!("Connecting to {address}:{port}");
         minecraft.changeWorld1(None);
 
-        let ext: ConnectingExt = ConnectingExt
-        {
+        let ext: ConnectingExt = ConnectingExt {
             m_clientHandler: Field::new(None),
             m_cancelled: Arc::new(AtomicBool::new(false)),
             m_connection: Arc::new(Mutex::new(None)),
@@ -198,8 +192,7 @@ impl GuiConnecting
         let host: String = address.to_string();
 
         // the thread only opens the socket since Rc game state cannot cross threads
-        let started: std::io::Result<JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), move ||
-        {
+        let started: std::io::Result<JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), move || {
             let result: Connection = NetClientHandler::connect(&host, port);
             *connection.lock().unwrap_or_else(PoisonError::into_inner) = Some(result);
         });

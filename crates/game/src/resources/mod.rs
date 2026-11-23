@@ -22,8 +22,7 @@ use std::rc::Rc;
 const VANILLA_NAME: &str = "Default";
 const VANILLA_DESCRIPTION: &str = "The default look of Minecraft";
 
-thread_local!
-{
+thread_local! {
     static VANILLA: Rc<Pack> = Rc::new(Pack::new(
         VANILLA_NAME,
         &[VANILLA_DESCRIPTION],

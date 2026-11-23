@@ -55,8 +55,7 @@ struct Profiler
     m_watchdog: Option<Watchdog>,
 }
 
-thread_local!
-{
+thread_local! {
     static PROFILER: RefCell<Profiler> = RefCell::new(Profiler::default());
 }
 
@@ -124,8 +123,7 @@ pub fn tick() -> bool
 
         let (time, calls): (Duration, u64) = instance.takeProfile();
 
-        let over: Option<f64> = PROFILER.with(|profiler|
-        {
+        let over: Option<f64> = PROFILER.with(|profiler| {
             let mut profiler: RefMut<Profiler> = profiler.borrow_mut();
             let profile: &mut Profile = profiler.m_mods.entry(runtime.m_index).or_default();
             profile.m_window.push_back(time);
@@ -161,12 +159,10 @@ pub fn lines() -> Vec<String>
 {
     let mods: Vec<Rc<ModRuntime>> = state::mods();
 
-    PROFILER.with(|profiler|
-    {
+    PROFILER.with(|profiler| {
         let profiler: std::cell::Ref<Profiler> = profiler.borrow();
         mods.iter()
-            .filter_map(|runtime|
-            {
+            .filter_map(|runtime| {
                 let profile: &Profile = profiler.m_mods.get(&runtime.m_index)?;
                 let total: Duration = profile.m_window.iter().sum();
                 let average: f64 = total.as_secs_f64() * 1000.0 / profile.m_window.len().max(1) as f64;

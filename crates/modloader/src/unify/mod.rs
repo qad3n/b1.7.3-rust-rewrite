@@ -63,8 +63,7 @@ impl Default for Settings
 {
     fn default() -> Self
     {
-        Settings
-        {
+        Settings {
             enabled: true,
             prefixes: PREFIXES.map(str::to_owned).to_vec(),
             mod_priority: Vec::new(),
@@ -95,8 +94,7 @@ struct Table
     m_numeric: HashMap<i32, i32>,
 }
 
-thread_local!
-{
+thread_local! {
     static TABLE: RefCell<Table> = RefCell::new(Table::default());
 }
 
@@ -355,8 +353,7 @@ fn checkItems(groups: &[Group])
 
 fn numeric(items: &BTreeMap<Identifier, Identifier>) -> HashMap<i32, i32>
 {
-    registry::with(|registries|
-    {
+    registry::with(|registries| {
         items
             .iter()
             .filter_map(|(member, target)| Some((registries.itemId(member)?, registries.itemId(target)?)))
@@ -414,10 +411,8 @@ pub fn build()
         .flat_map(|group| group.m_members.iter().map(|member| (member.clone(), group.m_tag.clone())))
         .collect();
 
-    TABLE.with(|table|
-    {
-        *table.borrow_mut() = Table
-        {
+    TABLE.with(|table| {
+        *table.borrow_mut() = Table {
             m_settings: Some(settings),
             m_numeric: numeric(&items),
             m_items: items,
@@ -506,8 +501,7 @@ pub enum Unified
 pub fn worldgen(rows: &[OreRow]) -> BTreeMap<Identifier, Unified>
 {
     let (dedupe, blocks, groups): (bool, BTreeMap<Identifier, Identifier>, BTreeMap<Identifier, Identifier>) = TABLE
-        .with(|table|
-        {
+        .with(|table| {
             let table = table.borrow();
             let dedupe: bool = table.m_settings.as_ref().is_some_and(|settings| settings.dedupe_ore_worldgen);
             (dedupe, table.m_blocks.clone(), table.m_blockGroups.clone())
@@ -573,8 +567,7 @@ fn convertSlots(slots: &RefCell<Vec<Option<Rc<ItemStack>>>>) -> bool
     slots.borrow().iter().flatten().filter(|stack| convert(stack)).count() > 0
 }
 
-thread_local!
-{
+thread_local! {
     static TICKS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 

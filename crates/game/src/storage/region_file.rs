@@ -39,8 +39,7 @@ impl RegionFile
 {
     pub fn new(file: &Path) -> Rc<Self>
     {
-        let mut region: Self = Self
-        {
+        let mut region: Self = Self {
             m_dataFile: RefCell::new(None),
             m_offsets: RefCell::new(vec![0; layout::SECTOR_INTS as usize]),
             m_chunkSaveTimes: RefCell::new(vec![0; layout::SECTOR_INTS as usize]),
@@ -151,8 +150,7 @@ impl RegionFile
             return Ok(None);
         }
 
-        let (n4, by, byArray): (i32, i8, Vec<u8>) = self.withDataFile(|dataFile|
-        {
+        let (n4, by, byArray): (i32, i8, Vec<u8>) = self.withDataFile(|dataFile| {
             dataFile.seek((n2 * layout::SECTOR_BYTES) as i64)?;
 
             let n4: i32 = dataFile.readInt()?;
@@ -290,8 +288,7 @@ impl RegionFile
             {
                 j = sectorFree.size();
 
-                self.withDataFile(|dataFile|
-                {
+                self.withDataFile(|dataFile| {
                     let end: i64 = dataFile.length()?;
                     dataFile.seek(end)
                 })?;
@@ -314,8 +311,7 @@ impl RegionFile
 
     fn writeSectors(&self, blockOffset: i32, data: &[u8], size: i32) -> IoResult<()>
     {
-        self.withDataFile(|dataFile|
-        {
+        self.withDataFile(|dataFile| {
             dataFile.seek((blockOffset * layout::SECTOR_BYTES) as i64)?;
             dataFile.writeInt(size + 1)?;
             dataFile.writeByte(layout::VERSION_DEFLATE as i32)?;
@@ -342,8 +338,7 @@ impl RegionFile
         let index: i32 = Self::index(chunkX, chunkZ);
         self.m_offsets.borrow_mut()[index as usize] = blockInfo;
 
-        self.withDataFile(|dataFile|
-        {
+        self.withDataFile(|dataFile| {
             dataFile.seek((index * layout::INT_BYTES) as i64)?;
             dataFile.writeInt(blockInfo)
         })
@@ -354,8 +349,7 @@ impl RegionFile
         let index: i32 = Self::index(chunkX, chunkZ);
         self.m_chunkSaveTimes.borrow_mut()[index as usize] = timeSeconds;
 
-        self.withDataFile(|dataFile|
-        {
+        self.withDataFile(|dataFile| {
             dataFile.seek((layout::SECTOR_BYTES + index * layout::INT_BYTES) as i64)?;
             dataFile.writeInt(timeSeconds)
         })

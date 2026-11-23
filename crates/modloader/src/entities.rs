@@ -54,8 +54,7 @@ fn projectileUpdate(this: &Rc<Entity>)
     }
 }
 
-pub const PROJECTILE: EntityClass = EntityClass
-{
+pub const PROJECTILE: EntityClass = EntityClass {
     m_name: "EntityModProjectile",
     m_parent: Some(&game::entity::entity_snowball::CLASS),
     onUpdate: projectileUpdate,
@@ -63,8 +62,7 @@ pub const PROJECTILE: EntityClass = EntityClass
 };
 
 // a block in flight the mod steers, drawn like falling sand, moved by its motion with no gravity or landing
-pub const MOVING_BLOCK: EntityClass = EntityClass
-{
+pub const MOVING_BLOCK: EntityClass = EntityClass {
     m_name: "EntityModBlock",
     m_parent: Some(&game::entity::entity_falling_sand::CLASS),
     onUpdate: projectileUpdate,
@@ -133,20 +131,17 @@ fn primedUpdate(this: &Rc<Entity>)
 }
 
 // a primed block keeps its fuse in falling sand's fallTime, which nothing else of it reads
-pub const PRIMED_BLOCK: EntityClass = EntityClass
-{
+pub const PRIMED_BLOCK: EntityClass = EntityClass {
     m_name: "EntityModPrimedBlock",
     m_parent: Some(&game::entity::entity_falling_sand::CLASS),
     onUpdate: primedUpdate,
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         let fields: &FallingSandFields = game::entity::entity_falling_sand::fields(this);
         nbt.setInteger("Tile", fields.m_blockID.get());
         nbt.setByte("Data", fields.m_metadata.get() as i8);
         nbt.setShort("Fuse", fields.m_fallTime.get() as i16);
     },
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         let fields: &FallingSandFields = game::entity::entity_falling_sand::fields(this);
         fields.m_blockID.set(nbt.getInteger("Tile"));
         fields.m_metadata.set(i32::from(nbt.getByte("Data")));
@@ -187,8 +182,7 @@ pub fn setFuse(entity: &Entity, value: i32)
 }
 
 // EntityMob that never looks for a target and only fights whoever hurts it, the pig zombie's anger without the zombie
-pub const NEUTRAL_MONSTER: EntityClass = EntityClass
-{
+pub const NEUTRAL_MONSTER: EntityClass = EntityClass {
     m_name: "EntityModNeutralMob",
     m_parent: Some(&game::entity::entity_mob::CLASS),
     findPlayerToAttack: |_| None,
@@ -196,8 +190,7 @@ pub const NEUTRAL_MONSTER: EntityClass = EntityClass
 };
 
 // EntityMob that never fights even when hurt, as a later mob running only tasks without a target
-pub const PASSIVE_MONSTER: EntityClass = EntityClass
-{
+pub const PASSIVE_MONSTER: EntityClass = EntityClass {
     m_name: "EntityModPassiveMob",
     m_parent: Some(&game::entity::entity_mob::CLASS),
     findPlayerToAttack: |_| None,
@@ -208,96 +201,81 @@ pub const PASSIVE_MONSTER: EntityClass = EntityClass
 pub const ENTITY_TEMPLATES: [EntityTemplate; 20] = [
     EntityTemplate { m_name: "projectile", m_class: &PROJECTILE, m_create: game::entity::entity_snowball::new },
     // EntityArrow itself: flies, sticks in blocks, drawn by RenderArrow and picked up when a player shot it
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "arrow",
         m_class: &game::entity::entity_arrow::CLASS,
         m_create: game::entity::entity_arrow::new,
     },
     EntityTemplate { m_name: "moving_block", m_class: &MOVING_BLOCK, m_create: createMovingBlock },
     // EntityMob itself: hunts players in sight, melee, gone on peaceful, never burns
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "monster",
         m_class: &game::entity::entity_mob::CLASS,
         m_create: game::entity::entity_mob::new,
     },
     EntityTemplate { m_name: "neutral_monster", m_class: &NEUTRAL_MONSTER, m_create: game::entity::entity_mob::new },
     EntityTemplate { m_name: "passive_monster", m_class: &PASSIVE_MONSTER, m_create: game::entity::entity_mob::new },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "pig",
         m_class: &game::entity::entity_pig::CLASS,
         m_create: game::entity::entity_pig::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "cow",
         m_class: &game::entity::entity_cow::CLASS,
         m_create: game::entity::entity_cow::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "chicken",
         m_class: &game::entity::entity_chicken::CLASS,
         m_create: game::entity::entity_chicken::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "squid",
         m_class: &game::entity::entity_squid::CLASS,
         m_create: game::entity::entity_squid::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "zombie",
         m_class: &game::entity::entity_zombie::CLASS,
         m_create: game::entity::entity_zombie::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "skeleton",
         m_class: &game::entity::entity_skeleton::CLASS,
         m_create: game::entity::entity_skeleton::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "spider",
         m_class: &game::entity::entity_spider::CLASS,
         m_create: game::entity::entity_spider::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "creeper",
         m_class: &game::entity::entity_creeper::CLASS,
         m_create: game::entity::entity_creeper::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "sheep",
         m_class: &game::entity::entity_sheep::CLASS,
         m_create: game::entity::entity_sheep::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "ghast",
         m_class: &game::entity::entity_ghast::CLASS,
         m_create: game::entity::entity_ghast::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "slime",
         m_class: &game::entity::entity_slime::CLASS,
         m_create: game::entity::entity_slime::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "wolf",
         m_class: &game::entity::entity_wolf::CLASS,
         m_create: game::entity::entity_wolf::new,
     },
-    EntityTemplate
-    {
+    EntityTemplate {
         m_name: "zombie_pigman",
         m_class: &game::entity::entity_pig_zombie::CLASS,
         m_create: game::entity::entity_pig_zombie::new,
@@ -319,8 +297,7 @@ pub struct EntityType
 // what mods keep on entities, by entity id then by key
 type EntityValues = HashMap<i32, BTreeMap<String, Vec<u8>>>;
 
-thread_local!
-{
+thread_local! {
     // synced bytes that reached a client before the entity they belong to
     static STASHED: RefCell<HashMap<i32, Vec<OwnedBytes>>> = RefCell::new(HashMap::new());
     static TYPES: RefCell<HashMap<Identifier, Rc<EntityType>>> = RefCell::new(HashMap::new());
@@ -337,8 +314,7 @@ const STATE_KEPT: &str = "state+:";
 fn template(spec: &EntitySpec) -> Result<&'static EntityTemplate, String>
 {
     let name: String = crate::content::blocks::templateName(spec.template.as_ref(), "pig")?;
-    ENTITY_TEMPLATES.iter().find(|row| row.m_name == name).ok_or_else(||
-    {
+    ENTITY_TEMPLATES.iter().find(|row| row.m_name == name).ok_or_else(|| {
         let known: Vec<&str> = ENTITY_TEMPLATES.iter().map(|row| row.m_name).collect();
         format!("unknown entity template minecraft:{name}, known: {}", known.join(", "))
     })
@@ -378,8 +354,7 @@ pub fn register(id: Identifier, owner: usize, spec: EntitySpec) -> Result<(), St
     let texture: Option<JString> =
         spec.texture.as_deref().and_then(modTexturePath).map(|path| JString::from(path.as_str()));
 
-    let entityType: EntityType = EntityType
-    {
+    let entityType: EntityType = EntityType {
         m_id: id.clone(),
         m_owner: owner,
         m_spec: spec,
@@ -390,8 +365,7 @@ pub fn register(id: Identifier, owner: usize, spec: EntitySpec) -> Result<(), St
 
     let ownerId: String = state::modId(owner);
 
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         let entry: EntityEntry =
             crate::registry::EntityEntry { m_saveKey: id.to_string(), m_spec: Some(entityType.m_spec.clone()) };
         registries.m_entities.register(id.clone(), &ownerId, entry).map_err(|error| error.to_string())
@@ -573,10 +547,8 @@ fn wants(entityType: &EntityType, method: EntityMethod) -> bool
 
 fn classFor(entityType: &Rc<EntityType>) -> &'static EntityClass
 {
-    entityType.m_class.get_or_init(||
-    {
-        crate::classes::deriveEntityClass(entityType.m_template.m_class, &entityType.m_id.to_string(), |class|
-        {
+    entityType.m_class.get_or_init(|| {
+        crate::classes::deriveEntityClass(entityType.m_template.m_class, &entityType.m_id.to_string(), |class| {
             class.getEntityTexture = texture;
             class.dropFewItems = dropItems;
 
@@ -665,8 +637,7 @@ pub fn spawn(world: &Rc<World>, kind: &Identifier, pos: [f64; 3], data: Vec<u8>)
 
         None =>
         {
-            let key: String = crate::registry::with(|registries|
-            {
+            let key: String = crate::registry::with(|registries| {
                 registries.m_entities.get(kind).map(|row| row.m_value.m_saveKey.clone())
             })
             .ok_or_else(|| format!("{kind} is not a registered entity"))?;
@@ -687,8 +658,7 @@ pub fn spawn(world: &Rc<World>, kind: &Identifier, pos: [f64; 3], data: Vec<u8>)
 
 pub fn data(entity: &Entity, key: &str) -> Vec<u8>
 {
-    DATA.with(|data|
-    {
+    DATA.with(|data| {
         data.borrow().get(&entity.m_entityId.get()).and_then(|map| map.get(key).cloned()).unwrap_or_default()
     })
 }
@@ -724,8 +694,7 @@ pub fn synced(entity: &Entity, owner: &str) -> Vec<u8>
     let legacy: Vec<u8> = data(entity, LEGACY_SYNCED_KEY);
     if !legacy.is_empty()
     {
-        DATA.with(|data|
-        {
+        DATA.with(|data| {
             if let Some(map) = data.borrow_mut().get_mut(&entity.m_entityId.get())
             {
                 map.remove(LEGACY_SYNCED_KEY);
@@ -743,12 +712,10 @@ pub fn setSynced(entity: &Entity, owner: &str, bytes: Vec<u8>) { setData(entity,
 // every mod's synced bytes on an entity, by owner
 fn allSynced(entity: &Entity) -> Vec<OwnedBytes>
 {
-    DATA.with(|data|
-    {
+    DATA.with(|data| {
         data.borrow()
             .get(&entity.m_entityId.get())
-            .map(|map|
-            {
+            .map(|map| {
                 map.iter()
                     .filter_map(|(key, bytes)| Some((key.strip_prefix(SYNCED_PREFIX)?.to_owned(), bytes.clone())))
                     .collect()
@@ -787,8 +754,7 @@ pub fn claimStashedSynced(entity: &Entity)
 // living entities draw through RenderLiving, projectiles through the plain model renderer
 pub fn isLivingClass(className: &str) -> bool
 {
-    TYPES.with(|types|
-    {
+    TYPES.with(|types| {
         types
             .borrow()
             .values()
@@ -836,8 +802,7 @@ pub fn value(entity: &Entity, owner: &str, key: &str, saved: bool) -> Vec<u8>
     if !saved
     {
         let transient: String = format!("{owner}/{key}");
-        return TRANSIENT.with(|values|
-        {
+        return TRANSIENT.with(|values| {
             values
                 .borrow()
                 .get(&entity.m_entityId.get())
@@ -863,8 +828,7 @@ pub fn setValue(entity: &Entity, owner: &str, key: &str, saved: bool, kept: bool
     if !saved
     {
         let transient: String = format!("{owner}/{key}");
-        TRANSIENT.with(|values|
-        {
+        TRANSIENT.with(|values| {
             let mut values = values.borrow_mut();
             let map: &mut BTreeMap<String, Vec<u8>> = values.entry(id).or_default();
             match bytes.is_empty()
@@ -876,8 +840,7 @@ pub fn setValue(entity: &Entity, owner: &str, key: &str, saved: bool, kept: bool
         return;
     }
 
-    DATA.with(|data|
-    {
+    DATA.with(|data| {
         let mut data = data.borrow_mut();
         let map: &mut BTreeMap<String, Vec<u8>> = data.entry(id).or_default();
         map.remove(&stateKey(owner, key, !kept));
@@ -919,8 +882,7 @@ pub fn attach(entity: &Entity, name: &str, spec: AttachmentSpec, bytes: Option<V
     };
     let table: &'static std::thread::LocalKey<RefCell<EntityValues>> = if spec.saved { &DATA } else { &TRANSIENT };
 
-    table.with(|values|
-    {
+    table.with(|values| {
         let mut values = values.borrow_mut();
         let map: &mut BTreeMap<String, Vec<u8>> = values.entry(entity.m_entityId.get()).or_default();
         match bytes
@@ -935,21 +897,17 @@ pub fn attach(entity: &Entity, name: &str, spec: AttachmentSpec, bytes: Option<V
 pub fn attachedAll(entity: &Entity) -> Vec<(String, Vec<u8>)>
 {
     let id: i32 = entity.m_entityId.get();
-    let saved: Vec<(String, Vec<u8>)> = DATA.with(|data|
-    {
-        data.borrow().get(&id).map_or_else(Vec::new, |map|
-        {
+    let saved: Vec<(String, Vec<u8>)> = DATA.with(|data| {
+        data.borrow().get(&id).map_or_else(Vec::new, |map| {
             map.iter()
-                .filter_map(|(key, bytes)|
-                {
+                .filter_map(|(key, bytes)| {
                     let name: &str = key.strip_prefix(STATE_KEPT).or_else(|| key.strip_prefix(STATE_SAVED))?;
                     Some((name.to_owned(), bytes.clone()))
                 })
                 .collect()
         })
     });
-    let unsaved: Vec<(String, Vec<u8>)> = TRANSIENT.with(|values|
-    {
+    let unsaved: Vec<(String, Vec<u8>)> = TRANSIENT.with(|values| {
         values
             .borrow()
             .get(&id)
@@ -977,8 +935,7 @@ pub fn removed(entity: &Entity)
     }
 
     TRANSIENT.with(|values| values.borrow_mut().remove(&id));
-    DATA.with(|data|
-    {
+    DATA.with(|data| {
         if let Some(map) = data.borrow_mut().get_mut(&id)
         {
             map.retain(|key, _| !key.starts_with(STATE_SAVED));
@@ -1055,8 +1012,7 @@ pub(crate) fn biomesFor(spawn: &mod_protocol::spec::SpawnSpec) -> Vec<Rc<game::w
     let all: &[game::worldgen::NamedBiome] =
         &game::worldgen::BiomeGenBase::NAMED[..game::worldgen::BiomeGenBase::OVERWORLD];
     all.iter()
-        .filter(|(name, _)|
-        {
+        .filter(|(name, _)| {
             spawn.biomes.is_empty() || spawn.biomes.iter().any(|id| id.isVanilla() && id.path() == *name)
         })
         .map(|(_, biome)| biome())
@@ -1159,8 +1115,7 @@ pub fn sendSpawn(entity: &Rc<Entity>, player: &Rc<Entity>) -> bool
         return false;
     };
 
-    let message: SpawnEntity = crate::network::loader::SpawnEntity
-    {
+    let message: SpawnEntity = crate::network::loader::SpawnEntity {
         kind: numeric,
         id: entity.m_entityId.get(),
         pos: [entity.m_posX.get(), entity.m_posY.get(), entity.m_posZ.get()],
@@ -1185,8 +1140,7 @@ fn movingMessage(entity: &Entity) -> Option<MovingBlock>
     }
 
     let fields: &FallingSandFields = game::entity::entity_falling_sand::fields(entity);
-    Some(MovingBlock
-    {
+    Some(MovingBlock {
         id: entity.m_entityId.get(),
         block: fields.m_blockID.get(),
         meta: fields.m_metadata.get(),

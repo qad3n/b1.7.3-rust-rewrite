@@ -154,8 +154,7 @@ pub fn getSwingProgress(this: &Entity, tickDelta: f32) -> f32
     living.m_prevSwingProgress.get() + f * tickDelta
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityLiving",
     m_parent: Some(&ENTITY),
     entityInit: |_| {},
@@ -165,8 +164,7 @@ pub const CLASS: EntityClass = EntityClass
     getEyeHeight: |this| this.m_height.get() * 0.85,
     getTalkInterval: |_| 80,
     onEntityUpdate: update::onEntityUpdate,
-    updateRidden: |this|
-    {
+    updateRidden: |this| {
         (ENTITY.updateRidden)(this);
 
         let living: &LivingFields = fields(this);
@@ -174,8 +172,7 @@ pub const CLASS: EntityClass = EntityClass
         living.m_walkProgress.set(0.0);
     },
 
-    setPositionAndRotation2: |this, x, y, z, yaw, pitch, _|
-    {
+    setPositionAndRotation2: |this, x, y, z, yaw, pitch, _| {
         this.m_yOffset.set(0.0);
         this.m_remote.push(Pose::new(x, y, z, yaw, pitch));
     },
@@ -183,8 +180,7 @@ pub const CLASS: EntityClass = EntityClass
     setSize: |this, width, height| (ENTITY.setSize)(this, width, height),
     heal: combat::heal,
     attackEntityFrom: combat::attackEntityFrom,
-    performHurtAnimation: |this|
-    {
+    performHurtAnimation: |this| {
         let living: &LivingFields = fields(this);
         living.m_maxHurtTime.set(10);
         living.m_hurtTime.set(10);
@@ -202,8 +198,7 @@ pub const CLASS: EntityClass = EntityClass
     fall: combat::fall,
     moveEntityWithHeading: update::moveEntityWithHeading,
     isOnLadder: update::isOnLadder,
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         let living: &LivingFields = fields(this);
         nbt.setShort("Health", living.m_health.get() as i16);
         nbt.setShort("HurtTime", living.m_hurtTime.get() as i16);
@@ -213,8 +208,7 @@ pub const CLASS: EntityClass = EntityClass
         living.m_effects.write(nbt);
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         let living: &LivingFields = fields(this);
         living.m_health.set(nbt.getShort("Health") as i32);
 
@@ -237,16 +231,14 @@ pub const CLASS: EntityClass = EntityClass
     canDespawn: |_| true,
     updatePlayerActionState: ai::updatePlayerActionState,
     verticleLookSpeed: |_| 40,
-    getCanSpawnHere: |this|
-    {
+    getCanSpawnHere: |this| {
         let world: Rc<World> = this.world();
         world.checkIfAABBIsClear(&this.m_boundingBox)
             && world.getCollidingBoundingBoxes(this, &this.m_boundingBox).size() == 0
             && !world.getIsAnyLiquid(&this.m_boundingBox)
     },
 
-    kill: |this|
-    {
+    kill: |this| {
         this.attackEntityFrom(&DamageSource::new(DamageKind::Void), 4);
     },
     getLookVec: |this| Some(getLook(this, 1.0)),

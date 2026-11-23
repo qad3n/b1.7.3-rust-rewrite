@@ -153,8 +153,7 @@ fn checkAgainstMods(registry: RegistryKind, inferred: &BTreeMap<Identifier, Vec<
         {
             let explicit: Vec<Identifier> = tags::of(registry, member)
                 .into_iter()
-                .filter(|other|
-                {
+                .filter(|other| {
                     other.namespace() == COMMON && other != tag && other.path().starts_with(&format!("{kind}/"))
                 })
                 .collect();

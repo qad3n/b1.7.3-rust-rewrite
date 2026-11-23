@@ -2,12 +2,10 @@ use crate::block::Block;
 use crate::item::{ITEM, Item, ItemClass};
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemShears",
     m_parent: Some(&ITEM),
-    onBlockDestroyed: |this, stack, block, x, y, z, entity|
-    {
+    onBlockDestroyed: |this, stack, block, x, y, z, entity| {
         if block == Block::LEAVES || block == Block::WEB
         {
             stack.damageItem(1, entity);
@@ -16,8 +14,7 @@ pub const CLASS: ItemClass = ItemClass
         (ITEM.onBlockDestroyed)(this, stack, block, x, y, z, entity)
     },
     canHarvestBlock: |_, block| block.m_blockID == Block::WEB,
-    getStrVsBlock: |this, stack, block|
-    {
+    getStrVsBlock: |this, stack, block| {
         if block.m_blockID == Block::WEB || block.m_blockID == Block::LEAVES
         {
             return 15.0;

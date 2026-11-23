@@ -481,8 +481,7 @@ fn push(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, dir: i32) -
     true
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockPistonBase",
     m_parent: Some(&BLOCK),
     getBlockTextureFromSideAndMetadata,
@@ -490,16 +489,14 @@ pub const CLASS: BlockClass = BlockClass
     isOpaqueCube: |_| false,
     blockActivated: |_, _, _, _, _, _| false,
     onBlockPlacedBy,
-    onNeighborBlockChange: |this, world, x, y, z, _|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, _| {
         if !world.m_multiplayerWorld.get() && !piston(this).m_deaf.get()
         {
             checkExtended(this, world, x, y, z);
         }
     },
 
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         if !world.m_multiplayerWorld.get() && world.getBlockTileEntity(x, y, z).is_none()
         {
             checkExtended(this, world, x, y, z);
@@ -508,8 +505,7 @@ pub const CLASS: BlockClass = BlockClass
     playBlock,
     setBlockBoundsBasedOnState,
     setBlockBoundsForItemRender: |this| this.setBlockBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0),
-    getCollidingBoundingBoxes: |this, world, x, y, z, shape, collisions|
-    {
+    getCollidingBoundingBoxes: |this, world, x, y, z, shape, collisions| {
         this.setBlockBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
         (BLOCK.getCollidingBoundingBoxes)(this, world, x, y, z, shape, collisions);
     },

@@ -111,21 +111,18 @@ fn dropBlockAsItemWithChance(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockCrops",
     m_parent: Some(&block_flower::CLASS),
     canThisPlantGrowOnThisBlockID: |_, block| tags::has(Tag::CropSoil, block),
     updateTick,
-    getBlockTextureFromSideAndMetadata: |this, _, metadata|
-    {
+    getBlockTextureFromSideAndMetadata: |this, _, metadata| {
         let metadata: i32 = if metadata < 0 { 7 } else { metadata };
         this.m_blockIndexInTexture.get() + metadata
     },
     getRenderType: |_| 6,
     dropBlockAsItemWithChance,
-    idDropped: |_, metadata, _|
-    {
+    idDropped: |_, metadata, _| {
         if metadata == 7
         {
             Item::wheat().m_shiftedIndex

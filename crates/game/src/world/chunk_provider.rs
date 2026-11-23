@@ -30,8 +30,7 @@ impl ChunkProvider
         generator: Option<Rc<dyn IChunkProvider>>,
     ) -> Rc<dyn IChunkProvider>
     {
-        let provider: Rc<Self> = Rc::new_cyclic(|this| Self
-        {
+        let provider: Rc<Self> = Rc::new_cyclic(|this| Self {
             m_self: this.clone(),
             m_droppedChunksSet: Field::new(JHashSet::new()),
             m_empty: Chunk::newEmptyWithBlocks(world, vec![0; world.volume()], 0, 0),
@@ -275,8 +274,7 @@ impl IChunkProvider for ChunkProvider
         {
             if self.m_droppedChunksSet.with(|set| !set.isEmpty())
             {
-                let n: i32 = self.m_droppedChunksSet.with(|set|
-                {
+                let n: i32 = self.m_droppedChunksSet.with(|set| {
                     let mut cursor: jvm::hash_map::HashCursor = set.cursor();
                     set.nextKey(&mut cursor)
                 });

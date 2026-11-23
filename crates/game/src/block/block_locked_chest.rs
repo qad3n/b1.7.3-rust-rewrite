@@ -45,13 +45,11 @@ fn getBlockTexture(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, z
     if face == n5 { index + 1 } else { index }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockLockedChest",
     m_parent: Some(&BLOCK),
     getBlockTexture,
-    getBlockTextureFromSide: |this, face|
-    {
+    getBlockTextureFromSide: |this, face| {
         let index: i32 = this.m_blockIndexInTexture.get();
 
         if face == 1
@@ -70,8 +68,7 @@ pub const CLASS: BlockClass = BlockClass
         index
     },
     canPlaceBlockAt: |_, _, _, _, _| true,
-    updateTick: |_, world, x, y, z, _|
-    {
+    updateTick: |_, world, x, y, z, _| {
         world.setBlockWithNotify(x, y, z, 0);
     },
     ..BLOCK

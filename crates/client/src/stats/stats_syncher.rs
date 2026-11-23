@@ -115,8 +115,7 @@ impl StatsSyncher
         let name: String = username.clone().unwrap_or_else(|| jvm::throwable::npe());
         let lower: JString = JString::from(name.as_str()).toLowerCase();
 
-        let path = |suffix: &str|
-        {
+        let path = |suffix: &str| {
             let mut fileName: Vec<u16> = JString::from("stats_").chars().to_vec();
             fileName.extend_from_slice(lower.chars());
             fileName.extend(suffix.encode_utf16());
@@ -136,8 +135,7 @@ impl StatsSyncher
             renameFile(dir, &format!("stats_{name}.tmp"), &all.m_tempFile);
         }
 
-        let syncher: Self = Self
-        {
+        let syncher: Self = Self {
             m_shared: Arc::new(Shared { m_busy: AtomicBool::new(false), m_stats: Mutex::new(None) }),
             m_unsentStats: RefCell::new(None),
             m_unsent: unsent,
@@ -159,8 +157,7 @@ impl StatsSyncher
     {
         let shared: Arc<Shared> = Arc::clone(&self.m_shared);
 
-        let started: std::io::Result<JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), move ||
-        {
+        let started: std::io::Result<JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), move || {
             let result: Result<Result<(), Throwable>, Throwable> =
                 jvm::throwable::catchThrowable(&EXCEPTION, || body(&shared));
 
@@ -192,8 +189,7 @@ impl StatsSyncher
 
         let files: StatFiles = self.m_stats.clone();
 
-        self.startWorker(move |shared|
-        {
+        self.startWorker(move |shared| {
             if files.m_file.exists()
                 && let Some(file) = pickStatsFile(&files)
             {

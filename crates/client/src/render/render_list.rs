@@ -20,8 +20,7 @@ impl RenderList
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_x: Cell::new(0),
             m_y: Cell::new(0),
             m_z: Cell::new(0),

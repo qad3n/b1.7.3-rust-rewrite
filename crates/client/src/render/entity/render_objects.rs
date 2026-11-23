@@ -2,8 +2,7 @@ use crate::model::{ModelBase, ModelBoat, ModelMinecart};
 use crate::render::entity::{RENDER, Render, RenderClass};
 use crate::render::{RenderBlocks, RenderManager, Tessellator};
 use game::block::Block;
-use game::entity::
-{
+use game::entity::{
     Entity, entity_arrow, entity_boat, entity_falling_sand, entity_fish, entity_living, entity_minecart,
     entity_painting, entity_tnt_primed,
 };
@@ -31,12 +30,10 @@ fn plain(class: &'static RenderClass, shadowSize: f32, ext: Box<dyn std::any::An
 
 pub fn newEntity() -> Rc<Render> { plain(&RENDER_ENTITY, 0.0, Box::new(())) }
 
-pub const RENDER_ENTITY: RenderClass = RenderClass
-{
+pub const RENDER_ENTITY: RenderClass = RenderClass {
     m_name: "RenderEntity",
     m_parent: Some(&RENDER),
-    doRender: |_, entity, dx, dy, dz, _, _|
-    {
+    doRender: |_, entity, dx, dy, dz, _, _| {
         GL11::glPushMatrix();
         Render::renderOffsetAABB(
             &entity.m_boundingBox,
@@ -149,12 +146,10 @@ pub fn newBoat() -> Rc<Render>
     plain(&RENDER_BOAT, 0.5, Box::new(ModelRenderExt { m_model: Rc::new(ModelBoat::new()) }))
 }
 
-pub const RENDER_BOAT: RenderClass = RenderClass
-{
+pub const RENDER_BOAT: RenderClass = RenderClass {
     m_name: "RenderBoat",
     m_parent: Some(&RENDER),
-    doRender: |this, entity, d, d2, d3, f, f2|
-    {
+    doRender: |this, entity, d, d2, d3, f, f2| {
         GL11::glPushMatrix();
         GL11::glTranslatef(d as f32, d2 as f32, d3 as f32);
         GL11::glRotatef(180.0 - f, 0.0, 1.0, 0.0);
@@ -313,12 +308,10 @@ fn renderPrimed(this: &Render, entity: &Rc<Entity>, at: [f64; 3], partial: f32, 
     GL11::glPopMatrix();
 }
 
-pub const RENDER_TNT_PRIMED: RenderClass = RenderClass
-{
+pub const RENDER_TNT_PRIMED: RenderClass = RenderClass {
     m_name: "RenderTNTPrimed",
     m_parent: Some(&RENDER),
-    doRender: |this, entity, d, d2, d3, _, f2|
-    {
+    doRender: |this, entity, d, d2, d3, _, f2| {
         let fuse: i32 = entity_tnt_primed::fields(entity).m_fuse.get();
         renderPrimed(this, entity, [d, d2, d3], f2, fuse, &Block::tnt(), 0);
     },
@@ -328,12 +321,10 @@ pub const RENDER_TNT_PRIMED: RenderClass = RenderClass
 pub fn newPrimedBlock() -> Rc<Render> { plain(&RENDER_PRIMED_BLOCK, 0.5, blockExt()) }
 
 // rewrite: a mod's primed block, drawn as RenderTNTPrimed draws TNT
-pub const RENDER_PRIMED_BLOCK: RenderClass = RenderClass
-{
+pub const RENDER_PRIMED_BLOCK: RenderClass = RenderClass {
     m_name: "RenderModPrimedBlock",
     m_parent: Some(&RENDER),
-    doRender: |this, entity, d, d2, d3, _, f2|
-    {
+    doRender: |this, entity, d, d2, d3, _, f2| {
         let fields: &entity_falling_sand::FallingSandFields = entity_falling_sand::fields(entity);
         let Some(block) = Block::byId(fields.m_blockID.get())
         else
@@ -349,12 +340,10 @@ pub const RENDER_PRIMED_BLOCK: RenderClass = RenderClass
 
 pub fn newFallingSand() -> Rc<Render> { plain(&RENDER_FALLING_SAND, 0.5, blockExt()) }
 
-pub const RENDER_FALLING_SAND: RenderClass = RenderClass
-{
+pub const RENDER_FALLING_SAND: RenderClass = RenderClass {
     m_name: "RenderFallingSand",
     m_parent: Some(&RENDER),
-    doRender: |this, entity, d, d2, d3, _, _|
-    {
+    doRender: |this, entity, d, d2, d3, _, _| {
         GL11::glPushMatrix();
         GL11::glTranslatef(d as f32, d2 as f32, d3 as f32);
         this.loadTexture("/terrain.png");
@@ -412,12 +401,10 @@ fn renderItemIcon(this: &Render, d: f64, d2: f64, d3: f64, scale: f32, icon: i32
 
 pub fn newFireball() -> Rc<Render> { plain(&RENDER_FIREBALL, 0.0, Box::new(())) }
 
-pub const RENDER_FIREBALL: RenderClass = RenderClass
-{
+pub const RENDER_FIREBALL: RenderClass = RenderClass {
     m_name: "RenderFireball",
     m_parent: Some(&RENDER),
-    doRender: |this, _, d, d2, d3, _, _|
-    {
+    doRender: |this, _, d, d2, d3, _, _| {
         let f3: f32 = 2.0;
         renderItemIcon(this, d, d2, d3, f3 / 1.0, Item::snowball().getIconFromDamage(0));
     },
@@ -434,12 +421,10 @@ pub fn newSnowball(sprite: i32) -> Rc<Render>
     plain(&RENDER_SNOWBALL, 0.0, Box::new(SnowballRenderExt { m_itemIconIndex: sprite }))
 }
 
-pub const RENDER_SNOWBALL: RenderClass = RenderClass
-{
+pub const RENDER_SNOWBALL: RenderClass = RenderClass {
     m_name: "RenderSnowball",
     m_parent: Some(&RENDER),
-    doRender: |this, _, dx, dy, dz, _, _|
-    {
+    doRender: |this, _, dx, dy, dz, _, _| {
         renderItemIcon(this, dx, dy, dz, 0.5, this.ext::<SnowballRenderExt>().m_itemIconIndex);
     },
     ..RENDER
@@ -747,12 +732,10 @@ fn renderPaintingTiles(manager: &RenderManager, painting: &Rc<Entity>, width: i3
     }
 }
 
-pub const RENDER_PAINTING: RenderClass = RenderClass
-{
+pub const RENDER_PAINTING: RenderClass = RenderClass {
     m_name: "RenderPainting",
     m_parent: Some(&RENDER),
-    doRender: |this, entity, d, d2, d3, f, _|
-    {
+    doRender: |this, entity, d, d2, d3, f, _| {
         this.ext::<PaintingRenderExt>().m_rand.setSeed(PAINTING_SEED);
         GL11::glPushMatrix();
         GL11::glTranslatef(d as f32, d2 as f32, d3 as f32);

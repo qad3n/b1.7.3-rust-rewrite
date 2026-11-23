@@ -27,8 +27,7 @@ pub fn new(world: Option<Rc<World>>) -> Rc<Entity>
 {
     let entity: Rc<Entity> = Entity::alloc(
         &CLASS,
-        Box::new(BoatFields
-        {
+        Box::new(BoatFields {
             m_boatCurrentDamage: Cell::new(0),
             m_boatTimeSinceHit: Cell::new(0),
             m_boatRockDirection: Cell::new(0),
@@ -350,8 +349,7 @@ pub(crate) fn mountBy(this: &Rc<Entity>, player: &Rc<Entity>) -> bool
     true
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityBoat",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],
@@ -361,8 +359,7 @@ pub const CLASS: EntityClass = EntityClass
     getBoundingBox: |this| Some(Rc::clone(&this.m_boundingBox)),
     canBePushed: |_| true,
     getMountedYOffset: |this| this.m_height.get() as f64 * 0.0 - 0.3f32 as f64,
-    attackEntityFrom: |this, _source, amount|
-    {
+    attackEntityFrom: |this, _source, amount| {
         if this.world().m_multiplayerWorld.get() || this.m_isDead.get()
         {
             return true;
@@ -388,8 +385,7 @@ pub const CLASS: EntityClass = EntityClass
         true
     },
 
-    performHurtAnimation: |this|
-    {
+    performHurtAnimation: |this| {
         let boat: &BoatFields = fields(this);
         boat.m_boatRockDirection.set(-boat.m_boatRockDirection.get());
         boat.m_boatTimeSinceHit.set(10);
@@ -399,8 +395,7 @@ pub const CLASS: EntityClass = EntityClass
     setPositionAndRotation2: remote::setTarget,
     setVelocity: |this, x, y, z| this.m_remote.setVelocity(this, x, y, z),
     onUpdate,
-    updateRiderPosition: |this|
-    {
+    updateRiderPosition: |this| {
         let Some(rider) = this.m_riddenByEntity.get()
         else
         {

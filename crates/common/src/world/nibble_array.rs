@@ -46,8 +46,7 @@ impl NibbleArray
         let j: i32 = i >> 1;
         let k: i32 = i & 1;
 
-        self.m_data.update(|data|
-        {
+        self.m_data.update(|data| {
             let current: i32 = data[j as usize] as i32;
 
             data[j as usize] = if k == 0

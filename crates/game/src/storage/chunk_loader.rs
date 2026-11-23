@@ -357,8 +357,7 @@ impl IChunkLoader for ChunkLoader
             return Ok(None);
         }
 
-        let chunk: Option<Option<Rc<Chunk>>> = catchException(||
-        {
+        let chunk: Option<Option<Rc<Chunk>>> = catchException(|| {
             let nbttagcompound: Rc<NBTBase> = CompressedStreamTools::readCompressed(FileInputStream::open(&file1)?)?;
             Ok(Self::checkChunk(world, &nbttagcompound, chunkX, chunkZ))
         });
@@ -376,8 +375,7 @@ impl IChunkLoader for ChunkLoader
             worldinfo.setSizeOnDisk(worldinfo.getSizeOnDisk() - file::length(&file1));
         }
 
-        catchException(||
-        {
+        catchException(|| {
             let file2: PathBuf = self.m_saveDir.join("tmp_chunk.dat");
             let fileoutputstream: FileOutputStream = FileOutputStream::create(&file2, false)?;
             let nbttagcompound: Rc<NBTBase> = NBTTagCompound::create();

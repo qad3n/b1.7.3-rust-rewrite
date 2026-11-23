@@ -12,15 +12,13 @@ pub struct Dynamic
     pub m_pixels: Rc<Vec<u32>>,
 }
 
-thread_local!
-{
+thread_local! {
     static DYNAMIC: RefCell<HashMap<String, Dynamic>> = RefCell::new(HashMap::new());
 }
 
 pub fn set(name: String, width: u32, height: u32, pixels: Vec<u32>)
 {
-    DYNAMIC.with(|textures|
-    {
+    DYNAMIC.with(|textures| {
         let mut textures: RefMut<HashMap<String, Dynamic>> = textures.borrow_mut();
         let version: u32 = textures.get(&name).map_or(1, |known| known.m_version.wrapping_add(1));
         textures

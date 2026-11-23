@@ -241,8 +241,7 @@ pub fn setGraphicsLevel(this: &Block, culling: bool)
     this.m_blockIndexInTexture.set(ext(this).m_baseIndexInPNG.get() + if culling { 0 } else { 1 });
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockLeaves",
     m_parent: Some(&block_leaves_base::CLASS),
     getRenderColor,
@@ -254,8 +253,7 @@ pub const CLASS: BlockClass = BlockClass
     harvestBlock,
     damageDropped: |_, metadata| metadata & 3,
     isOpaqueCube: |this| !ext(this).m_graphicsLevel.get(),
-    getBlockTextureFromSideAndMetadata: |this, _, metadata|
-    {
+    getBlockTextureFromSideAndMetadata: |this, _, metadata| {
         if (metadata & 3) == 1
         {
             this.m_blockIndexInTexture.get() + 80
@@ -266,8 +264,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    onEntityWalking: |this, world, x, y, z, entity|
-    {
+    onEntityWalking: |this, world, x, y, z, entity| {
         (block_leaves_base::CLASS.onEntityWalking)(this, world, x, y, z, entity)
     },
     ..block_leaves_base::CLASS

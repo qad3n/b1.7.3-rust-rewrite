@@ -15,8 +15,7 @@ const FORMATS: [(StatFormat, &dyn IStatType); 3] = [
     (StatFormat::Distance, StatBase::DISTANCE_FORMATTER),
 ];
 
-thread_local!
-{
+thread_local! {
     // mod achievement icons by achievement, resolved to item numbers on every content build
     static ICONS: RefCell<BTreeMap<String, Identifier>> = const { RefCell::new(BTreeMap::new()) };
 }
@@ -27,8 +26,7 @@ pub fn register(id: Identifier, spec: AchievementSpec) -> Result<(), String>
 
     let name: String = id.to_string();
 
-    named::registerAchievement(ModAchievement
-    {
+    named::registerAchievement(ModAchievement {
         m_name: name.clone(),
         m_title: text(&spec.title),
         m_description: text(&spec.description),
@@ -122,8 +120,7 @@ pub fn syncOwn(player: &Rc<Entity>)
 
     let progress: &named::Progress = &entity_player::fields(player).m_progress;
 
-    let message: ProgressSync = ProgressSync
-    {
+    let message: ProgressSync = ProgressSync {
         id: player.m_entityId.get(),
         stats: progress.stats().into_iter().collect(),
         achievements: progress.earned().into_iter().collect(),

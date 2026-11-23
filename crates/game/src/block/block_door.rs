@@ -185,35 +185,30 @@ fn setBlockBoundsBasedOnState(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32
     setDoorRotation(this, getState(world.getBlockMetadata(x, y, z)));
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockDoor",
     m_parent: Some(&BLOCK),
     getBlockTextureFromSideAndMetadata,
     isOpaqueCube: |_| false,
     renderAsNormalBlock: |_| false,
     getRenderType: |_| 7,
-    getSelectedBoundingBoxFromPool: |this, world, x, y, z|
-    {
+    getSelectedBoundingBoxFromPool: |this, world, x, y, z| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (BLOCK.getSelectedBoundingBoxFromPool)(this, world, x, y, z)
     },
 
-    getCollisionBoundingBoxFromPool: |this, world, x, y, z|
-    {
+    getCollisionBoundingBoxFromPool: |this, world, x, y, z| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (BLOCK.getCollisionBoundingBoxFromPool)(this, world, x, y, z)
     },
     setBlockBoundsBasedOnState,
-    onBlockClicked: |this, world, x, y, z, player|
-    {
+    onBlockClicked: |this, world, x, y, z, player| {
         this.blockActivated(world, x, y, z, player);
     },
     blockActivated,
     onPoweredBlockChange,
     onNeighborBlockChange,
-    idDropped: |this, metadata, _|
-    {
+    idDropped: |this, metadata, _| {
         if (metadata & 8) != 0
         {
             return 0;
@@ -226,14 +221,12 @@ pub const CLASS: BlockClass = BlockClass
         Item::doorWood().m_shiftedIndex
     },
 
-    collisionRayTrace: |this, world, x, y, z, from, to|
-    {
+    collisionRayTrace: |this, world, x, y, z, from, to| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (BLOCK.collisionRayTrace)(this, world, x, y, z, from, to)
     },
 
-    canPlaceBlockAt: |this, world, x, y, z|
-    {
+    canPlaceBlockAt: |this, world, x, y, z| {
         if y >= world.buildLimit() - 1
         {
             return false;

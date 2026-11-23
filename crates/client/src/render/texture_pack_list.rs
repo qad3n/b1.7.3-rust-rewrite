@@ -61,8 +61,7 @@ fn samePacks(left: &[Rc<TexturePack>], right: &[Rc<TexturePack>]) -> bool
 // the beta skin option names one pack and Default means none
 fn savedNames(settings: &GameSettings) -> Vec<String>
 {
-    settings.m_texturePacks.get().unwrap_or_else(||
-    {
+    settings.m_texturePacks.get().unwrap_or_else(|| {
         let skin: String = settings.m_skin.get();
         if skin == game::resources::vanilla().name()
         {
@@ -88,8 +87,7 @@ impl TexturePackList
 
         let settings: Rc<GameSettings> = minecraft.m_gameSettings.get().orNpe();
 
-        let list: Rc<Self> = Rc::new(Self
-        {
+        let list: Rc<Self> = Rc::new(Self {
             m_availableTexturePacks: RefCell::new(Vec::new()),
             m_defaultTexturePack: defaultPack,
             m_selected: RefCell::new(Vec::new()),

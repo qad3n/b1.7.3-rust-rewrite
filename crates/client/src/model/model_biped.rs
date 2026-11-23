@@ -27,8 +27,7 @@ impl ModelBiped
 {
     pub fn new(reduction: f32, pivotPoint: f32) -> Self
     {
-        Self
-        {
+        Self {
             m_base: ModelBaseFields::default(),
             m_bipedCloak: ModelRenderer::new(0, 0).withBox(-5.0, 0.0, -1.0, 10, 16, 1, reduction),
             m_bipedEars: ModelRenderer::new(24, 0).withBox(-3.0, -6.0, -1.0, 6, 6, 1, reduction),

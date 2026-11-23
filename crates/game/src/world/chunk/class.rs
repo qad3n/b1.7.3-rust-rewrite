@@ -7,8 +7,7 @@ use jvm::array_list::JArrayList;
 use jvm::random::Random;
 use std::rc::Rc;
 
-crate::vtable!
-{
+crate::vtable! {
     ChunkClass for Chunk
     {
         fn addEntity(entity: &Rc<Entity>);
@@ -46,8 +45,7 @@ crate::vtable!
     }
 }
 
-pub const CHUNK: ChunkClass = ChunkClass
-{
+pub const CHUNK: ChunkClass = ChunkClass {
     m_name: "Chunk",
     m_parent: None,
     m_interfaces: &[],
@@ -77,8 +75,7 @@ pub const CHUNK: ChunkClass = ChunkClass
     removeEntityAtIndex: entities::removeEntityAtIndex,
     setBlockID: light::setBlockID,
     setBlockIDWithMetadata: light::setBlockIDWithMetadata,
-    setBlockMetadata: |this, x, y, z, metadata|
-    {
+    setBlockMetadata: |this, x, y, z, metadata| {
         this.m_isModified.set(true);
         this.data().setNibble(x, y, z, metadata);
     },

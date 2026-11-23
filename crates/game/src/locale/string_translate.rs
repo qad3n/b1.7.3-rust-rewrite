@@ -6,8 +6,7 @@ use serde_json::{Map, Value};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INSTANCE: RefCell<Option<Rc<StringTranslate>>> = const { RefCell::new(None) };
 }
 

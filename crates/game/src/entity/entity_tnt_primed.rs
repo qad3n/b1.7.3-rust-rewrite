@@ -88,8 +88,7 @@ fn explode(this: &Entity, world: &Rc<World>)
     world.createExplosion(None, this.posX(), this.posY(), this.posZ(), f);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityTNTPrimed",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],

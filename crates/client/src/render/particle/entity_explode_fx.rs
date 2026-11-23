@@ -21,12 +21,10 @@ fn onUpdate(this: &Rc<Entity>)
     entity_fx::groundFriction(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityExplodeFX",
     m_parent: Some(&entity_fx::CLASS),
-    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways|
-    {
+    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways| {
         (entity_fx::CLASS.renderParticle)(this, tessellator, tickDelta, dx, dy, dz, forwards, sideways)
     },
     onUpdate,

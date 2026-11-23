@@ -2,8 +2,7 @@ use crate::suite::{self, CONTEXT, SUITE_VERSION, Suite};
 use crate::vault::{self, Account, Vault};
 use crate::{Keys, Message, Mode, canonical};
 use opaque_ke::errors::ProtocolError;
-use opaque_ke::
-{
+use opaque_ke::{
     CredentialFinalization, CredentialRequest, RegistrationRequest, RegistrationUpload, ServerLogin,
     ServerLoginParameters, ServerLoginStartResult, ServerRegistration,
 };
@@ -85,8 +84,7 @@ impl Handshake
 
     pub fn change(name: &str, display: &str) -> Self
     {
-        Self
-        {
+        Self {
             m_name: name.to_string(),
             m_display: display.to_string(),
             m_change: true,
@@ -168,8 +166,7 @@ impl Handshake
 
         let created: u64 = vault.account(&self.m_name).map_or_else(vault::unixNow, |account| account.m_created);
 
-        let account: Account = Account
-        {
+        let account: Account = Account {
             m_display: self.m_display.clone(),
             m_suite: SUITE_VERSION,
             m_record: ServerRegistration::<Suite>::finish(upload).serialize().to_vec(),

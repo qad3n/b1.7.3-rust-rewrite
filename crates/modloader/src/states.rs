@@ -73,8 +73,7 @@ impl StateTable
     // the last property changes fastest, an absent or unknown value counts as the default
     pub fn index(&self, values: &BTreeMap<String, String>) -> usize
     {
-        self.m_properties.iter().fold(0, |index, property|
-        {
+        self.m_properties.iter().fold(0, |index, property| {
             let value: usize = values
                 .get(&property.name)
                 .and_then(|value| property.values.iter().position(|known| known == value))
@@ -116,8 +115,7 @@ struct State
 // the named state leaves of any mod keep beta's check decay flag in, false then true
 const CHECK_DECAY: &str = "check_decay";
 
-thread_local!
-{
+thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
 
@@ -172,8 +170,7 @@ pub fn registerPages() -> Vec<(String, String)>
 
     for (block, pages) in tables
     {
-        let result: Result<(), String> = registry::with(|registries|
-        {
+        let result: Result<(), String> = registry::with(|registries| {
             let base: &registry::Row<BlockEntry> =
                 registries.m_blocks.get(&block).ok_or_else(|| format!("states name unknown block {block}"))?;
             let (owner, spec): (String, Option<mod_protocol::spec::BlockSpec>) =
@@ -199,8 +196,7 @@ pub fn registerPages() -> Vec<(String, String)>
 
 pub fn clearBindings()
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::states::State> = state.borrow_mut();
         state.m_pages.clear();
         state.m_ids.clear();
@@ -226,8 +222,7 @@ fn measureDecay(numeric: i32) -> Option<i32>
     let state: StateData = describe(numeric, 0)?;
     state.properties.get(CHECK_DECAY)?;
 
-    let at = |flag: &str|
-    {
+    let at = |flag: &str| {
         let mut properties: BTreeMap<String, String> = state.properties.clone();
         properties.insert(CHECK_DECAY.to_owned(), flag.to_owned());
         resolve(&StateData { block: state.block.clone(), properties })
@@ -240,8 +235,7 @@ fn measureDecay(numeric: i32) -> Option<i32>
 pub fn pageIds(block: &Identifier) -> Vec<i32>
 {
     // unbound pages hold 0, which is air
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         state
             .borrow()
             .m_ids
@@ -253,8 +247,7 @@ pub fn pageIds(block: &Identifier) -> Vec<i32>
 
 pub fn bindPage(numeric: i32, block: &Identifier, page: usize)
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::states::State> = state.borrow_mut();
         state.m_pages.insert(numeric, (block.clone(), page));
 
@@ -271,8 +264,7 @@ pub fn bindPage(numeric: i32, block: &Identifier, page: usize)
 // the block and state index a numeric id and metadata hold, for blocks with named states
 pub fn stateAt(numeric: i32, meta: i32) -> Option<(Identifier, usize)>
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let state: std::cell::Ref<crate::states::State> = state.borrow();
         let (block, page): (Identifier, usize) = state.m_pages.get(&numeric).cloned()?;
         let index: usize = page * pages::STATES_PER_ID + (meta as usize & (pages::STATES_PER_ID - 1));
@@ -286,8 +278,7 @@ pub fn page(numeric: i32) -> Option<usize> { STATE.with(|state| state.borrow().m
 // the numeric id and metadata a state of a block is stored as
 pub fn locate(block: &Identifier, index: usize) -> Option<(i32, i32)>
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let numeric: i32 = *state.borrow().m_ids.get(block)?.get(index / pages::STATES_PER_ID)?;
         Some((numeric, (index % pages::STATES_PER_ID) as i32))
     })

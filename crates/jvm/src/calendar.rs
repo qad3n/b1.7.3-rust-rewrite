@@ -44,8 +44,7 @@ pub fn dateFields(utcMillis: i64) -> DateFields
     };
     let year: i64 = yearOfEra + era * 400 + if month <= 2 { 1 } else { 0 };
 
-    DateFields
-    {
+    DateFields {
         m_year: year,
         m_month: month as i32,
         m_day: day as i32,

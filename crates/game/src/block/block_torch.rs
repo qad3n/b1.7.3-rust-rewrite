@@ -181,8 +181,7 @@ fn randomDisplayTick(_this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i3
     world.spawnParticle("flame", px, py, pz, 0.0, 0.0, 0.0);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockTorch",
     m_parent: Some(&BLOCK),
     getCollisionBoundingBoxFromPool: |_, _, _, _, _| None,
@@ -191,8 +190,7 @@ pub const CLASS: BlockClass = BlockClass
     getRenderType: |_| 2,
     canPlaceBlockAt,
     onBlockPlaced,
-    updateTick: |this, world, x, y, z, random|
-    {
+    updateTick: |this, world, x, y, z, random| {
         (BLOCK.updateTick)(this, world, x, y, z, random);
 
         if world.getBlockMetadata(x, y, z) == 0

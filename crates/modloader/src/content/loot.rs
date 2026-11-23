@@ -44,8 +44,7 @@ struct Rule
 
 fn builtins() -> Vec<Rule>
 {
-    vec![Rule
-    {
+    vec![Rule {
         m_id: Identifier::minecraft("killed_by_player"),
         m_label: "Killed by a player".to_owned(),
         m_kind: RuleKind::Condition,
@@ -55,8 +54,7 @@ fn builtins() -> Vec<Rule>
 
 pub fn vanillaNames() -> Vec<String> { builtins().into_iter().map(|rule| rule.m_id.to_string()).collect() }
 
-thread_local!
-{
+thread_local! {
     // every mod's loot for one block or entity merged in load order, a replace drops what came before
     static LOOT: RefCell<BTreeMap<(RegistryKind, Identifier), Merged>> = const { RefCell::new(BTreeMap::new()) };
     // chest tables only mods roll, so they stay as specs and resolve on each roll
@@ -115,10 +113,8 @@ pub fn registerRule(
 ) -> Result<(), String>
 {
     crate::registry::claim(RegistryKind::LootCondition, &id)?;
-    RULES.with(|rules|
-    {
-        rules.borrow_mut().push(Rule
-        {
+    RULES.with(|rules| {
+        rules.borrow_mut().push(Rule {
             m_id: id,
             m_label: label,
             m_kind: kind,
@@ -162,8 +158,7 @@ fn answer(rule: u32) -> Option<Answer>
 // a guest sees the dying entity and its killer by id, the broken block by name and the killer's held stack
 fn guestContext(context: &LootContext, random: &Random) -> mod_protocol::abi::LootContext
 {
-    mod_protocol::abi::LootContext
-    {
+    mod_protocol::abi::LootContext {
         world: context.m_world.map_or(0, |world| crate::host::context::dimension(world)),
         pos: context.m_pos.map(|[x, y, z]| BlockPos { x, y, z }),
         state: context.m_pos.and_then(|_| crate::states::describe(context.m_block, context.m_blockMeta)),
@@ -221,8 +216,7 @@ pub fn add(registry: RegistryKind, target: Identifier, spec: LootSpec) -> Result
         return Err("loot is for blocks and entities".to_owned());
     }
 
-    LOOT.with(|loot|
-    {
+    LOOT.with(|loot| {
         let mut loot: RefMut<BTreeMap<(RegistryKind, Identifier), Merged>> = loot.borrow_mut();
         let merged: &mut Merged =
             loot.entry((registry, target)).or_insert_with(|| Merged { m_keepBeta: true, ..Merged::default() });
@@ -247,8 +241,7 @@ pub fn addChest(table: Identifier, spec: LootSpec) -> Result<(), String>
         return Err(format!("chest loot {table} is beta's own and fixed"));
     }
 
-    CHESTS.with(|chests|
-    {
+    CHESTS.with(|chests| {
         let mut chests: RefMut<BTreeMap<Identifier, Merged>> = chests.borrow_mut();
         let merged: &mut Merged = chests.entry(table).or_default();
 
@@ -289,8 +282,7 @@ pub fn addPool(target: LootTarget, id: Identifier, pool: ConditionalPoolSpec) ->
             {
                 RegistryKind::Entity
             };
-            LOOT.with(|loot|
-            {
+            LOOT.with(|loot| {
                 loot.borrow_mut()
                     .entry((registry, id))
                     .or_insert_with(|| Merged { m_keepBeta: true, ..Merged::default() })
@@ -306,8 +298,7 @@ pub fn addPool(target: LootTarget, id: Identifier, pool: ConditionalPoolSpec) ->
 pub fn rollChest(table: &Identifier, seed: i64) -> Result<Vec<StackData>, String>
 {
     let mut problems: Vec<String> = Vec::new();
-    let resolved: Option<LootTable> = CHESTS.with(|chests|
-    {
+    let resolved: Option<LootTable> = CHESTS.with(|chests| {
         let chests: Ref<BTreeMap<Identifier, Merged>> = chests.borrow();
         let merged: &Merged = chests.get(table)?;
         Some(crate::registry::with(|registries| build(registries, true, merged, &mut problems)))
@@ -323,10 +314,8 @@ pub fn rollChest(table: &Identifier, seed: i64) -> Result<Vec<StackData>, String
 pub fn chests() -> Vec<(Identifier, LootTable)>
 {
     let mut problems: Vec<String> = Vec::new();
-    let tables: Vec<(Identifier, LootTable)> = CHESTS.with(|chests|
-    {
-        crate::registry::with(|registries|
-        {
+    let tables: Vec<(Identifier, LootTable)> = CHESTS.with(|chests| {
+        crate::registry::with(|registries| {
             chests
                 .borrow()
                 .iter()
@@ -345,10 +334,8 @@ pub fn entities() -> Vec<(Identifier, LootTable)>
     // push already warned about every entry left out here
     let mut problems: Vec<String> = Vec::new();
 
-    LOOT.with(|loot|
-    {
-        crate::registry::with(|registries|
-        {
+    LOOT.with(|loot| {
+        crate::registry::with(|registries| {
             loot.borrow()
                 .iter()
                 .filter(|((registry, _), _)| *registry == RegistryKind::Entity)
@@ -360,8 +347,7 @@ pub fn entities() -> Vec<(Identifier, LootTable)>
 
 fn build(registries: &Registries, keepBeta: bool, merged: &Merged, problems: &mut Vec<String>) -> LootTable
 {
-    LootTable
-    {
+    LootTable {
         m_keepBeta: keepBeta,
         m_entries: merged.m_entries.iter().filter_map(|entry| resolve(registries, entry, problems)).collect(),
         m_pools: merged.m_pools.iter().map(|pool| resolvePool(registries, pool, problems)).collect(),
@@ -374,10 +360,8 @@ fn resolvePool(registries: &Registries, pool: &ConditionalPoolSpec, problems: &m
     let entries: Vec<PoolEntry> = pool
         .entries
         .iter()
-        .map(|entry|
-        {
-            let item: Option<i32> = entry.item.as_ref().and_then(|name|
-            {
+        .map(|entry| {
+            let item: Option<i32> = entry.item.as_ref().and_then(|name| {
                 let found: Option<i32> = registries.itemId(name);
                 if found.is_none()
                 {
@@ -386,8 +370,7 @@ fn resolvePool(registries: &Registries, pool: &ConditionalPoolSpec, problems: &m
 
                 found
             });
-            PoolEntry
-            {
+            PoolEntry {
                 m_item: item,
                 m_meta: entry.meta,
                 m_min: entry.count,
@@ -428,10 +411,8 @@ pub fn push(report: bool)
 
     let mut problems: Vec<String> = Vec::new();
 
-    LOOT.with(|loot|
-    {
-        crate::registry::with(|registries|
-        {
+    LOOT.with(|loot| {
+        crate::registry::with(|registries| {
             for ((registry, target), merged) in loot.borrow().iter()
             {
                 let table: LootTable = build(registries, merged.m_keepBeta, merged, &mut problems);
@@ -477,8 +458,7 @@ fn resolve(registries: &Registries, entry: &LootEntrySpec, problems: &mut Vec<St
         return None;
     };
 
-    Some(LootEntry
-    {
+    Some(LootEntry {
         m_item: item,
         m_meta: entry.meta,
         m_min: entry.count,

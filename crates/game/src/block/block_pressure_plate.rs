@@ -153,8 +153,7 @@ fn setBlockBoundsBasedOnState(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockPressurePlate",
     m_parent: Some(&BLOCK),
     tickRate: |_| 20,
@@ -169,8 +168,7 @@ pub const CLASS: BlockClass = BlockClass
     onBlockRemoval,
     setBlockBoundsBasedOnState,
     isPoweringTo: |_, world, x, y, z, _| world.getBlockMetadata(x, y, z) > 0,
-    isIndirectlyPoweringTo: |_, world, x, y, z, dir|
-    {
+    isIndirectlyPoweringTo: |_, world, x, y, z, dir| {
         if world.getBlockMetadata(x, y, z) == 0
         {
             false
@@ -181,8 +179,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
     canProvidePower: |_| true,
-    setBlockBoundsForItemRender: |this|
-    {
+    setBlockBoundsForItemRender: |this| {
         let f: f32 = 0.5;
         let f1: f32 = 0.125;
         let f2: f32 = 0.5;

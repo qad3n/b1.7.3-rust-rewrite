@@ -151,8 +151,7 @@ impl ModConfig
 {
     pub fn new(configDir: &Path, modId: &str) -> Self
     {
-        Self
-        {
+        Self {
             m_modId: modId.to_owned(),
             m_path: configDir.join(format!("{modId}.toml")),
             m_options: Vec::new(),
@@ -190,8 +189,7 @@ impl ModConfig
         {
             let value: String = match lookup(&existing, &option.key).map(valueText)
             {
-                Some(text) => option.kind.check(&text).unwrap_or_else(|reason|
-                {
+                Some(text) => option.kind.check(&text).unwrap_or_else(|reason| {
                     crate::log::warn(
                         &self.m_modId,
                         &format!("{} {}: {reason}, using the default", self.fileName(), option.key),
@@ -221,8 +219,7 @@ impl ModConfig
                 return toml::Table::new();
             }
         };
-        toml::from_str(&text).unwrap_or_else(|error|
-        {
+        toml::from_str(&text).unwrap_or_else(|error| {
             let backup: PathBuf = self.m_path.with_extension(BACKUP_EXTENSION);
             crate::log::error(
                 &self.m_modId,

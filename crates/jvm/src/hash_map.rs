@@ -39,8 +39,7 @@ impl<K: JavaObject + Clone, V: Clone> JHashMap<K, V>
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_table: vec![None; DEFAULT_INITIAL_CAPACITY],
             m_entries: Vec::new(),
             m_free: Vec::new(),

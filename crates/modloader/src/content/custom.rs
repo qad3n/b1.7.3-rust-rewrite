@@ -28,8 +28,7 @@ struct DataMap
     m_sets: Vec<Values>,
 }
 
-thread_local!
-{
+thread_local! {
     static REGISTRIES: RefCell<BTreeMap<Identifier, Registry>> = const { RefCell::new(BTreeMap::new()) };
     // entries of registries whose owner has not created them yet, other mods may load first
     static PENDING: RefCell<Vec<(Identifier, Identifier, String)>> = const { RefCell::new(Vec::new()) };
@@ -82,8 +81,7 @@ fn integer(text: &str) -> Option<i32>
 
 pub fn create(id: Identifier, synced: bool) -> Result<(), String>
 {
-    REGISTRIES.with(|registries|
-    {
+    REGISTRIES.with(|registries| {
         let mut registries = registries.borrow_mut();
         if registries.contains_key(&id)
         {
@@ -104,8 +102,7 @@ pub fn add(registry: Identifier, id: Identifier, value: String) -> Result<(), St
 
 pub fn createMap(id: Identifier, target: MapTarget, synced: bool) -> Result<(), String>
 {
-    MAPS.with(|maps|
-    {
+    MAPS.with(|maps| {
         let mut maps = maps.borrow_mut();
         if maps.contains_key(&id)
         {
@@ -138,8 +135,7 @@ pub fn settle() -> Vec<(String, String)>
     for (registry, id, value) in PENDING.with(|pending| pending.borrow_mut().drain(..).collect::<Vec<_>>())
     {
         let id: Identifier = crate::remap::rename(&id);
-        let placed: Result<(), String> = REGISTRIES.with(|registries|
-        {
+        let placed: Result<(), String> = REGISTRIES.with(|registries| {
             let mut registries = registries.borrow_mut();
             let entries: &mut BTreeMap<Identifier, String> = &mut registries
                 .get_mut(&registry)
@@ -158,8 +154,7 @@ pub fn settle() -> Vec<(String, String)>
 
     for (map, target, set) in EARLY.with(|early| early.borrow_mut().drain(..).collect::<Vec<_>>())
     {
-        let placed: Result<(), String> = MAPS.with(|maps|
-        {
+        let placed: Result<(), String> = MAPS.with(|maps| {
             let mut maps = maps.borrow_mut();
             let entry: &mut DataMap = maps.get_mut(&map).ok_or_else(|| format!("data map {map} does not exist"))?;
             if let Some(target) = &target
@@ -203,8 +198,7 @@ pub fn entries(registry: &Identifier) -> Vec<(Identifier, String)>
         return served.into_iter().collect();
     }
 
-    REGISTRIES.with(|registries|
-    {
+    REGISTRIES.with(|registries| {
         registries
             .borrow()
             .get(registry)
@@ -232,8 +226,7 @@ pub fn mapEntries(map: &Identifier) -> Vec<(Identifier, String)>
     }
 
     resolve();
-    RESOLVED.with(|resolved|
-    {
+    RESOLVED.with(|resolved| {
         resolved
             .borrow()
             .get(map)
@@ -265,12 +258,10 @@ fn resolve()
         return;
     }
 
-    let resolved: BTreeMap<Identifier, BTreeMap<Identifier, String>> = MAPS.with(|maps|
-    {
+    let resolved: BTreeMap<Identifier, BTreeMap<Identifier, String>> = MAPS.with(|maps| {
         maps.borrow()
             .iter()
-            .map(|(id, map)|
-            {
+            .map(|(id, map)| {
                 let mut values: BTreeMap<Identifier, String> = BTreeMap::new();
 
                 for set in &map.m_sets
@@ -308,8 +299,7 @@ fn resolve()
 pub fn synced() -> Vec<(String, Identifier, String)>
 {
     let mut rows: Vec<(String, Identifier, String)> = Vec::new();
-    let registries: Vec<Identifier> = REGISTRIES.with(|registries|
-    {
+    let registries: Vec<Identifier> = REGISTRIES.with(|registries| {
         registries.borrow().iter().filter(|(_, row)| row.m_synced).map(|(id, _)| id.clone()).collect()
     });
     let maps: Vec<Identifier> =
@@ -336,8 +326,7 @@ pub fn synced() -> Vec<(String, Identifier, String)>
 // the entry names of every registry, for the join check against a server
 pub fn names() -> BTreeMap<Identifier, Vec<Identifier>>
 {
-    REGISTRIES.with(|registries|
-    {
+    REGISTRIES.with(|registries| {
         registries.borrow().iter().map(|(id, row)| (id.clone(), row.m_entries.keys().cloned().collect())).collect()
     })
 }

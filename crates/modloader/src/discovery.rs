@@ -101,10 +101,8 @@ pub fn discover(modsDir: &Path) -> (Vec<Discovered>, Vec<DiscoveryError>)
 
 pub fn hasMods(modsDir: &Path) -> bool
 {
-    std::fs::read_dir(modsDir).is_ok_and(|entries|
-    {
-        entries.flatten().any(|entry|
-        {
+    std::fs::read_dir(modsDir).is_ok_and(|entries| {
+        entries.flatten().any(|entry| {
             let path: PathBuf = entry.path();
             path.extension().is_some_and(|extension| extension == MOD_EXTENSION)
                 || (path.is_dir() && path.join(MANIFEST_FILE).is_file())

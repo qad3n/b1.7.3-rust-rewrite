@@ -30,8 +30,7 @@ pub fn chunkSent(player: &Rc<Entity>, area: &ChunkArea)
         return;
     };
 
-    super::behindChunks(||
-    {
+    super::behindChunks(|| {
         for x in area.m_from.0..=area.m_to.0
         {
             for z in area.m_from.1..=area.m_to.1

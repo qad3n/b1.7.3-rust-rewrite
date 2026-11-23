@@ -75,8 +75,7 @@ impl WorldRenderer
         glList: i32,
     ) -> Self
     {
-        let renderer: Self = Self
-        {
+        let renderer: Self = Self {
             m_worldObj: Field::new(world),
             m_glRenderList: glList,
             m_posX: Cell::new(-999),

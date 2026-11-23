@@ -181,13 +181,11 @@ fn randomDisplayTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockPortal",
     m_parent: Some(&block_breakable::CLASS),
     getCollisionBoundingBoxFromPool: |_, _, _, _, _| None,
-    setBlockBoundsBasedOnState: |this, world, x, y, z|
-    {
+    setBlockBoundsBasedOnState: |this, world, x, y, z| {
         if world.getBlockId(x - 1, y, z) == this.m_blockID || world.getBlockId(x + 1, y, z) == this.m_blockID
         {
             let f: f32 = 0.5;
@@ -207,8 +205,7 @@ pub const CLASS: BlockClass = BlockClass
     shouldSideBeRendered,
     quantityDropped: |_, _| 0,
     getRenderBlockPass: |_| 1,
-    onEntityCollidedWithBlock: |_, _, _, _, _, entity|
-    {
+    onEntityCollidedWithBlock: |_, _, _, _, _, entity| {
         let free: bool = entity.m_ridingEntity.with(Option::is_none) && entity.m_riddenByEntity.with(Option::is_none);
         if free && entity.world().rule(GameRule::NETHER_PORTALS)
         {

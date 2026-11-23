@@ -19,8 +19,7 @@ fn stamped(world: &Path) -> i32
         return 0;
     };
 
-    text.trim().parse().unwrap_or_else(|_|
-    {
+    text.trim().parse().unwrap_or_else(|_| {
         warning!("Unreadable world format stamp in {}, treating the world as unconverted", path.display());
         0
     })

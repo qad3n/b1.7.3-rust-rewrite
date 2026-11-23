@@ -235,8 +235,7 @@ pub fn getNearestEmptyChunkCoordinates(
     None
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockBed",
     m_parent: Some(&BLOCK),
     blockActivated,
@@ -246,8 +245,7 @@ pub const CLASS: BlockClass = BlockClass
     isOpaqueCube: |_| false,
     setBlockBoundsBasedOnState: |this, _, _, _, _| setBounds(this),
     onNeighborBlockChange,
-    idDropped: |_, metadata, _|
-    {
+    idDropped: |_, metadata, _| {
         if isBlockFootOfBed(metadata)
         {
             return 0;
@@ -256,8 +254,7 @@ pub const CLASS: BlockClass = BlockClass
         Item::bed().m_shiftedIndex
     },
 
-    dropBlockAsItemWithChance: |this, world, x, y, z, metadata, luck|
-    {
+    dropBlockAsItemWithChance: |this, world, x, y, z, metadata, luck| {
         if !isBlockFootOfBed(metadata)
         {
             (BLOCK.dropBlockAsItemWithChance)(this, world, x, y, z, metadata, luck);

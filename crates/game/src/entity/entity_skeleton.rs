@@ -6,8 +6,7 @@ use crate::world::World;
 use jvm::string::JString;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static DEFAULT_HELD_ITEM: Rc<ItemStack> = ItemStack::withItemCount(&Item::bow(), 1);
 }
 
@@ -41,15 +40,13 @@ fn attackEntity(this: &Rc<Entity>, target: &Rc<Entity>, distance: f32)
     entity_creature::fields(this).m_hasAttacked.set(true);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntitySkeleton",
     m_parent: Some(&entity_mob::CLASS),
     getLivingSound: |_| Some("mob.skeleton".to_string()),
     getHurtSound: |_| Some("mob.skeletonhurt".to_string()),
     getDeathSound: |_| Some("mob.skeletonhurt".to_string()),
-    onLivingUpdate: |this|
-    {
+    onLivingUpdate: |this| {
         entity_zombie::burnInDaylight(this);
         (entity_mob::CLASS.onLivingUpdate)(this);
     },
@@ -57,8 +54,7 @@ pub const CLASS: EntityClass = EntityClass
     writeEntityToNBT: |this, nbt| (entity_mob::CLASS.writeEntityToNBT)(this, nbt),
     readEntityFromNBT: |this, nbt| (entity_mob::CLASS.readEntityFromNBT)(this, nbt),
     getDropItemId: |_| Item::arrow().m_shiftedIndex,
-    dropFewItems: |this|
-    {
+    dropFewItems: |this| {
         let i: i32 = this.m_rand.nextIntBounded(3);
         for _ in 0..i
         {

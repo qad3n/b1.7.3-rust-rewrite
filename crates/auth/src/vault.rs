@@ -83,8 +83,7 @@ impl Vault
         let mut salt: [u8; layout::SALT] = [0; layout::SALT];
         OsRng.fill_bytes(&mut salt);
 
-        let vault: Self = Self
-        {
+        let vault: Self = Self {
             m_path: path.to_path_buf(),
             m_salt: salt,
             m_key: stretch(passphrase, &salt)?,
@@ -112,8 +111,7 @@ impl Vault
         let payload: Payload<'_, '_> =
             Payload { msg: &data[layout::HEADER + layout::NONCE..], aad: &data[..layout::HEADER] };
 
-        let plain: Zeroizing<Vec<u8>> = Zeroizing::new(cipher(&key).decrypt(nonce, payload).map_err(|_|
-        {
+        let plain: Zeroizing<Vec<u8>> = Zeroizing::new(cipher(&key).decrypt(nonce, payload).map_err(|_| {
             format!("auth vault {} could not be decrypted, wrong passphrase or damaged file", path.display())
         })?);
 
@@ -127,8 +125,7 @@ impl Vault
         {
             let name: String = reader.text()?;
 
-            let account: Account = Account
-            {
+            let account: Account = Account {
                 m_display: reader.text()?,
                 m_suite: reader.byte()?,
                 m_record: reader.bytes()?,
@@ -165,8 +162,7 @@ impl Vault
 
         reader.end()?;
 
-        Ok(Self
-        {
+        Ok(Self {
             m_path: path.to_path_buf(),
             m_salt: salt,
             m_key: key,
@@ -314,8 +310,7 @@ impl Vault
         let now: u64 = unixNow();
         self.m_invites.retain(|invite| invite.m_expires > now && invite.m_name != name);
 
-        self.m_invites.push(Invite
-        {
+        self.m_invites.push(Invite {
             m_name: name.to_string(),
             m_digest: digest(name, &code),
             m_expires: now + invites::LIFETIME_SECS,

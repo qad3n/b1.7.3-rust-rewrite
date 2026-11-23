@@ -59,8 +59,7 @@ fn getBlockTextureFromSideAndMetadata(_this: &Rc<Block>, face: i32, metadata: i3
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockLog",
     m_parent: Some(&BLOCK),
     quantityDropped: |_, _| 1,

@@ -8,8 +8,7 @@ use std::cell::{Cell, RefCell};
 // the first mod track starts soon after arriving rather than after vanilla's long wait
 const FIRST_DELAY: i32 = 100;
 
-thread_local!
-{
+thread_local! {
     static DIMENSION: Cell<Option<i32>> = const { Cell::new(None) };
     static UNTIL_NEXT: Cell<i32> = const { Cell::new(FIRST_DELAY) };
     static RANDOM: RefCell<Random> = RefCell::new(Random::new());

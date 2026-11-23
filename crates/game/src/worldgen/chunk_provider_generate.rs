@@ -2,8 +2,7 @@ use crate::block::block_sand::FALL_INSTANTLY;
 use crate::block::{Block, Material};
 use crate::world::{Chunk, IChunkProvider, World};
 use crate::worldgen::terrain_pool::{self, Generated, TerrainKind, TerrainSource};
-use crate::worldgen::
-{
+use crate::worldgen::{
     BiomeGenBase, MapGenBase, WORLD_CHUNK_MANAGER, WorldChunkManager, WorldGenCactus, WorldGenClay, WorldGenDeadBush,
     WorldGenDungeons, WorldGenFlowers, WorldGenLakes, WorldGenLiquids, WorldGenMinable, WorldGenPumpkin, WorldGenReed,
     WorldGenTallGrass, WorldGenerator, map_gen_caves,
@@ -75,8 +74,7 @@ impl TerrainSource for SurfaceSource
 
 pub(crate) fn source(seed: i64) -> Box<dyn TerrainSource>
 {
-    Box::new(SurfaceSource
-    {
+    Box::new(SurfaceSource {
         m_terrain: Terrain::new(seed),
         m_manager: WorldChunkManager::withSeed(seed),
         m_seed: seed,
@@ -89,8 +87,7 @@ impl ChunkProviderGenerate
 
     pub fn new(world: &Rc<World>, seed: i64) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_terrain: Terrain::new(seed),
             m_worldObj: Rc::clone(world),
             m_generatedTemperatures: Field::new(None),
@@ -119,8 +116,7 @@ impl Terrain
         let cave: Rc<MapGenBase> = map_gen_caves::create();
         let rand: Random = Random::withSeed(seed);
 
-        Self
-        {
+        Self {
             m_minLimitPerlinNoise: NoiseGeneratorOctaves::new(&rand, 16),
             m_maxLimitPerlinNoise: NoiseGeneratorOctaves::new(&rand, 16),
             m_perlinNoise1: NoiseGeneratorOctaves::new(&rand, 8),

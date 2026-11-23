@@ -19,8 +19,7 @@ use std::rc::Rc;
 // block columns in a chunk
 pub const COLUMNS: i32 = 256;
 
-thread_local!
-{
+thread_local! {
     pub static IS_LIT: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -59,8 +58,7 @@ impl Chunk
 {
     fn alloc(class: &'static ChunkClass, world: &Rc<World>, chunkX: i32, chunkZ: i32) -> Self
     {
-        Self
-        {
+        Self {
             m_class: class,
             m_blocks: Field::new(Vec::new()),
             m_addBlocks: Field::new(None),
@@ -172,8 +170,7 @@ impl Chunk
 
         let size: usize = self.m_blocks.with(Vec::len) / 2;
 
-        self.m_addBlocks.update(|add|
-        {
+        self.m_addBlocks.update(|add| {
             let add: &mut Vec<u8> = add.get_or_insert_with(|| vec![0; size]);
             let slot: &mut u8 = &mut add[(index >> 1) as usize];
             let shift: i32 = (index & 1) * 4;

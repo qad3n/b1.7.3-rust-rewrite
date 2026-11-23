@@ -15,8 +15,7 @@ impl PositionTrackingPushbackReader
 {
     pub fn new(reader: &JString) -> Self
     {
-        Self
-        {
+        Self {
             m_chars: reader.chars().to_vec(),
             m_next: 0,
             m_pushback: None,

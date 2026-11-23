@@ -18,8 +18,7 @@ mod defaults
     pub const NETHER_DECAY: i32 = 1;
 }
 
-thread_local!
-{
+thread_local! {
     // mod fluids by identifier, their blocks and bucket resolved to numbers on every content build
     static SPECS: RefCell<BTreeMap<Identifier, FluidSpec>> = const { RefCell::new(BTreeMap::new()) };
     // every item that holds a fluid, vanilla buckets first
@@ -34,8 +33,7 @@ fn vanillaContainers() -> Vec<FluidContainerSpec>
 {
     [("water_bucket", "water"), ("lava_bucket", "lava")]
         .into_iter()
-        .map(|(full, fluid)| FluidContainerSpec
-        {
+        .map(|(full, fluid)| FluidContainerSpec {
             full: Identifier::minecraft(full),
             full_meta: 0,
             empty: Some(Identifier::minecraft("bucket")),
@@ -52,8 +50,7 @@ pub fn addContainer(spec: FluidContainerSpec) -> Result<(), String>
         return Err(format!("container {} holds no fluid", spec.full));
     }
 
-    CONTAINERS.with(|containers|
-    {
+    CONTAINERS.with(|containers| {
         let mut containers: RefMut<Vec<FluidContainerSpec>> = containers.borrow_mut();
         if containers.iter().any(|known| known.full == spec.full && known.full_meta == spec.full_meta)
         {
@@ -67,8 +64,7 @@ pub fn addContainer(spec: FluidContainerSpec) -> Result<(), String>
 
 pub fn containers() -> Vec<FluidContainerSpec> { CONTAINERS.with(|containers| containers.borrow().clone()) }
 
-thread_local!
-{
+thread_local! {
     static OWN_CONTAINERS: crate::stash::Stash<Vec<FluidContainerSpec>> = const { crate::stash::Stash::new() };
 }
 
@@ -103,8 +99,7 @@ fn holds(container: &FluidContainerSpec, name: &Identifier, damage: i32) -> bool
 pub fn contained(stack: &StackData) -> Option<FluidStack>
 {
     let name: Identifier = itemName(stack.id)?;
-    CONTAINERS.with(|containers|
-    {
+    CONTAINERS.with(|containers| {
         containers
             .borrow()
             .iter()
@@ -128,8 +123,7 @@ pub fn empty(stack: &StackData) -> bool
 pub fn fill(stack: &StackData, fluid: &Identifier) -> Option<ContainerSwap>
 {
     let name: Identifier = itemName(stack.id)?;
-    let container: FluidContainerSpec = CONTAINERS.with(|containers|
-    {
+    let container: FluidContainerSpec = CONTAINERS.with(|containers| {
         containers
             .borrow()
             .iter()
@@ -143,8 +137,7 @@ pub fn fill(stack: &StackData, fluid: &Identifier) -> Option<ContainerSwap>
 pub fn drain(stack: &StackData) -> Option<ContainerSwap>
 {
     let name: Identifier = itemName(stack.id)?;
-    let container: FluidContainerSpec = CONTAINERS.with(|containers|
-    {
+    let container: FluidContainerSpec = CONTAINERS.with(|containers| {
         containers.borrow().iter().find(|container| holds(container, &name, stack.damage)).cloned()
     })?;
     let left: Option<StackData> = match &container.empty
@@ -177,8 +170,7 @@ pub fn register(id: Identifier, spec: FluidSpec) -> Result<(), String>
         &colors.m_waterColor
     };
 
-    fluid::add(Fluid
-    {
+    fluid::add(Fluid {
         m_name: id.to_string(),
         m_material: Material::liquid(color),
         m_style: style,
@@ -216,8 +208,7 @@ pub fn register(id: Identifier, spec: FluidSpec) -> Result<(), String>
     // a fluid's own bucket drains to a vanilla bucket like water's
     if let Some(bucket) = &spec.bucket
     {
-        let container: FluidContainerSpec = FluidContainerSpec
-        {
+        let container: FluidContainerSpec = FluidContainerSpec {
             full: bucket.clone(),
             full_meta: 0,
             empty: Some(Identifier::minecraft("bucket")),
@@ -245,8 +236,7 @@ pub fn material(name: &str) -> Option<Rc<Material>>
 // the flowing block a fluid bucket item places
 pub fn bucketFlowing(bucket: &Identifier) -> Option<i32>
 {
-    let flowing: Identifier = SPECS.with(|specs|
-    {
+    let flowing: Identifier = SPECS.with(|specs| {
         specs.borrow().values().find(|spec| spec.bucket.as_ref() == Some(bucket)).map(|spec| spec.flowing.clone())
     })?;
     crate::registry::with(|registries| registries.m_blocks.numeric(&flowing))
@@ -266,8 +256,7 @@ pub fn push()
             continue;
         };
 
-        let (flowing, still, bucket): (Option<i32>, Option<i32>, Option<i32>) = crate::registry::with(|registries|
-        {
+        let (flowing, still, bucket): (Option<i32>, Option<i32>, Option<i32>) = crate::registry::with(|registries| {
             (
                 registries.m_blocks.numeric(&spec.flowing),
                 registries.m_blocks.numeric(&spec.still),
@@ -293,8 +282,7 @@ pub fn push()
         }
 
         // the still block's colour tints the fog under the fluid
-        let tint: Option<u32> = crate::registry::with(|registries|
-        {
+        let tint: Option<u32> = crate::registry::with(|registries| {
             registries.m_blocks.get(&spec.still).and_then(|row| row.m_value.m_spec.as_ref()).and_then(|spec| spec.color)
         });
         row.m_fog.set(tint);

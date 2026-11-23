@@ -57,13 +57,11 @@ fn getCanSpawnHere(this: &Rc<Entity>) -> bool
     l <= this.m_rand.nextIntBounded(8) && (entity_creature::CLASS.getCanSpawnHere)(this)
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityMob",
     m_parent: Some(&entity_creature::CLASS),
     m_interfaces: &["IMob", "IAnimals"],
-    onLivingUpdate: |this|
-    {
+    onLivingUpdate: |this| {
         let f: f32 = this.getEntityBrightness(1.0);
         if f > 0.5
         {
@@ -74,8 +72,7 @@ pub const CLASS: EntityClass = EntityClass
         (entity_creature::CLASS.onLivingUpdate)(this);
     },
 
-    onUpdate: |this|
-    {
+    onUpdate: |this| {
         (entity_creature::CLASS.onUpdate)(this);
 
         let world: Rc<World> = this.world();
@@ -85,14 +82,12 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
 
-    findPlayerToAttack: |this|
-    {
+    findPlayerToAttack: |this| {
         let entityPlayer: Option<Rc<Entity>> = this.world().getClosestPlayerToEntity(this, 16.0);
         entityPlayer.filter(|player| entity_living::canEntityBeSeen(this, player))
     },
 
-    attackEntityFrom: |this, damage, amount|
-    {
+    attackEntityFrom: |this, damage, amount| {
         let source: Option<&Rc<Entity>> = damage.m_attacker;
 
         if (entity_creature::CLASS.attackEntityFrom)(this, damage, amount)
@@ -115,8 +110,7 @@ pub const CLASS: EntityClass = EntityClass
         false
     },
 
-    attackEntity: |this, target, distance|
-    {
+    attackEntity: |this, target, distance| {
         let living: &entity_living::LivingFields = entity_living::fields(this);
         if living.m_attackTime.get() <= 0
             && distance < 2.0

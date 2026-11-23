@@ -74,31 +74,26 @@ fn addParticles(world: &Rc<World>, x: i32, y: i32, z: i32)
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockRedstoneOre",
     m_parent: Some(&BLOCK),
     tickRate: |_| 30,
-    onBlockClicked: |this, world, x, y, z, player|
-    {
+    onBlockClicked: |this, world, x, y, z, player| {
         interact(this, world, x, y, z);
         (BLOCK.onBlockClicked)(this, world, x, y, z, player);
     },
 
-    onEntityWalking: |this, world, x, y, z, entity|
-    {
+    onEntityWalking: |this, world, x, y, z, entity| {
         interact(this, world, x, y, z);
         (BLOCK.onEntityWalking)(this, world, x, y, z, entity);
     },
 
-    blockActivated: |this, world, x, y, z, player|
-    {
+    blockActivated: |this, world, x, y, z, player| {
         interact(this, world, x, y, z);
         (BLOCK.blockActivated)(this, world, x, y, z, player)
     },
 
-    updateTick: |this, world, x, y, z, _|
-    {
+    updateTick: |this, world, x, y, z, _| {
         if this.m_blockID == Block::ORE_REDSTONE_GLOWING
         {
             world.setBlockWithNotify(x, y, z, Block::ORE_REDSTONE);
@@ -106,8 +101,7 @@ pub const CLASS: BlockClass = BlockClass
     },
     idDropped: |_, _, _| Item::redstone().m_shiftedIndex,
     quantityDropped: |_, random| 4 + random.nextIntBounded(2),
-    randomDisplayTick: |this, world, x, y, z, _|
-    {
+    randomDisplayTick: |this, world, x, y, z, _| {
         if this.ext::<OreExt>().m_lit.get()
         {
             addParticles(world, x, y, z);

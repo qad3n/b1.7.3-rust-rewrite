@@ -145,14 +145,12 @@ impl NetworkListenThread
         let threadOpen: Arc<AtomicBool> = Arc::clone(&open);
         let pending: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
         let threadPending: Arc<AtomicUsize> = Arc::clone(&pending);
-        let networkAcceptThread: JoinHandle<()> = jvm::thread::start(JString::from("Listen thread"), move ||
-        {
+        let networkAcceptThread: JoinHandle<()> = jvm::thread::start(JString::from("Listen thread"), move || {
             acceptLoop(listener, threadOpen, sender, threadPending)
         })
         .map_err(|error| jvm::io::fromStd(&error))?;
 
-        Ok(Self
-        {
+        Ok(Self {
             m_serverSocket: serverSocket,
             m_networkAcceptThread: networkAcceptThread,
             m_open: open,

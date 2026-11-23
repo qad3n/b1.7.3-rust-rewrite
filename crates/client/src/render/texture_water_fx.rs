@@ -26,8 +26,7 @@ impl WaterSimulation
 {
     pub(crate) fn new(tuning: &'static WaterTuning) -> Self
     {
-        Self
-        {
+        Self {
             m_tuning: tuning,
             m_current: RefCell::new(vec![0.0; TILE_PIXELS]),
             m_next: RefCell::new(vec![0.0; TILE_PIXELS]),
@@ -117,8 +116,7 @@ impl TextureWaterFX
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_fx: TextureFXFields::new(Block::waterMoving().m_blockIndexInTexture.get()),
             m_simulation: WaterSimulation::new(&STILL_WATER),
             m_tickCounter: Cell::new(0),

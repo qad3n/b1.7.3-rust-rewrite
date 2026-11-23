@@ -100,8 +100,7 @@ pub fn decodePlatform(bytes: &[u8]) -> String
         Charset::Latin1 => bytes.iter().map(|&byte| byte as char).collect(),
         Charset::Ascii => bytes
             .iter()
-            .map(|&byte|
-            {
+            .map(|&byte| {
                 if byte < 0x80
                 {
                     byte as char

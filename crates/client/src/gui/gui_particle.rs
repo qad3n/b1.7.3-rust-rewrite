@@ -7,8 +7,7 @@ use lwjgl::opengl::GL11;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     pub static RANDOM: Random = Random::new();
 }
 

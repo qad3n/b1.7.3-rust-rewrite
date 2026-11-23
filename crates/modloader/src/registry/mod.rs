@@ -7,8 +7,7 @@ use mod_protocol::Identifier;
 pub use report::report;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-pub use tables::
-{
+pub use tables::{
     BiomeEntry, BlockEntry, DimensionEntry, EntityEntry, FuelEntry, ItemEntry, PacketEntry, RecipeEntry, Registries,
     SYNCED_ORDER, TileEntityEntry,
 };
@@ -87,8 +86,7 @@ impl<T> Registry<T>
             return Err(RegistryError::Duplicate(id, self.m_name, existing.m_owner.clone()));
         }
 
-        self.insert(Row
-        {
+        self.insert(Row {
             m_id: id,
             m_numeric: UNASSIGNED,
             m_owner: owner.to_owned(),
@@ -257,8 +255,7 @@ impl<T> SyncedRegistry for Registry<T>
     }
 }
 
-thread_local!
-{
+thread_local! {
     static REGISTRIES: RefCell<Option<Registries>> = const { RefCell::new(None) };
 }
 
@@ -271,8 +268,7 @@ pub fn claim(kind: mod_protocol::abi::RegistryKind, id: &Identifier) -> Result<(
 // vanilla rows are seeded on first use so a game without mods touches nothing early
 pub fn with<R>(body: impl FnOnce(&mut Registries) -> R) -> R
 {
-    REGISTRIES.with(|cell|
-    {
+    REGISTRIES.with(|cell| {
         let mut slot: std::cell::RefMut<'_, Option<Registries>> = cell.borrow_mut();
         let registries: &mut Registries = slot.get_or_insert_with(Registries::seeded);
         body(registries)

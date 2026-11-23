@@ -24,8 +24,7 @@ impl InventoryBasic
             jvm::throwable::throwBare(&jvm::throwable::NEGATIVE_ARRAY_SIZE);
         }
 
-        Self
-        {
+        Self {
             m_inventoryTitle: name,
             m_slotsCount: size,
             m_inventoryContents: RefCell::new(vec![None; size as usize]),

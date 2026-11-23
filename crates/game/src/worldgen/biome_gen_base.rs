@@ -1,6 +1,5 @@
 use crate::block::Block;
-use crate::worldgen::
-{
+use crate::worldgen::{
     BIOME_GEN_DESERT, BIOME_GEN_RAINFOREST, BIOME_GEN_SWAMP, EnumCreatureType, SpawnListEntry, WorldGenBigTree,
     WorldGenTrees, WorldGenerator,
 };
@@ -10,8 +9,7 @@ use jvm::throwable::OrNpe;
 use std::cell::Cell;
 use std::rc::Rc;
 
-crate::vtable!
-{
+crate::vtable! {
     BiomeGenBaseClass for BiomeGenBase
     {
         fn getRandomWorldGenForTrees(random: &Random) -> Box<dyn WorldGenerator>;
@@ -57,8 +55,7 @@ mod lookup
     pub const MAX: f32 = 63.0;
 }
 
-thread_local!
-{
+thread_local! {
     static BIOMES: Biomes = Biomes::init();
 }
 
@@ -79,8 +76,7 @@ macro_rules! named_biomes
     };
 }
 
-named_biomes!
-{
+named_biomes! {
     rainforest => m_rainforest "rainforest",
     swampland => m_swampland "swampland",
     seasonalForest => m_seasonalForest "seasonal_forest",
@@ -106,8 +102,7 @@ impl Biomes
 {
     fn init() -> Self
     {
-        let mut biomes: Self = Self
-        {
+        let mut biomes: Self = Self {
             m_rainforest: BiomeGenBase::alloc(&BIOME_GEN_RAINFOREST)
                 .setColor(588342)
                 .setBiomeName("Rainforest")
@@ -226,8 +221,7 @@ impl BiomeGenBase
 {
     pub fn alloc(class: &'static BiomeGenBaseClass) -> Rc<Self>
     {
-        let biome: Self = Self
-        {
+        let biome: Self = Self {
             m_class: class,
             m_biomeName: Cell::new(""),
             m_color: Cell::new(0),
@@ -371,8 +365,7 @@ fn hsbToRgb(hue: f32, saturation: f32, brightness: f32) -> i32
     (OPAQUE as i32) | (r << 16) | (g << 8) | b
 }
 
-pub const BIOME_GEN_BASE: BiomeGenBaseClass = BiomeGenBaseClass
-{
+pub const BIOME_GEN_BASE: BiomeGenBaseClass = BiomeGenBaseClass {
     m_name: "BiomeGenBase",
     m_parent: None,
     m_interfaces: &[],

@@ -31,8 +31,7 @@ impl WorldGenBigTree
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_random: Random::new(),
             m_worldObj: Field::new(None),
             m_basePos: Cell::new([0, 0, 0]),

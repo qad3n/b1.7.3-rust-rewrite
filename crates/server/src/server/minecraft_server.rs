@@ -1,7 +1,6 @@
 use crate::network::NetworkListenThread;
 use crate::player::EntityTracker;
-use crate::server::
-{
+use crate::server::{
     ConsoleCommandHandler, ICommandListener, PropertyManager, ServerAuth, ServerCommand, ServerConfigurationManager,
 };
 use crate::world::{IUpdatePlayerListBox, WorldManager, world_server, world_server_multi};
@@ -27,8 +26,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-thread_local!
-{
+thread_local! {
     pub static GIVE_COMMANDS_COOLDOWNS: RefCell<JHashMap<JString, i32>> = RefCell::new(JHashMap::new());
 }
 
@@ -81,8 +79,7 @@ impl MinecraftServer
 {
     pub fn new() -> Rc<Self>
     {
-        let server: Rc<Self> = Rc::new_cyclic(|this| Self
-        {
+        let server: Rc<Self> = Rc::new_cyclic(|this| Self {
             m_self: this.clone(),
             m_networkServer: Field::new(None),
             m_propertyManagerObj: Field::new(None),
@@ -104,8 +101,7 @@ impl MinecraftServer
             m_auth: Field::new(None),
         });
 
-        let sleeper: std::io::Result<std::thread::JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), ||
-        {
+        let sleeper: std::io::Result<std::thread::JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), || {
             loop
             {
                 std::thread::sleep(Duration::from_millis(2147483647));
@@ -145,8 +141,7 @@ impl MinecraftServer
         let serverRunning: Arc<AtomicBool> = Arc::clone(&self.m_serverRunning);
         // the console thread only reads lines and the server thread turns them into commands
         let started: std::io::Result<std::thread::JoinHandle<()>> =
-            jvm::thread::start(jvm::thread::nextName(), move ||
-            {
+            jvm::thread::start(jvm::thread::nextName(), move || {
                 readConsole(consoleLines, serverStopped, serverRunning)
             });
 
@@ -497,8 +492,7 @@ impl MinecraftServer
             }
         }
 
-        let stopped: Result<(), Throwable> = throwable::catchThrowable(&throwable::THROWABLE, ||
-        {
+        let stopped: Result<(), Throwable> = throwable::catchThrowable(&throwable::THROWABLE, || {
             self.stopServer();
             self.m_serverStopped.store(true, Ordering::Relaxed);
         });
@@ -518,8 +512,7 @@ impl MinecraftServer
 
         let mut arraylist: Vec<JString> = Vec::new();
 
-        GIVE_COMMANDS_COOLDOWNS.with(|cooldowns|
-        {
+        GIVE_COMMANDS_COOLDOWNS.with(|cooldowns| {
             let mut cooldowns: std::cell::RefMut<'_, JHashMap<JString, i32>> = cooldowns.borrow_mut();
             for s in cooldowns.keys()
             {
@@ -634,8 +627,7 @@ impl MinecraftServer
     {
         game::stats::StatList::init();
 
-        let result: Result<(), Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, ||
-        {
+        let result: Result<(), Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, || {
             let minecraftserver: Rc<Self> = Self::new();
             // the awt gui is not ported so the server always starts as if java were headless
             minecraftserver.run();

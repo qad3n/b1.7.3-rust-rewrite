@@ -2,12 +2,10 @@ use crate::block::Block;
 use crate::item::{ITEM, Item, ItemClass};
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemFlintAndSteel",
     m_parent: Some(&ITEM),
-    onItemUse: |_, stack, player, world, mut x, mut y, mut z, face|
-    {
+    onItemUse: |_, stack, player, world, mut x, mut y, mut z, face| {
         if face == 0
         {
             y -= 1;

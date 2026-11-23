@@ -6,8 +6,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
-use wasmtime::
-{
+use wasmtime::{
     AsContextMut, Caller, Config, Engine, Extern, Linker, Memory, Module, Store, StoreHookState, StoreLimits,
     StoreLimitsBuilder, TypedFunc, UpdateDeadline,
 };
@@ -40,8 +39,7 @@ impl HostState
 {
     fn new(modIndex: usize) -> Self
     {
-        Self
-        {
+        Self {
             m_mod: modIndex,
             m_limits: StoreLimitsBuilder::new().memory_size(budget::MEMORY_LIMIT).build(),
             m_used: 0,
@@ -82,8 +80,7 @@ static ENGINE: OnceLock<Engine> = OnceLock::new();
 // the epoch thread only starts when the first mod with code loads
 pub fn engine() -> &'static Engine
 {
-    ENGINE.get_or_init(||
-    {
+    ENGINE.get_or_init(|| {
         let mut config: Config = Config::new();
         config.epoch_interruption(true);
         config.cranelift_opt_level(wasmtime::OptLevel::Speed);
@@ -91,8 +88,7 @@ pub fn engine() -> &'static Engine
         let engine: Engine = Engine::new(&config).expect("the wasmtime config is valid on supported hosts");
         let ticker: Engine = engine.clone();
         let spawned: std::io::Result<std::thread::JoinHandle<()>> =
-            std::thread::Builder::new().name("Mod watchdog".to_owned()).spawn(move ||
-            {
+            std::thread::Builder::new().name("Mod watchdog".to_owned()).spawn(move || {
                 loop
                 {
                     std::thread::sleep(budget::EPOCH_PERIOD);
@@ -156,8 +152,7 @@ fn compile(wasm: &[u8], cacheDir: &Path) -> Result<Module, String>
     Ok(module)
 }
 
-thread_local!
-{
+thread_local! {
     // the caller of an active host call per mod, so game code reached from it can call that mod again
     static REENTRY: RefCell<Vec<(usize, *mut Caller<'static, HostState>)>> = const { RefCell::new(Vec::new()) };
 }
@@ -216,8 +211,7 @@ impl Drop for HostFrame<'_>
             return;
         }
 
-        jvm::throwable::noteUnwind(||
-        {
+        jvm::throwable::noteUnwind(|| {
             let call: String = wire::decode::<HostCall>(self.m_call)
                 .map_or_else(|error| error.to_string(), |call| format!("{call:?}"));
             format!("host call from mod {}: {}", crate::state::modId(self.m_mod), clip(&call))
@@ -241,8 +235,7 @@ impl Drop for GuestFrame<'_>
             return;
         }
 
-        jvm::throwable::noteUnwind(||
-        {
+        jvm::throwable::noteUnwind(|| {
             format!("call into mod {}: {}", crate::state::modId(self.m_mod), clip(&format!("{:?}", self.m_call)))
         });
     }
@@ -394,8 +387,7 @@ impl ModInstance
 
         let missing = |name: &str| format!("mod.wasm exports no {name}");
 
-        let exports: Exports = Exports
-        {
+        let exports: Exports = Exports {
             m_memory: instance.get_memory(&mut store, exports::MEMORY).ok_or_else(|| missing(exports::MEMORY))?,
             m_alloc: instance.get_typed_func(&mut store, exports::ALLOC).map_err(|_| missing(exports::ALLOC))?,
             m_free: instance.get_typed_func(&mut store, exports::FREE).map_err(|_| missing(exports::FREE))?,
@@ -404,8 +396,7 @@ impl ModInstance
                 .map_err(|_| missing(exports::DISPATCH))?,
         };
 
-        Ok(Self
-        {
+        Ok(Self {
             m_modIndex: modIndex,
             m_store: RefCell::new(store),
             m_exports: exports,
@@ -416,8 +407,7 @@ impl ModInstance
 
     fn reentrantCaller(&self) -> Option<*mut Caller<'static, HostState>>
     {
-        REENTRY.with(|stack|
-        {
+        REENTRY.with(|stack| {
             stack.borrow().iter().rev().find(|(index, _)| *index == self.m_modIndex).map(|(_, caller)| *caller)
         })
     }

@@ -25,8 +25,7 @@ impl Keyboard
     pub const KEYBOARD_SIZE: i32 = 256;
 }
 
-keys!
-{
+keys! {
     KEY_NONE = 0x00,
     KEY_ESCAPE = 0x01,
     KEY_1 = 0x02,
@@ -301,8 +300,7 @@ struct KeyboardState
     m_droppedRepeat: bool,
 }
 
-thread_local!
-{
+thread_local! {
     static STATE: RefCell<KeyboardState> = RefCell::new(KeyboardState::default());
 }
 
@@ -345,8 +343,7 @@ fn attachText(state: &mut KeyboardState, text: &str, nanos: i64)
                 last.m_hasText = true;
             }
 
-            None => state.m_queue.push_back(KeyEvent
-            {
+            None => state.m_queue.push_back(KeyEvent {
                 m_key: Keyboard::KEY_NONE,
                 m_state: true,
                 m_character: character,
@@ -360,8 +357,7 @@ fn attachText(state: &mut KeyboardState, text: &str, nanos: i64)
 
 fn released(key: i32, nanos: i64) -> KeyEvent
 {
-    KeyEvent
-    {
+    KeyEvent {
         m_key: key,
         m_state: false,
         m_character: Keyboard::CHAR_NONE,
@@ -373,8 +369,7 @@ fn released(key: i32, nanos: i64) -> KeyEvent
 
 pub(crate) fn release()
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::input::keyboard::KeyboardState> = state.borrow_mut();
         let nanos: i64 = jvm::system::nanoTime();
 
@@ -395,8 +390,7 @@ pub(crate) fn release()
 
 pub(crate) fn handleEvent(event: &Event)
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::input::keyboard::KeyboardState> = state.borrow_mut();
         if !state.m_created
         {
@@ -421,8 +415,7 @@ pub(crate) fn handleEvent(event: &Event)
 
                 let character: u16 = controlCharacter(key).max(controlLetter(*keycode, *keymod));
 
-                state.m_queue.push_back(KeyEvent
-                {
+                state.m_queue.push_back(KeyEvent {
                     m_key: key,
                     m_state: true,
                     m_character: character,
@@ -452,8 +445,7 @@ impl Keyboard
 {
     pub fn create() -> Result<(), crate::LWJGLException>
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<crate::input::keyboard::KeyboardState> = state.borrow_mut();
             state.m_created = true;
             state.m_keyDown = vec![false; Self::KEYBOARD_SIZE as usize];
@@ -497,8 +489,7 @@ impl Keyboard
 
     pub fn next() -> bool
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<crate::input::keyboard::KeyboardState> = state.borrow_mut();
             match state.m_queue.pop_front()
             {

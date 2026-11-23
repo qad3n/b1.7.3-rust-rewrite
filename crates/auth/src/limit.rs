@@ -111,8 +111,7 @@ fn window(
     max: usize,
 ) -> AuthResult<()>
 {
-    entries.retain(|_, times|
-    {
+    entries.retain(|_, times| {
         times.retain(|time| *time + span > now);
         !times.is_empty()
     });

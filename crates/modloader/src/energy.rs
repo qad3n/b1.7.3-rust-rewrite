@@ -6,8 +6,7 @@ use mod_protocol::spec::{AttachmentSpec, EnergyBufferSpec, EnergySpec};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-thread_local!
-{
+thread_local! {
     // every energy kind and its worth in one shared base unit, so a generator of one mod powers a machine of another
     static KINDS: RefCell<BTreeMap<Identifier, i64>> = const { RefCell::new(BTreeMap::new()) };
     // kind pairs already reported as unable to convert, each logged once

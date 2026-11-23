@@ -2,8 +2,7 @@ use crate::server::MinecraftServer;
 use crate::world::ChunkProviderServer;
 use game::entity::Entity;
 use game::math::math_helper;
-use game::network::packets::
-{
+use game::network::packets::{
     Packet38EntityStatus, Packet54PlayNoteBlock, Packet60Explosion, Packet70Bed, Packet71Weather,
 };
 use game::pathfinding::MCHash;
@@ -31,8 +30,7 @@ pub fn chunkProviderServer(this: &World) -> Rc<ChunkProviderServer> { fields(thi
 
 pub fn alloc(class: &'static WorldClass) -> Rc<World>
 {
-    let ext: WorldServerExt = WorldServerExt
-    {
+    let ext: WorldServerExt = WorldServerExt {
         m_chunkProviderServer: Field::new(None),
         m_bypassSpawnProtection: Cell::new(false),
         m_levelSaving: Cell::new(false),
@@ -249,8 +247,7 @@ fn updateWeather(this: &Rc<World>)
     }
 }
 
-pub const CLASS: WorldClass = WorldClass
-{
+pub const CLASS: WorldClass = WorldClass {
     m_name: "WorldServer",
     m_parent: Some(&WORLD),
     updateEntityWithOptionalForce,

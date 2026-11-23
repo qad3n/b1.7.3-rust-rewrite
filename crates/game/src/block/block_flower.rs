@@ -13,24 +13,20 @@ pub fn canSurviveOrBreak(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z:
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockFlower",
     m_parent: Some(&BLOCK),
-    canPlaceBlockAt: |this, world, x, y, z|
-    {
+    canPlaceBlockAt: |this, world, x, y, z| {
         (BLOCK.canPlaceBlockAt)(this, world, x, y, z)
             && this.canThisPlantGrowOnThisBlockID(world.getBlockId(x, y - 1, z))
     },
     canThisPlantGrowOnThisBlockID: |_, block| tags::has(Tag::FlowerSoil, block),
-    onNeighborBlockChange: |this, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, neighborBlock| {
         (BLOCK.onNeighborBlockChange)(this, world, x, y, z, neighborBlock);
         canSurviveOrBreak(this, world, x, y, z);
     },
     updateTick: |this, world, x, y, z, _| canSurviveOrBreak(this, world, x, y, z),
-    canBlockStay: |this, world, x, y, z|
-    {
+    canBlockStay: |this, world, x, y, z| {
         (world.getFullBlockLightValue(x, y, z) >= 8 || world.canBlockSeeTheSky(x, y, z))
             && this.canThisPlantGrowOnThisBlockID(world.getBlockId(x, y - 1, z))
     },

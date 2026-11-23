@@ -6,13 +6,11 @@ use game::item::ItemStack;
 use jvm::throwable::OrNpe;
 use std::rc::Rc;
 
-pub const CLASS: PlayerControllerClass = PlayerControllerClass
-{
+pub const CLASS: PlayerControllerClass = PlayerControllerClass {
     m_name: "PlayerControllerTest",
     m_parent: Some(&PLAYER_CONTROLLER),
     m_interfaces: &[],
-    adjustPlayer: |this, player|
-    {
+    adjustPlayer: |this, player| {
         let playerInventory: Rc<InventoryPlayer> = entity_player::inventory(player);
 
         for i in 0..9

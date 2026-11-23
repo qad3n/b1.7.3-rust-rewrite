@@ -25,8 +25,7 @@ struct Job
     m_result: Receiver<Result<MediaInfo, String>>,
 }
 
-thread_local!
-{
+thread_local! {
     static JOBS: RefCell<Vec<Job>> = const { RefCell::new(Vec::new()) };
     static NEXT: Cell<i32> = const { Cell::new(1) };
 }
@@ -37,8 +36,7 @@ pub fn start(dir: PathBuf, cache: PathBuf, text: String, limit: MediaLimit) -> i
     let id: i32 = NEXT.with(|next| next.replace(next.get() + 1));
     let (sender, receiver) = mpsc::channel();
 
-    std::thread::spawn(move ||
-    {
+    std::thread::spawn(move || {
         if sender.send(run(&dir, &cache, id, &text, limit)).is_err()
         {
             crate::log::debug(crate::log::LOADER, &format!("song import {id} finished after its world closed"));
@@ -51,8 +49,7 @@ pub fn start(dir: PathBuf, cache: PathBuf, text: String, limit: MediaLimit) -> i
 
 pub fn status(id: i32) -> MediaStatus
 {
-    JOBS.with(|jobs|
-    {
+    JOBS.with(|jobs| {
         let mut jobs: std::cell::RefMut<Vec<Job>> = jobs.borrow_mut();
         let Some(index) = jobs.iter().position(|job| job.m_id == id)
         else

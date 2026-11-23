@@ -50,8 +50,7 @@ struct MouseState
     m_current: MouseEvent,
 }
 
-thread_local!
-{
+thread_local! {
     static STATE: RefCell<MouseState> = RefCell::new(MouseState::default());
 }
 
@@ -62,8 +61,7 @@ fn lwjglButton(button: MouseButton) -> i32
 
 fn queue(state: &mut MouseState, button: i32, buttonState: bool, dx: i32, dy: i32, dwheel: i32)
 {
-    let event: MouseEvent = MouseEvent
-    {
+    let event: MouseEvent = MouseEvent {
         m_button: button,
         m_state: buttonState,
         m_dx: dx,
@@ -86,8 +84,7 @@ fn warp(x: i32, y: i32)
     let pointX: i32 = (x as f64 / surface.m_scale) as i32;
     let pointY: i32 = ((surface.m_height - 1 - y) as f64 / surface.m_scale) as i32;
 
-    let warped: Result<Option<()>, LWJGLException> = platform::with(|platform|
-    {
+    let warped: Result<Option<()>, LWJGLException> = platform::with(|platform| {
         Display::withWindow(|window| platform.m_sdl.mouse().warp_mouse_in_window(window, pointX, pointY))
     });
     if let Err(error) = warped
@@ -99,8 +96,7 @@ fn warp(x: i32, y: i32)
 // positions are drawable pixels with their origin at the bottom left like gl, deltas grow upwards
 pub(crate) fn handleEvent(event: &Event, surface: Surface)
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::input::mouse::MouseState> = state.borrow_mut();
         if !state.m_created
         {
@@ -163,8 +159,7 @@ pub(crate) fn handleEvent(event: &Event, surface: Surface)
 
 pub(crate) fn release()
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::input::mouse::MouseState> = state.borrow_mut();
 
         for (_, button) in BUTTONS
@@ -186,8 +181,7 @@ impl Mouse
 {
     pub fn create() -> Result<(), LWJGLException>
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<crate::input::mouse::MouseState> = state.borrow_mut();
             *state = MouseState::default();
             state.m_created = true;
@@ -206,8 +200,7 @@ impl Mouse
 
     pub fn next() -> bool
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<crate::input::mouse::MouseState> = state.borrow_mut();
             match state.m_queue.pop_front()
             {
@@ -260,8 +253,7 @@ impl Mouse
 
     pub fn setGrabbed(grab: bool)
     {
-        let switched: Result<bool, LWJGLException> = platform::with(|platform|
-        {
+        let switched: Result<bool, LWJGLException> = platform::with(|platform| {
             let mouse: MouseUtil = platform.m_sdl.mouse();
             mouse.set_relative_mouse_mode(grab);
 
@@ -290,8 +282,7 @@ impl Mouse
         }
 
         // lwjgl drops the deltas gathered in the old mode
-        let (x, y): (i32, i32) = STATE.with(|state|
-        {
+        let (x, y): (i32, i32) = STATE.with(|state| {
             let mut state: RefMut<crate::input::mouse::MouseState> = state.borrow_mut();
             state.m_grabbed = grabbed;
             state.m_dx = 0;
@@ -311,8 +302,7 @@ impl Mouse
 
     pub fn setCursorPosition(x: i32, y: i32)
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<crate::input::mouse::MouseState> = state.borrow_mut();
             state.m_x = x;
             state.m_y = y;

@@ -11,8 +11,7 @@ pub(crate) fn create() -> Rc<BiomeGenBase>
     biome
 }
 
-pub const BIOME_GEN_SKY: BiomeGenBaseClass = BiomeGenBaseClass
-{
+pub const BIOME_GEN_SKY: BiomeGenBaseClass = BiomeGenBaseClass {
     m_name: "BiomeGenSky",
     m_parent: Some(&BIOME_GEN_BASE),
     getSkyColorByTemp: |_, _| 0xC0C0FF,

@@ -22,8 +22,7 @@ impl ModelGhast
 
         let random: Random = Random::withSeed(TENTACLE_SEED);
         let tentacles: Vec<ModelRenderer> = (0..TENTACLES)
-            .map(|i|
-            {
+            .map(|i| {
                 let f: f32 = (((i % 3) as f32 - (i / 3 % 2) as f32 * 0.5 + 0.25) / 2.0 * 2.0 - 1.0) * 5.0;
                 let f2: f32 = ((i / 3) as f32 / 2.0 * 2.0 - 1.0) * 5.0;
                 let n2: i32 = random.nextIntBounded(7) + 8;

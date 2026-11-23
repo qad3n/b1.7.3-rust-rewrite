@@ -19,8 +19,7 @@ impl JavaObject for FileKey
     fn javaHash(&self) -> i32 { JString::from(self.0.to_string_lossy().as_ref()).hashCode() ^ 1234321 }
 }
 
-thread_local!
-{
+thread_local! {
     // java soft references become strong ones that live until the cache is cleared
     static CACHE: RefCell<JHashMap<FileKey, Rc<RegionFile>>> = RefCell::new(JHashMap::new());
 }

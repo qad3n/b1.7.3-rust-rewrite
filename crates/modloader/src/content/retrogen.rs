@@ -7,8 +7,7 @@ use std::rc::Rc;
 // the chunk attachment listing the stable keys of every feature that ran in the chunk
 const RECORD: &str = "loader:features";
 
-thread_local!
-{
+thread_local! {
     static RETROGEN: OnceCell<Vec<Identifier>> = const { OnceCell::new() };
 }
 

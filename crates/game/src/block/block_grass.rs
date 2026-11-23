@@ -63,8 +63,7 @@ fn updateTick(_this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, rand
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockGrass",
     m_parent: Some(&BLOCK),
     getBlockTexture,

@@ -17,14 +17,12 @@ pub struct PlayerExt
 
 pub fn fields(this: &Container) -> &PlayerExt { this.ext::<PlayerExt>() }
 
-const ARMOR_SLOT: SlotClass = SlotClass
-{
+const ARMOR_SLOT: SlotClass = SlotClass {
     m_name: "ContainerPlayer$1",
     m_parent: Some(&SLOT),
     m_interfaces: &[],
     getSlotStackLimit: |_| 1,
-    isItemValid: |this, item|
-    {
+    isItemValid: |this, item| {
         let j1: i32 = *this.ext::<i32>();
 
         if item.getItem().instanceOf("ItemArmor")
@@ -69,8 +67,7 @@ fn onCraftGuiClosed(this: &Rc<Container>, player: &Rc<Entity>)
 
 fn getStackInSlot(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
 {
-    this.quickMove(slot, |itemstack1|
-    {
+    this.quickMove(slot, |itemstack1| {
         if slot == 0
         {
             this.moveItem(itemstack1, 9, 45, true);
@@ -90,8 +87,7 @@ fn getStackInSlot(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
     })
 }
 
-pub const CLASS: ContainerClass = ContainerClass
-{
+pub const CLASS: ContainerClass = ContainerClass {
     m_name: "ContainerPlayer",
     m_parent: Some(&CONTAINER),
     m_interfaces: &[],
@@ -104,10 +100,8 @@ pub const CLASS: ContainerClass = ContainerClass
 
 pub fn new(inventory: &Rc<InventoryPlayer>, active: bool) -> Rc<Container>
 {
-    let this: Rc<Container> = Container::construct(&CLASS, |this|
-    {
-        Box::new(PlayerExt
-        {
+    let this: Rc<Container> = Container::construct(&CLASS, |this| {
+        Box::new(PlayerExt {
             m_craftMatrix: Rc::new(InventoryCrafting::new(this, 2, 2)),
             m_craftResult: Rc::new(InventoryCraftResult::new()),
             m_isSinglePlayer: Cell::new(false),

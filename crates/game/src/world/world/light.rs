@@ -281,8 +281,7 @@ impl World
         self.m_lightingUpdatesCounter.set(self.m_lightingUpdatesCounter.get() + 1);
 
         let result: Result<bool, jvm::throwable::Throwable> =
-            jvm::throwable::catchThrowable(&jvm::throwable::THROWABLE, ||
-            {
+            jvm::throwable::catchThrowable(&jvm::throwable::THROWABLE, || {
                 let mut i: i32 = 500;
 
                 while self.m_lightingToUpdate.size() > 0
@@ -343,8 +342,7 @@ impl World
         LIGHTING_UPDATES_SCHEDULED.with(|count| count.set(count.get() + 1));
 
         let result: Result<(), jvm::throwable::Throwable> =
-            jvm::throwable::catchThrowable(&jvm::throwable::THROWABLE, ||
-            {
+            jvm::throwable::catchThrowable(&jvm::throwable::THROWABLE, || {
                 if LIGHTING_UPDATES_SCHEDULED.with(|count| count.get()) == 50
                 {
                     return;

@@ -3,8 +3,7 @@ use crate::content::machines::{self, Machine};
 use crate::content::tags;
 use mod_protocol::Identifier;
 use mod_protocol::abi::{MachineRecipeView, MachineSlot, MachineView, RegistryKind, StackData};
-use mod_protocol::spec::
-{
+use mod_protocol::spec::{
     JobFluidSpec, JobInputSpec, JobOutputSpec, MachineJobSpec, MachineRecipeSpec, MachineSlotSpec,
 };
 
@@ -18,8 +17,7 @@ fn slot(spec: &MachineSlotSpec, problems: &mut Vec<String>) -> MachineSlot
         (None, None) => Vec::new(),
     };
 
-    let stacks: Vec<StackData> = crate::registry::with(|registries|
-    {
+    let stacks: Vec<StackData> = crate::registry::with(|registries| {
         names
             .iter()
             .filter_map(|name| registries.itemId(name))
@@ -45,8 +43,7 @@ fn slots(specs: &[MachineSlotSpec], problems: &mut Vec<String>) -> Vec<MachineSl
 
 fn recipe(spec: &MachineRecipeSpec, problems: &mut Vec<String>) -> MachineRecipeView
 {
-    MachineRecipeView
-    {
+    MachineRecipeView {
         inputs: slots(&spec.inputs, problems),
         outputs: slots(&spec.outputs, problems),
         notes: spec.notes.clone(),
@@ -55,8 +52,7 @@ fn recipe(spec: &MachineRecipeSpec, problems: &mut Vec<String>) -> MachineRecipe
 
 fn inputSlot(input: &JobInputSpec) -> MachineSlotSpec
 {
-    MachineSlotSpec
-    {
+    MachineSlotSpec {
         item: input.item.clone(),
         tag: input.tag.clone(),
         meta: input.meta,
@@ -71,15 +67,13 @@ fn outputSlot(job: &MachineJobSpec, output: &JobOutputSpec) -> MachineSlotSpec
     let source: Option<&JobInputSpec> = output.from_input.and_then(|index| job.inputs.get(index as usize));
     match source
     {
-        Some(input) => MachineSlotSpec
-        {
+        Some(input) => MachineSlotSpec {
             meta: output.damage.unwrap_or(input.meta),
             count: output.count,
             chance: output.chance,
             ..inputSlot(input)
         },
-        None => MachineSlotSpec
-        {
+        None => MachineSlotSpec {
             item: output.item.clone(),
             tag: None,
             meta: output.meta,
@@ -155,8 +149,7 @@ fn job(ruled: &crate::content::machines::Job, problems: &mut Vec<String>) -> Mac
 
 fn view(machine: &Machine, problems: &mut Vec<String>) -> MachineView
 {
-    let workstations: Vec<StackData> = crate::registry::with(|registries|
-    {
+    let workstations: Vec<StackData> = crate::registry::with(|registries| {
         machine
             .m_spec
             .workstations
@@ -166,8 +159,7 @@ fn view(machine: &Machine, problems: &mut Vec<String>) -> MachineView
             .collect()
     });
 
-    let title: String = machine.m_spec.title.clone().unwrap_or_else(||
-    {
+    let title: String = machine.m_spec.title.clone().unwrap_or_else(|| {
         workstations
             .first()
             .and_then(crate::host::context::stackFrom)

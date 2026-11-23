@@ -2,8 +2,7 @@ use crate::content::tags;
 use crate::registry::Registries;
 use mod_protocol::Identifier;
 use mod_protocol::abi::{FluidStack, JobMatch, JobOutput, RegistryKind, StackData};
-use mod_protocol::spec::
-{
+use mod_protocol::spec::{
     JobFluidSpec, JobInputRule, JobInputSpec, JobOutputSpec, MachineFuelSpec, MachineJobSpec, MachineRecipeSpec,
     MachineSpec,
 };
@@ -44,8 +43,7 @@ impl Machine
     }
 }
 
-thread_local!
-{
+thread_local! {
     // in registration order, which recipe viewers keep for their tabs
     static MACHINES: RefCell<Vec<Machine>> = const { RefCell::new(Vec::new()) };
     static OWN: crate::stash::Stash<Vec<Machine>> = const { crate::stash::Stash::new() };
@@ -58,13 +56,11 @@ pub type MachineWire = Vec<(Identifier, MachineSpec, Vec<MachineRecipeSpec>, Vec
 
 pub fn snapshot() -> MachineWire
 {
-    MACHINES.with(|machines|
-    {
+    MACHINES.with(|machines| {
         machines
             .borrow()
             .iter()
-            .map(|machine|
-            {
+            .map(|machine| {
                 let jobs: Vec<WireJob> =
                     machine.m_jobs.iter().map(|job| (job.m_spec.clone(), job.m_rules.clone())).collect();
                 (machine.m_id.clone(), machine.m_spec.clone(), machine.m_recipes.clone(), jobs, machine.m_fuels.clone())
@@ -77,8 +73,7 @@ pub fn replace(wire: MachineWire)
 {
     let machines: Vec<Machine> = wire
         .into_iter()
-        .map(|(id, spec, recipes, jobs, fuels)|
-        {
+        .map(|(id, spec, recipes, jobs, fuels)| {
             let jobs: Vec<Job> = jobs.into_iter().map(|(spec, rules)| Job { m_spec: spec, m_rules: rules }).collect();
             Machine { m_id: id, m_spec: spec, m_recipes: recipes, m_jobs: jobs, m_fuels: fuels }
         })
@@ -109,8 +104,7 @@ pub fn register(id: Identifier, spec: MachineSpec) -> Result<(), String>
 // a vanilla category gets its row the first time a mod adds a workstation to it
 fn with(id: &Identifier, change: impl FnOnce(&mut Machine)) -> Result<(), String>
 {
-    MACHINES.with(|machines|
-    {
+    MACHINES.with(|machines| {
         let mut machines = machines.borrow_mut();
         if !machines.iter().any(|machine| machine.m_id == *id) && vanilla(id)
         {
@@ -154,10 +148,8 @@ pub fn addJob(id: &Identifier, job: MachineJobSpec, rules: Vec<JobInputRule>) ->
 // a modify file drops every job of the machine that makes one of the items
 pub fn removeOutputs(id: &Identifier, outputs: &[Identifier]) -> Result<(), String>
 {
-    with(id, |machine|
-    {
-        machine.m_jobs.retain(|job|
-        {
+    with(id, |machine| {
+        machine.m_jobs.retain(|job| {
             !job.m_spec.outputs.iter().any(|output| output.item.as_ref().is_some_and(|item| outputs.contains(item)))
         });
     })
@@ -214,8 +206,7 @@ fn assign(registries: &Registries, job: &Job, stacks: &[Option<StackData>]) -> O
     for (at, input) in job.m_spec.inputs.iter().enumerate()
     {
         let rule: Option<&JobInputRule> = job.rule(at);
-        let index: usize = stacks.iter().enumerate().position(|(index, stack)|
-        {
+        let index: usize = stacks.iter().enumerate().position(|(index, stack)| {
             !used[index] && stack.as_ref().is_some_and(|stack| fits(registries, input, rule, stack))
         })?;
         used[index] = true;
@@ -241,8 +232,7 @@ fn covered(job: &MachineJobSpec, fluids: &[FluidStack]) -> Option<Vec<FluidStack
 {
     job.fluid_inputs
         .iter()
-        .map(|need|
-        {
+        .map(|need| {
             let have: &FluidStack = fluids.iter().find(|have| pours(need, have))?;
             Some(FluidStack { fluid: have.fluid.clone(), amount: need.amount })
         })
@@ -251,8 +241,7 @@ fn covered(job: &MachineJobSpec, fluids: &[FluidStack]) -> Option<Vec<FluidStack
 
 fn output(registries: &Registries, spec: &JobOutputSpec) -> JobOutput
 {
-    let stack: Option<StackData> = spec.item.as_ref().and_then(|item| registries.itemId(item)).map(|id| StackData
-    {
+    let stack: Option<StackData> = spec.item.as_ref().and_then(|item| registries.itemId(item)).map(|id| StackData {
         id,
         count: spec.count,
         damage: spec.meta,
@@ -269,13 +258,10 @@ fn fluidStacks(specs: &[JobFluidSpec]) -> Vec<FluidStack>
 // the first job in load order the stacks and fluids can run
 pub fn matchJob(id: &Identifier, stacks: &[Option<StackData>], fluids: &[FluidStack]) -> Option<JobMatch>
 {
-    read(|machines|
-    {
+    read(|machines| {
         let machine: &Machine = machines.iter().find(|machine| machine.m_id == *id)?;
-        crate::registry::with(|registries|
-        {
-            machine.m_jobs.iter().enumerate().find_map(|(index, ruled)|
-            {
+        crate::registry::with(|registries| {
+            machine.m_jobs.iter().enumerate().find_map(|(index, ruled)| {
                 let job: &MachineJobSpec = &ruled.m_spec;
                 let slots: Vec<u32> = assign(registries, ruled, stacks)?;
                 let poured: Vec<FluidStack> = covered(job, fluids)?;
@@ -289,8 +275,7 @@ pub fn matchJob(id: &Identifier, stacks: &[Option<StackData>], fluids: &[FluidSt
                     job.duration
                 };
 
-                Some(JobMatch
-                {
+                Some(JobMatch {
                     index: index as u32,
                     slots,
                     inputs: job.inputs.clone(),
@@ -328,8 +313,7 @@ fn fuelValue(registries: &Registries, machine: &Machine, stack: &StackData, furn
 
 pub fn fuel(id: &Identifier, stack: &StackData, furnace: bool) -> i32
 {
-    read(|machines|
-    {
+    read(|machines| {
         let Some(machine) = machines.iter().find(|machine| machine.m_id == *id)
         else
         {
@@ -347,8 +331,7 @@ pub fn addWorkstation(id: &Identifier, item: Identifier) -> Result<(), String>
 
 pub fn read<T>(reader: impl FnOnce(&[Machine]) -> T) -> T
 {
-    MACHINES.with(|machines|
-    {
+    MACHINES.with(|machines| {
         let machines: Ref<Vec<Machine>> = machines.borrow();
         reader(&machines)
     })

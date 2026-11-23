@@ -57,8 +57,7 @@ impl PlayerManager
             jvm::throwable::throw(&jvm::throwable::ILLEGAL_ARGUMENT, "Too small view radius!");
         }
 
-        Rc::new_cyclic(|this| Self
-        {
+        Rc::new_cyclic(|this| Self {
             m_self: this.clone(),
             m_players: players,
             m_playerInstances: playerInstances,
@@ -258,8 +257,7 @@ impl PlayerInstance
 {
     fn new(outer: &Weak<PlayerManager>, chunkX: i32, chunkZ: i32) -> Rc<Self>
     {
-        let instance: Rc<Self> = Rc::new(Self
-        {
+        let instance: Rc<Self> = Rc::new(Self {
             m_outer: outer.clone(),
             m_players: JArrayList::new(),
             m_blocksToUpdate: RefCell::new([0; 10]),

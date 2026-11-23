@@ -46,8 +46,7 @@ impl ItemRenderer
             &minecraft.m_renderEngine.get().orNpe(),
         );
 
-        Self
-        {
+        Self {
             m_mc: minecraft,
             m_itemToRender: Field::new(None),
             m_equippedProgress: Cell::new(0.0),
@@ -163,8 +162,7 @@ impl ItemRenderer
 
         tessellator.draw();
 
-        let h = |x: f32, y: f32, z: f64, u: f32, w: f32|
-        {
+        let h = |x: f32, y: f32, z: f64, u: f32, w: f32| {
             tessellator.addVertexWithUV(x as f64, y as f64, z, u as f64, w as f64)
         };
 
@@ -478,8 +476,7 @@ impl ItemRenderer
         let f9: f32 = (sprite / 16) as f32 / 256.0 - f6;
         let f10: f32 = ((sprite / 16) as f32 + 15.99) / 256.0 + f6;
 
-        let v = |x: f32, y: f32, z: f32, u: f32, w: f32|
-        {
+        let v = |x: f32, y: f32, z: f32, u: f32, w: f32| {
             tessellator.addVertexWithUV(x as f64, y as f64, z as f64, u as f64, w as f64)
         };
 
@@ -508,8 +505,7 @@ impl ItemRenderer
         let f7: f32 = -player.m_rotationYaw.get() / 64.0;
         let f8: f32 = player.m_rotationPitch.get() / 64.0;
 
-        let v = |x: f32, y: f32, z: f32, u: f32, w: f32|
-        {
+        let v = |x: f32, y: f32, z: f32, u: f32, w: f32| {
             tessellator.addVertexWithUV(x as f64, y as f64, z as f64, u as f64, w as f64)
         };
 
@@ -554,8 +550,7 @@ impl ItemRenderer
             GL11::glTranslatef(-(i * 2 - 1) as f32 * 0.24, -0.3, 0.0);
             GL11::glRotatef((i * 2 - 1) as f32 * 10.0, 0.0, 1.0, 0.0);
 
-            let v = |x: f32, y: f32, z: f32, u: f32, w: f32|
-            {
+            let v = |x: f32, y: f32, z: f32, u: f32, w: f32| {
                 tessellator.addVertexWithUV(x as f64, y as f64, z as f64, u as f64, w as f64)
             };
 

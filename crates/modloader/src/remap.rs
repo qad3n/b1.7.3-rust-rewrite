@@ -17,8 +17,7 @@ pub const REGISTRY_FILE: &str = "registry.dat";
 pub const MISSING: &str = "loader:missing";
 const MISSING_SPRITE: i32 = 30;
 
-thread_local!
-{
+thread_local! {
     // identifier and numeric id of every placeholder, kept in the snapshot so reinstalling restores content
     static MISSING_ROWS: RefCell<BTreeMap<String, BTreeMap<Identifier, i32>>> = const { RefCell::new(BTreeMap::new()) };
     static PLACEHOLDERS: RefCell<BTreeSet<(String, i32)>> = const { RefCell::new(BTreeSet::new()) };
@@ -28,14 +27,12 @@ thread_local!
 
 pub fn snapshot() -> RegistrySnapshot
 {
-    let mut maps: BTreeMap<String, BTreeMap<Identifier, i32>> = registry::with(|registries|
-    {
+    let mut maps: BTreeMap<String, BTreeMap<Identifier, i32>> = registry::with(|registries| {
         registries.synced().iter().map(|registry| (registry.name().to_owned(), registry.snapshot())).collect()
     });
     maps.insert(crate::states::SNAPSHOT_KEY.to_owned(), crate::states::counts());
 
-    MISSING_ROWS.with(|missing|
-    {
+    MISSING_ROWS.with(|missing| {
         for (name, rows) in missing.borrow().iter()
         {
             maps.entry(name.clone()).or_default().extend(rows.iter().map(|(id, numeric)| (id.clone(), *numeric)));
@@ -87,8 +84,7 @@ fn missingRows(registries: &Registries, snapshot: &RegistrySnapshot) -> BTreeMap
 
 fn unregisterModded()
 {
-    let (blocks, items): (Vec<i32>, Vec<i32>) = registry::with(|registries|
-    {
+    let (blocks, items): (Vec<i32>, Vec<i32>) = registry::with(|registries| {
         (
             registries.m_blocks.modded().map(|row| row.m_numeric).collect(),
             registries.m_items.modded().map(|row| row.m_numeric).collect(),
@@ -175,13 +171,11 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
     unregisterModded();
     crate::content::reset();
 
-    registry::with(|registries|
-    {
+    registry::with(|registries| {
         // a block's item form shares its id, so a moved block may not land on a vanilla item
         let vanillaItems: BTreeSet<i32> =
             registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
-        let reserved = |name: &str| -> BTreeSet<i32>
-        {
+        let reserved = |name: &str| -> BTreeSet<i32> {
             let mut taken: BTreeSet<i32> =
                 snapshot.registries.get(name).map(|map| map.values().copied().collect()).unwrap_or_default();
 
@@ -349,8 +343,7 @@ fn copyInto(from: &NBTTagCompound, to: &NBTTagCompound)
     }
 }
 
-thread_local!
-{
+thread_local! {
     static MISSING_TILE_CLASS: OnceCell<&'static TileEntityClass> = const { OnceCell::new() };
     static MISSING_ENTITY_CLASS: OnceCell<&'static EntityClass> = const { OnceCell::new() };
 }
@@ -364,14 +357,10 @@ pub fn missingTile(id: &str) -> Option<Rc<TileEntity>>
         return None;
     }
 
-    let class: &'static TileEntityClass = MISSING_TILE_CLASS.with(|cell|
-    {
-        *cell.get_or_init(||
-        {
-            crate::classes::deriveTileEntityClass(&TILE_ENTITY, MISSING, |class|
-            {
-                class.readFromNBT = |this, nbt|
-                {
+    let class: &'static TileEntityClass = MISSING_TILE_CLASS.with(|cell| {
+        *cell.get_or_init(|| {
+            crate::classes::deriveTileEntityClass(&TILE_ENTITY, MISSING, |class| {
+                class.readFromNBT = |this, nbt| {
                     (TILE_ENTITY.readFromNBT)(this, nbt);
 
                     let raw: Rc<NBTBase> = NBTTagCompound::create();
@@ -379,8 +368,7 @@ pub fn missingTile(id: &str) -> Option<Rc<TileEntity>>
                     *this.ext::<MissingTile>().m_raw.borrow_mut() = Some(raw);
                 };
 
-                class.writeToNBT = |this, nbt|
-                {
+                class.writeToNBT = |this, nbt| {
                     if let Some(raw) = this.ext::<MissingTile>().m_raw.borrow().as_ref()
                     {
                         copyInto(raw.compound(), nbt);
@@ -415,24 +403,19 @@ pub fn missingEntity(key: &str, world: &Rc<World>) -> Option<Rc<Entity>>
         return None;
     }
 
-    let class: &'static EntityClass = MISSING_ENTITY_CLASS.with(|cell|
-    {
-        *cell.get_or_init(||
-        {
-            crate::classes::deriveEntityClass(&ENTITY, MISSING, |class|
-            {
+    let class: &'static EntityClass = MISSING_ENTITY_CLASS.with(|cell| {
+        *cell.get_or_init(|| {
+            crate::classes::deriveEntityClass(&ENTITY, MISSING, |class| {
                 class.onUpdate = |_| {};
                 class.entityInit = |_| {};
 
-                class.readEntityFromNBT = |this, nbt|
-                {
+                class.readEntityFromNBT = |this, nbt| {
                     let raw: Rc<NBTBase> = NBTTagCompound::create();
                     copyInto(nbt, raw.compound());
                     *this.ext::<MissingEntity>().m_raw.borrow_mut() = Some(raw);
                 };
 
-                class.writeEntityToNBT = |this, nbt|
-                {
+                class.writeEntityToNBT = |this, nbt| {
                     if let Some(raw) = this.ext::<MissingEntity>().m_raw.borrow().as_ref()
                     {
                         for tag in raw.compound().getValues()

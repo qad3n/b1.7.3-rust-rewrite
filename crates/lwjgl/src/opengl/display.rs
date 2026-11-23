@@ -29,8 +29,7 @@ pub(crate) struct Surface
     pub m_scale: f64,
 }
 
-thread_local!
-{
+thread_local! {
     static STATE: RefCell<DisplayState> = RefCell::new(DisplayState
     {
         m_mode: None,
@@ -123,8 +122,7 @@ impl Display
 
     pub fn setDisplayMode(mode: DisplayMode) -> Result<(), LWJGLException>
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<DisplayState> = state.borrow_mut();
             state.m_mode = Some(mode);
 
@@ -138,8 +136,7 @@ impl Display
 
     pub fn setFullscreen(fullscreen: bool) -> Result<(), LWJGLException>
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<DisplayState> = state.borrow_mut();
             state.m_fullscreen = fullscreen;
 
@@ -184,8 +181,7 @@ impl Display
         let sizes: Option<((u32, u32), u32)> = Self::withWindow(|window| (window.drawable_size(), window.size().0));
         match sizes
         {
-            Some(((width, height), points)) => Surface
-            {
+            Some(((width, height), points)) => Surface {
                 m_width: width as i32,
                 m_height: height as i32,
                 // minimized windows report zero sizes
@@ -209,8 +205,7 @@ impl Display
 
     pub fn setTitle(title: &str)
     {
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<DisplayState> = state.borrow_mut();
             state.m_title = title.to_owned();
 
@@ -234,14 +229,12 @@ impl Display
 
         let mode: DisplayMode = Self::getDisplayMode();
 
-        let (title, fullscreen, vsync): (String, bool, bool) = STATE.with(|state|
-        {
+        let (title, fullscreen, vsync): (String, bool, bool) = STATE.with(|state| {
             let state: Ref<DisplayState> = state.borrow();
             (state.m_title.clone(), state.m_fullscreen, state.m_vsync)
         });
 
-        let (mut window, context): (Window, sdl2::video::GLContext) = platform::with(|platform|
-        {
+        let (mut window, context): (Window, sdl2::video::GLContext) = platform::with(|platform| {
             let attributes: sdl2::video::gl_attr::GLAttr = platform.m_video.gl_attr();
             attributes.set_context_profile(GLProfile::Compatibility);
             attributes.set_context_version(2, 1);
@@ -263,8 +256,7 @@ impl Display
         })??;
         applyFullscreen(&mut window, fullscreen)?;
 
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<DisplayState> = state.borrow_mut();
             state.m_window = Some(window);
             state.m_context = Some(context);
@@ -280,8 +272,7 @@ impl Display
     {
         GLContext::unload();
 
-        STATE.with(|state|
-        {
+        STATE.with(|state| {
             let mut state: RefMut<DisplayState> = state.borrow_mut();
             state.m_context = None;
             state.m_window = None;

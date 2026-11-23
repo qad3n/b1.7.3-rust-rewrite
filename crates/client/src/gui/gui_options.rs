@@ -61,13 +61,11 @@ pub(crate) fn toggleOption(options: &GameSettings, button: &GuiButton)
     }
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiOptions",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let ext: &OptionsExt = fields(this);
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
         ext.m_screenTitle.set(stringTranslate.translateKey("options.title"));
@@ -80,8 +78,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         this.m_controlList.add(GuiButton::new(200, x, y + 168, &stringTranslate.translateKey("gui.done")));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -117,8 +114,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
         this.m_gui.drawCenteredString(
             &this.fontRenderer(),
@@ -138,8 +134,7 @@ impl GuiOptions
 {
     pub fn new(parent: &Rc<GuiScreen>, options: &Rc<GameSettings>) -> Rc<GuiScreen>
     {
-        let ext: OptionsExt = OptionsExt
-        {
+        let ext: OptionsExt = OptionsExt {
             m_parentScreen: Rc::clone(parent),
             m_screenTitle: Field::new("Options".to_string()),
             m_options: Rc::clone(options),

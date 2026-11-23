@@ -168,21 +168,18 @@ fn dispenseItem(world: &Rc<World>, x: i32, y: i32, z: i32, random: &Random)
     world.doEvent(2000, x, y, z, n2 + 1 + (n3 + 1) * 3);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockDispenser",
     m_parent: Some(&block_container::CLASS),
     tickRate: |_| 4,
     idDropped: |_, _, _| Block::DISPENSER,
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         (block_container::CLASS.onBlockAdded)(this, world, x, y, z);
         setDispenserDefaultDirection(world, x, y, z);
     },
     getBlockTexture,
     getBlockTextureFromSide,
-    blockActivated: |_, world, x, y, z, player|
-    {
+    blockActivated: |_, world, x, y, z, player| {
         if world.m_multiplayerWorld.get()
         {
             return true;
@@ -195,8 +192,7 @@ pub const CLASS: BlockClass = BlockClass
         true
     },
 
-    onNeighborBlockChange: |this, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, neighborBlock| {
         if neighborBlock > 0 && Block::byId(neighborBlock).orNpe().canProvidePower()
         {
             let flag: bool =
@@ -209,8 +205,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    updateTick: |_, world, x, y, z, random|
-    {
+    updateTick: |_, world, x, y, z, random| {
         if world.isBlockIndirectlyGettingPowered(x, y, z) || world.isBlockIndirectlyGettingPowered(x, y + 1, z)
         {
             dispenseItem(world, x, y, z, random);
@@ -218,8 +213,7 @@ pub const CLASS: BlockClass = BlockClass
     },
     getBlockEntity: |_| tile_entity_dispenser::create(),
     onBlockPlacedBy: block_furnace::onBlockPlacedBy,
-    onBlockRemoval: |this, world, x, y, z|
-    {
+    onBlockRemoval: |this, world, x, y, z| {
         // port cast is the java tile entity cast and throws ClassCastException on a wrong class
         let tileEntityDispenser: Rc<TileEntity> =
             tile_entity::cast(world.getBlockTileEntity(x, y, z), "TileEntityDispenser");

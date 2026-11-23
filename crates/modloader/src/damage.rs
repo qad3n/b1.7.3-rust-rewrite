@@ -2,8 +2,7 @@ use game::damage::DamageKind;
 use mod_protocol::Identifier;
 use std::cell::Cell;
 
-thread_local!
-{
+thread_local! {
     // the kind of the hit whose events and behaviors are running, so mods can ask for it
     static CURRENT: Cell<Option<DamageKind>> = const { Cell::new(None) };
 }

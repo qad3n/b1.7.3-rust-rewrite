@@ -659,8 +659,7 @@ impl FloatingDecimal
 {
     fn with(negative: bool, kind: Kind, decExponent: i32, digits: Vec<u8>, nDigits: i32) -> Self
     {
-        Self
-        {
+        Self {
             m_negative: negative,
             m_kind: kind,
             m_decExponent: decExponent,
@@ -1354,8 +1353,7 @@ impl FloatingDecimal
             throwable::throw(&NUMBER_FORMAT, "empty String");
         }
 
-        let at = |index: i32| -> Option<u16>
-        {
+        let at = |index: i32| -> Option<u16> {
             if index >= 0 && index < len
             {
                 Some(text[index as usize])

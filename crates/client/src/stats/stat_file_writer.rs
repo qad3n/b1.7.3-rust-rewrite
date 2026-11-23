@@ -65,8 +65,7 @@ impl StatFileWriter
             }
         }
 
-        let writer: Self = Self
-        {
+        let writer: Self = Self {
             m_stats: RefCell::new(Vec::new()),
             m_unsentStats: RefCell::new(Vec::new()),
             m_dirty: Cell::new(false),

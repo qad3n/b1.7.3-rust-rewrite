@@ -29,8 +29,7 @@ impl Achievement
     {
         let statName: String = StatCollector::translateToLocal(&format!("achievement.{name}"));
 
-        let achievement: Self = Self
-        {
+        let achievement: Self = Self {
             m_displayColumn: column,
             m_displayRow: row,
             m_parentAchievement: parent,
@@ -59,8 +58,7 @@ impl Achievement
         parent: Option<Rc<StatBase>>,
     ) -> Rc<StatBase>
     {
-        let achievement: Self = Self
-        {
+        let achievement: Self = Self {
             m_displayColumn: column,
             m_displayRow: row,
             m_parentAchievement: parent,

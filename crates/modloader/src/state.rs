@@ -40,8 +40,7 @@ impl ModRuntime
         config: ModConfig,
     ) -> Self
     {
-        Self
-        {
+        Self {
             m_index: index,
             m_manifest: manifest,
             m_file: file,
@@ -119,8 +118,7 @@ impl ModRuntime
 
     pub(crate) fn own(&self, name: &str) -> Result<Identifier, String>
     {
-        Identifier::parseIn(name, self.id()).map_err(|error| error.to_string()).and_then(|id|
-        {
+        Identifier::parseIn(name, self.id()).map_err(|error| error.to_string()).and_then(|id| {
             if id.namespace() == self.id()
             {
                 Ok(id)
@@ -133,8 +131,7 @@ impl ModRuntime
     }
 }
 
-thread_local!
-{
+thread_local! {
     static MODS: RefCell<Vec<Rc<ModRuntime>>> = const { RefCell::new(Vec::new()) };
     static PHASE: Cell<Phase> = const { Cell::new(Phase::Bootstrap) };
     static PROBLEMS: RefCell<Vec<Problem>> = const { RefCell::new(Vec::new()) };
@@ -174,10 +171,8 @@ pub fn setPhase(phase: Phase) { PHASE.with(|slot| slot.set(phase)); }
 
 pub fn problem(modId: &str, file: &str, reason: &str)
 {
-    PROBLEMS.with(|list|
-    {
-        list.borrow_mut().push(Problem
-        {
+    PROBLEMS.with(|list| {
+        list.borrow_mut().push(Problem {
             m_mod: modId.to_owned(),
             m_file: file.to_owned(),
             m_reason: reason.to_owned(),

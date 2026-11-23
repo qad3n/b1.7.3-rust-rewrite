@@ -57,8 +57,7 @@ struct Tables
     m_seeds: BTreeMap<Identifier, i64>,
 }
 
-thread_local!
-{
+thread_local! {
     static TABLES: RefCell<Tables> = RefCell::new(Tables::default());
 }
 
@@ -66,16 +65,14 @@ pub fn registerDimension(modIndex: usize, id: Identifier, spec: DimensionSpec) -
 {
     let owner: String = crate::state::modId(modIndex);
 
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         registries
             .m_dimensions
             .register(id.clone(), &owner, crate::registry::DimensionEntry)
             .map_err(|error| error.to_string())
     })?;
 
-    TABLES.with(|tables|
-    {
+    TABLES.with(|tables| {
         tables
             .borrow_mut()
             .m_dimensions
@@ -89,13 +86,11 @@ pub fn registerBiome(modIndex: usize, id: Identifier, spec: BiomeSpec) -> Result
 {
     let owner: String = crate::state::modId(modIndex);
 
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         registries.m_biomes.register(id.clone(), &owner, crate::registry::BiomeEntry).map_err(|error| error.to_string())
     })?;
 
-    TABLES.with(|tables|
-    {
+    TABLES.with(|tables| {
         tables.borrow_mut().m_biomes.insert(id.clone(), ModBiome { m_id: id, m_mod: modIndex, m_spec: spec })
     });
 
@@ -195,8 +190,7 @@ pub fn registerHeight(modIndex: usize, dimension: Identifier, height: i32, build
         return Err(format!("build limit {buildLimit} must lie in 1..={height}"));
     }
 
-    TABLES.with(|tables|
-    {
+    TABLES.with(|tables| {
         tables.borrow_mut().m_heights.insert(dimension, Height { m_world: height, m_build: buildLimit })
     });
 
@@ -236,8 +230,7 @@ pub fn finish()
     {
         let numeric: Option<i32> = crate::registry::with(|registries| registries.m_dimensions.numeric(&id));
 
-        TABLES.with(|tables|
-        {
+        TABLES.with(|tables| {
             if let (Some(numeric), Some(dimension)) = (numeric, tables.borrow_mut().m_dimensions.get_mut(&id))
             {
                 dimension.m_numeric = numeric;

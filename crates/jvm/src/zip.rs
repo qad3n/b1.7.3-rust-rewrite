@@ -263,8 +263,7 @@ impl<S: OutputStream> DeflaterOutputStream<S>
 {
     pub fn new(output: S) -> Self
     {
-        Self
-        {
+        Self {
             m_encoder: Some(flate2::write::ZlibEncoder::new(
                 StdWrite { m_out: output },
                 Compression::new(DEFAULT_LEVEL),

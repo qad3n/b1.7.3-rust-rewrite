@@ -161,13 +161,11 @@ fn focusNext(this: &GuiScreen)
     }
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiAuth",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         let ext: &AuthExt = fields(this);
         for field in ext.m_fields.borrow().iter()
         {
@@ -188,8 +186,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    initGui: |this|
-    {
+    initGui: |this| {
         Keyboard::enableRepeatEvents(true);
 
         let ext: &AuthExt = fields(this);
@@ -216,8 +213,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         this.m_controlList.add(GuiButton::new(buttons::CANCEL, x, buttonY + 24, "Cancel"));
     },
     onGuiClosed: |_| Keyboard::enableRepeatEvents(false),
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -247,8 +243,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         (GUI_SCREEN.mouseClicked)(this, mouseX, mouseY, button);
 
         for field in fields(this).m_fields.borrow().iter()
@@ -257,8 +252,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
 
         let ext: &AuthExt = fields(this);
@@ -295,8 +289,7 @@ impl GuiAuth
 {
     pub fn new(handler: &Rc<NetClientHandler>, kind: AuthScreen) -> Rc<GuiScreen>
     {
-        let ext: AuthExt = AuthExt
-        {
+        let ext: AuthExt = AuthExt {
             m_handler: Rc::clone(handler),
             m_kind: kind,
             m_fields: RefCell::new(Vec::new()),

@@ -162,14 +162,12 @@ fn drawSlot(slot: &Rc<GuiSlot>, index: i32, x: i32, y: i32, _height: i32, _tesse
     this.m_gui.drawString(&font, &string3, x + 2, y + 12 + 10, 0x808080);
 }
 
-const WORLD_SLOT: GuiSlotClass = GuiSlotClass
-{
+const WORLD_SLOT: GuiSlotClass = GuiSlotClass {
     m_name: "GuiWorldSlot",
     m_parent: Some(&GUI_SLOT),
     m_interfaces: &[],
     getSize: |slot| fields(&screen(slot)).m_saveList.borrow().len() as i32,
-    elementClicked: |slot, index, doubleClick|
-    {
+    elementClicked: |slot, index, doubleClick| {
         let this: Rc<GuiScreen> = screen(slot);
         let ext: &SelectWorldExt = fields(&this);
         ext.m_selectedWorld.set(index);
@@ -191,13 +189,11 @@ const WORLD_SLOT: GuiSlotClass = GuiSlotClass
     ..GUI_SLOT
 };
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiSelectWorld",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let ext: &SelectWorldExt = fields(this);
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
         ext.m_screenTitle.set(stringTranslate.translateKey("selectWorld.title"));
@@ -220,8 +216,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         initButtons(this);
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -260,8 +255,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    deleteWorld: |this, result, id|
-    {
+    deleteWorld: |this, result, id| {
         let ext: &SelectWorldExt = fields(this);
         if !ext.m_deleting.get()
         {
@@ -281,8 +275,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         this.mc().displayGuiScreen(Some(this.rc()));
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let ext: &SelectWorldExt = fields(this);
         ext.m_worldSlotContainer.get().orNpe().drawScreen(mouseX, mouseY, tickDelta);
         this.m_gui.drawCenteredString(
@@ -303,8 +296,7 @@ impl GuiSelectWorld
 {
     pub fn new(parent: &Rc<GuiScreen>) -> Rc<GuiScreen>
     {
-        let ext: SelectWorldExt = SelectWorldExt
-        {
+        let ext: SelectWorldExt = SelectWorldExt {
             m_parentScreen: Rc::clone(parent),
             m_screenTitle: Field::new("Select world".to_string()),
             m_selected: Cell::new(false),

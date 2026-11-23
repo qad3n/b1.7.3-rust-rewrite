@@ -138,8 +138,7 @@ impl GameSettings
             Rc::clone(&keyBindToggleFog),
         ];
 
-        Self
-        {
+        Self {
             m_musicVolume: Cell::new(1.0),
             m_soundVolume: Cell::new(1.0),
             m_mouseSensitivity: Cell::new(0.5),
@@ -405,8 +404,7 @@ impl GameSettings
         // port split drops trailing empty parts like java String.split
         let astring: Vec<&str> = text::split(line, ':');
 
-        let value = |index: usize| -> &str
-        {
+        let value = |index: usize| -> &str {
             match astring.get(index)
             {
                 Some(part) => part,

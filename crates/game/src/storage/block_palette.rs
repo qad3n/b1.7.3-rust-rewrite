@@ -91,8 +91,7 @@ fn pack(indices: &[usize], width: usize) -> Vec<i8>
 
 fn unpack(bytes: &[i8], width: usize, entry: usize) -> usize
 {
-    (0..width).fold(0, |index, bit|
-    {
+    (0..width).fold(0, |index, bit| {
         let at: usize = entry * width + bit;
         let set: usize =
             bytes.get(at >> bits::BYTE_SHIFT).map_or(0, |byte| (*byte as u8 >> (at & bits::BIT_IN_BYTE)) as usize & 1);
@@ -128,8 +127,7 @@ fn entryTag(stored: Stored) -> Rc<NBTBase>
 // a name the loader knows wins, otherwise the saved id and metadata come back as they were
 fn entryState(compound: &NBTTagCompound) -> Stored
 {
-    let hint: Stored = Stored
-    {
+    let hint: Stored = Stored {
         m_block: compound.getShort(keys::ID) as i32 & bits::BLOCK_ID_MASK,
         m_meta: compound.getByte(keys::META) as i32 & bits::NIBBLE_MASK,
     };
@@ -144,8 +142,7 @@ fn entryState(compound: &NBTTagCompound) -> Stored
             .getValues()
             .iter()
             .map(|tag| tag.getKey().to_string())
-            .map(|key|
-            {
+            .map(|key| {
                 let value: String =
                     values.compound().getString(&key).map(|value| value.to_string()).unwrap_or_default();
                 (key, value)
@@ -179,14 +176,12 @@ pub(crate) fn write(chunk: &Chunk, nbt: &NBTTagCompound)
         let mut palette: Vec<Stored> = Vec::new();
         let mut lookup: HashMap<Stored, usize> = HashMap::new();
         let indices: Vec<usize> = (0..layout::SECTION_VOLUME)
-            .map(|entry|
-            {
+            .map(|entry| {
                 let at: usize = chunkIndex(height, section, entry);
                 let high: i32 = add.as_deref().map_or(0, |add| nibble(add, at));
                 let low: i32 = blocks[at] as i32 & bits::LOW_BYTE_MASK;
                 let stored: Stored = Stored { m_block: low | high << bits::BYTE, m_meta: nibble(&data, at) };
-                *lookup.entry(stored).or_insert_with(||
-                {
+                *lookup.entry(stored).or_insert_with(|| {
                     palette.push(stored);
                     palette.len() - 1
                 })

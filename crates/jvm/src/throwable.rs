@@ -60,8 +60,7 @@ const GAME_SOURCES: [&str; 2] = ["crates/", "vendor/"];
 const THROW_SOURCE: &str = "crates/jvm/src/throwable.rs";
 const MAX_FRAMES: usize = 48;
 
-thread_local!
-{
+thread_local! {
     // the trace of the panic now unwinding, taken by whoever catches it
     static THROWN: RefCell<Option<Trace>> = const { RefCell::new(None) };
 }
@@ -276,8 +275,7 @@ pub fn fromPayload(payload: Box<dyn Any + Send>) -> Throwable
 // records what unwinding code was doing, call from a drop guard while std::thread::panicking
 pub fn noteUnwind(context: impl FnOnce() -> String)
 {
-    THROWN.with(|slot|
-    {
+    THROWN.with(|slot| {
         if let Ok(mut thrown) = slot.try_borrow_mut()
             && let Some(trace) = thrown.as_mut()
         {
@@ -341,13 +339,11 @@ pub fn installHook()
 {
     let previous = panic::take_hook();
 
-    panic::set_hook(Box::new(move |info|
-    {
+    panic::set_hook(Box::new(move |info| {
         let location: String = info.location().map_or_else(String::new, ToString::to_string);
         let trace: Trace = Trace { m_location: location, m_frames: Backtrace::force_capture(), m_context: Vec::new() };
 
-        THROWN.with(|slot|
-        {
+        THROWN.with(|slot| {
             if let Ok(mut thrown) = slot.try_borrow_mut()
             {
                 *thrown = Some(trace);

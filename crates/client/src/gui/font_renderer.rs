@@ -23,8 +23,7 @@ const STYLE_LISTS: i32 = 2;
 const ITALIC_SLANT: f32 = -0.25;
 const ITALIC_SHIFT: f32 = 1.0;
 
-thread_local!
-{
+thread_local! {
     static ALLOWED: Vec<u16> = ChatAllowedCharacters::allowedCharacters().encode_utf16().collect();
 }
 
@@ -195,8 +194,7 @@ impl FontRenderer
         shearList(italicList, ITALIC_SLANT, ITALIC_SHIFT);
         shearList(italicList + 1, -ITALIC_SLANT, -ITALIC_SHIFT);
 
-        Self
-        {
+        Self {
             m_charWidth: charWidth,
             m_fontTextureName: fontTextureName,
             m_fontDisplayLists: fontDisplayLists,
@@ -396,8 +394,7 @@ impl FontRenderer
             return;
         }
 
-        self.wrapLine(text, width, |row|
-        {
+        self.wrapLine(text, width, |row| {
             self.drawString(&String::from_utf16_lossy(row), x, y, color);
             y += LINE_HEIGHT;
         });

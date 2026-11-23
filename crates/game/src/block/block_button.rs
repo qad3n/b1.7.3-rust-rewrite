@@ -278,8 +278,7 @@ fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, _rand
     world.markBlocksDirty(x, y, z, x, y, z);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockButton",
     m_parent: Some(&BLOCK),
     getCollisionBoundingBoxFromPool: |_, _, _, _, _| None,
@@ -291,8 +290,7 @@ pub const CLASS: BlockClass = BlockClass
     onBlockPlaced,
     onNeighborBlockChange,
     setBlockBoundsBasedOnState,
-    onBlockClicked: |this, world, x, y, z, player|
-    {
+    onBlockClicked: |this, world, x, y, z, player| {
         this.blockActivated(world, x, y, z, player);
     },
     blockActivated,
@@ -301,8 +299,7 @@ pub const CLASS: BlockClass = BlockClass
     isIndirectlyPoweringTo,
     canProvidePower: |_| true,
     updateTick,
-    setBlockBoundsForItemRender: |this|
-    {
+    setBlockBoundsForItemRender: |this| {
         let f: f32 = 0.1875;
         let f2: f32 = 0.125;
         let f3: f32 = 0.125;

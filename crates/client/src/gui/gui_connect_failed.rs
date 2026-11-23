@@ -10,15 +10,13 @@ struct ConnectFailedExt
     m_errorDetail: String,
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiConnectFailed",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     updateScreen: |_| {},
     keyTyped: |_, _, _| {},
-    initGui: |this|
-    {
+    initGui: |this| {
         let stringtranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         this.m_controlList.clear();
@@ -30,16 +28,14 @@ const CLASS: GuiScreenClass = GuiScreenClass
         ));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if button.m_id.get() == 0
         {
             this.mc().displayGuiScreen(Some(GuiMainMenu::new()));
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let ext: &ConnectFailedExt = this.ext::<ConnectFailedExt>();
 
         this.drawDefaultBackground();
@@ -62,8 +58,7 @@ impl GuiConnectFailed
         let stringtranslate: Rc<StringTranslate> = StringTranslate::getInstance();
         let args: Vec<String> = reasonArgs.iter().map(JString::to_string).collect();
 
-        let ext: ConnectFailedExt = ConnectFailedExt
-        {
+        let ext: ConnectFailedExt = ConnectFailedExt {
             m_errorMessage: stringtranslate.translateKey(title),
             m_errorDetail: stringtranslate.translateKeyFormat(reason, &args),
         };

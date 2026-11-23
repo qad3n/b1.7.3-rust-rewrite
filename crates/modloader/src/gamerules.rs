@@ -18,8 +18,7 @@ pub struct RuleSync
 pub fn register(id: Identifier, spec: GameRuleSpec) -> Result<(), String>
 {
     crate::registry::claim(mod_protocol::abi::RegistryKind::GameRule, &id)?;
-    gamerule::register(RuleType
-    {
+    gamerule::register(RuleType {
         m_name: id.to_string(),
         m_category: categoryOf(spec.category),
         m_default: valueOf(spec.default),

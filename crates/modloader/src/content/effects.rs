@@ -41,8 +41,7 @@ impl EffectHooks for ModEffect
 {
     fn added(&self, entity: &Rc<Entity>, effect: &EffectType, level: i32)
     {
-        self.call(entity, EffectMethod::Added, || EffectCall::Added
-        {
+        self.call(entity, EffectMethod::Added, || EffectCall::Added {
             entity: entityInfo(entity),
             effect: idOf(effect),
             level,
@@ -51,8 +50,7 @@ impl EffectHooks for ModEffect
 
     fn tick(&self, entity: &Rc<Entity>, effect: &EffectType, level: i32, ticks: i32)
     {
-        self.call(entity, EffectMethod::Tick, || EffectCall::Tick
-        {
+        self.call(entity, EffectMethod::Tick, || EffectCall::Tick {
             entity: entityInfo(entity),
             effect: idOf(effect),
             level,
@@ -62,8 +60,7 @@ impl EffectHooks for ModEffect
 
     fn removed(&self, entity: &Rc<Entity>, effect: &EffectType)
     {
-        self.call(entity, EffectMethod::Removed, || EffectCall::Removed
-        {
+        self.call(entity, EffectMethod::Removed, || EffectCall::Removed {
             entity: entityInfo(entity),
             effect: idOf(effect),
         });
@@ -106,8 +103,7 @@ fn build(id: Identifier, spec: EffectSpec, hooks: Option<Rc<dyn EffectHooks>>) -
     };
 
     crate::registry::claim(mod_protocol::abi::RegistryKind::Effect, &id)?;
-    effect::register(EffectType
-    {
+    effect::register(EffectType {
         m_name: id.to_string(),
         m_color: spec.color as i32,
         m_beneficial: spec.beneficial,
@@ -166,8 +162,7 @@ pub fn level(entity: &Entity, id: &Identifier) -> i32
     entity
         .m_ext
         .living()
-        .and_then(|living|
-        {
+        .and_then(|living| {
             living.m_effects.list().into_iter().find(|(kind, _, _)| kind.m_name == name).map(|(_, level, _)| level)
         })
         .unwrap_or(-1)
@@ -212,8 +207,7 @@ pub fn received(message: EffectSync)
     let active: Vec<ActiveEffect> = message
         .effects
         .into_iter()
-        .filter_map(|synced|
-        {
+        .filter_map(|synced| {
             Some(ActiveEffect { m_effect: effect::byName(&synced.name)?, m_level: synced.level, m_ticks: synced.ticks })
         })
         .collect();

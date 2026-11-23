@@ -92,8 +92,7 @@ fn humanize(path: &str) -> String
     let words: Vec<String> = path
         .split('_')
         .filter(|word| !word.is_empty())
-        .map(|word|
-        {
+        .map(|word| {
             let mut chars: std::str::Chars = word.chars();
             chars.next().map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect())
         })
@@ -104,8 +103,7 @@ fn humanize(path: &str) -> String
 // the name every damage shows, beta's shared or missing names come from the variants table or the registry path
 pub fn displayName(stack: &Rc<ItemStack>) -> String
 {
-    let id: Option<Identifier> = crate::registry::with(|registries|
-    {
+    let id: Option<Identifier> = crate::registry::with(|registries| {
         registries.m_items.byNumeric(stack.m_itemID.get()).map(|row| row.m_id.clone())
     });
 
@@ -154,13 +152,11 @@ fn listed(registries: &Registries, row: &Row<ItemEntry>) -> bool
 
 pub fn itemCatalog() -> Vec<StackData>
 {
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         let mut rows: Vec<&Row<ItemEntry>> = registries.m_items.rows().filter(|row| listed(registries, row)).collect();
         rows.sort_by_key(|row| row.m_numeric);
         rows.into_iter()
-            .flat_map(|row|
-            {
+            .flat_map(|row| {
                 let count: i32 = Item::byId(row.m_numeric).map_or(1, |item| item.getItemStackLimit());
                 (0..subtypes(&row.m_id)).map(move |damage| StackData { id: row.m_numeric, count, damage })
             })
@@ -179,8 +175,7 @@ fn mob(row: &Row<EntityEntry>) -> bool
 
 pub fn mobs() -> Vec<Identifier>
 {
-    crate::registry::with(|registries|
-    {
+    crate::registry::with(|registries| {
         let mut rows: Vec<&Row<EntityEntry>> =
             registries.m_entities.rows().filter(|row| row.m_numeric != UNASSIGNED && mob(row)).collect();
         rows.sort_by_key(|row| row.m_numeric);
@@ -195,8 +190,7 @@ fn crafting(recipe: &Rc<dyn IRecipe>) -> RecipeView
     let shape: RecipeShape = match width
     {
         0 => RecipeShape::Shapeless { inputs: inputs.iter().flatten().map(|stack| stackData(stack)).collect() },
-        _ => RecipeShape::Shaped
-        {
+        _ => RecipeShape::Shaped {
             width,
             inputs: inputs.iter().map(|stack| stack.as_ref().map(|stack| stackData(stack))).collect(),
         },
@@ -207,10 +201,8 @@ fn crafting(recipe: &Rc<dyn IRecipe>) -> RecipeView
 // a mod recipe for the input wins over the vanilla one it replaced in the furnace table
 fn smeltingName(input: i32) -> Option<Identifier>
 {
-    recipes::smeltingName(input).or_else(||
-    {
-        crate::registry::with(|registries|
-        {
+    recipes::smeltingName(input).or_else(|| {
+        crate::registry::with(|registries| {
             registries.m_smelting.byNumeric(input).filter(|row| row.m_id.isVanilla()).map(|row| row.m_id.clone())
         })
     })
@@ -223,8 +215,7 @@ pub fn recipeList() -> Vec<RecipeView>
     let mut smelting: Vec<(i32, Rc<ItemStack>)> = FurnaceRecipes::smelting().getSmeltingList().borrow().entries();
     smelting.sort_by_key(|(input, _)| *input);
 
-    recipes.extend(smelting.into_iter().map(|(input, result)| RecipeView
-    {
+    recipes.extend(smelting.into_iter().map(|(input, result)| RecipeView {
         id: smeltingName(input),
         output: stackData(&result),
         shape: RecipeShape::Smelting { input: StackData { id: input, count: 1, damage: ANY_DAMAGE } },

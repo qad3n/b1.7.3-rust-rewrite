@@ -112,8 +112,7 @@ impl ISaveFormat for SaveFormatOld
         let file2: PathBuf = path.join("level.dat");
         if file::exists(&file2)
         {
-            catchException(||
-            {
+            catchException(|| {
                 let nbtTagCompound: Rc<NBTBase> =
                     CompressedStreamTools::readCompressed(FileInputStream::open(&file2)?)?;
                 let nbtTagCompound2: Rc<NBTBase> = nbtTagCompound.compound().getCompoundTag("Data");

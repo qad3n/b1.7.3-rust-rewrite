@@ -69,8 +69,7 @@ materials!(
     PISTON,
 );
 
-thread_local!
-{
+thread_local! {
     static MATERIALS: Materials = Materials::create();
 }
 
@@ -78,8 +77,7 @@ impl Material
 {
     fn new(kind: MaterialKind, color: &Rc<MapColor>) -> Self
     {
-        let mut material: Self = Self
-        {
+        let mut material: Self = Self {
             m_kind: kind,
             m_canBurn: false,
             m_groundCover: false,
@@ -185,8 +183,7 @@ impl Materials
         let m = |kind: MaterialKind, color: &Rc<MapColor>| crate::block::material::Material::new(kind, color);
         let rc = Rc::new;
 
-        Self
-        {
+        Self {
             air: rc(m(Transparent, &c.m_airColor)),
             grassMaterial: rc(m(Material, &c.m_grassColor)),
             ground: rc(m(Material, &c.m_dirtColor)),

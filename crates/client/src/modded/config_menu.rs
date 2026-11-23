@@ -1,7 +1,6 @@
 use super::menu::{fit, rowWidth, text, wrapLines};
 use crate::client::Minecraft;
-use crate::gui::
-{
+use crate::gui::{
     FontRenderer, GUI_SCREEN, GUI_SLOT, GuiButton, GuiScreen, GuiScreenClass, GuiSlot, GuiSlotClass, GuiTextField,
 };
 use crate::render::Tessellator;
@@ -144,8 +143,7 @@ fn value(this: &GuiScreen, option: &ConfigOption) -> String
 
 fn controls(font: &FontRenderer, option: &ConfigOption, current: &str, x: i32) -> Vec<Control>
 {
-    let control = |part: Part, offset: i32, width: i32, text: &str| Control
-    {
+    let control = |part: Part, offset: i32, width: i32, text: &str| Control {
         m_part: part,
         m_x: x + offset,
         m_width: width,
@@ -359,14 +357,12 @@ fn drawSlot(slot: &Rc<GuiSlot>, index: i32, x: i32, y: i32, height: i32, _tessel
     }
 }
 
-const CONFIG_SLOT: GuiSlotClass = GuiSlotClass
-{
+const CONFIG_SLOT: GuiSlotClass = GuiSlotClass {
     m_name: "GuiModConfigSlot",
     m_parent: Some(&GUI_SLOT),
     m_interfaces: &[],
     getSize: |slot| menu(&screen(slot)).m_rows.borrow().len() as i32,
-    elementClicked: |slot, index, _|
-    {
+    elementClicked: |slot, index, _| {
         let this: Rc<GuiScreen> = screen(slot);
         let option: Option<ConfigOption> = match menu(&this).m_rows.borrow().get(index as usize)
         {
@@ -437,13 +433,11 @@ fn drawInfo(this: &GuiScreen, font: &FontRenderer)
     this.m_gui.drawCenteredString(font, &fit(font, &detail, infoWidth), center, detailY, color);
 }
 
-const MOD_CONFIG: GuiScreenClass = GuiScreenClass
-{
+const MOD_CONFIG: GuiScreenClass = GuiScreenClass {
     m_name: "GuiModConfig",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let state: &ConfigMenu = menu(this);
         *state.m_rows.borrow_mut() = rows(state.m_runtime.m_config.borrow().options());
 
@@ -491,8 +485,7 @@ const MOD_CONFIG: GuiScreenClass = GuiScreenClass
         select(this, state.m_selected.get());
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -515,8 +508,7 @@ const MOD_CONFIG: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         let editing: bool = menu(this).m_editing.borrow().is_some();
 
         match key
@@ -535,8 +527,7 @@ const MOD_CONFIG: GuiScreenClass = GuiScreenClass
         }
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         let outside: bool = menu(this).m_field.borrow().as_ref().is_some_and(|field| !field.contains(mouseX, mouseY));
 
         // a click away from the open field keeps what was typed before any button acts
@@ -548,22 +539,19 @@ const MOD_CONFIG: GuiScreenClass = GuiScreenClass
         (GUI_SCREEN.mouseClicked)(this, mouseX, mouseY, button);
     },
 
-    mouseMovedOrUp: |this, mouseX, mouseY, button|
-    {
+    mouseMovedOrUp: |this, mouseX, mouseY, button| {
         menu(this).m_slot.get().orNpe().scrollWheel(Mouse::getEventDWheel());
         (GUI_SCREEN.mouseMovedOrUp)(this, mouseX, mouseY, button);
     },
 
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         if let Some(field) = menu(this).m_field.borrow().as_ref()
         {
             field.updateCursorCounter();
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, partial|
-    {
+    drawScreen: |this, mouseX, mouseY, partial| {
         let state: &ConfigMenu = menu(this);
         state.m_mouse.set((mouseX, mouseY));
         state.m_slot.get().orNpe().drawScreen(mouseX, mouseY, partial);
@@ -590,8 +578,7 @@ const MOD_CONFIG: GuiScreenClass = GuiScreenClass
 
 pub(crate) fn configScreen(parent: &Rc<GuiScreen>, runtime: Rc<ModRuntime>) -> Rc<GuiScreen>
 {
-    let state: ConfigMenu = ConfigMenu
-    {
+    let state: ConfigMenu = ConfigMenu {
         m_parent: Rc::clone(parent),
         m_runtime: runtime,
         m_rows: RefCell::new(Vec::new()),

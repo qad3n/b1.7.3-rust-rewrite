@@ -79,8 +79,7 @@ pub fn new(world: Option<Rc<World>>) -> Rc<Entity>
 {
     let entity: Rc<Entity> = Entity::alloc(
         &CLASS,
-        Box::new(PaintingFields
-        {
+        Box::new(PaintingFields {
             m_ticksSinceValidation: Cell::new(0),
             m_direction: Cell::new(0),
             m_xPosition: Cell::new(0),
@@ -308,14 +307,12 @@ fn breakOnPush(this: &Rc<Entity>, dx: f64, dy: f64, dz: f64)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityPainting",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],
     entityInit: |_| {},
-    onUpdate: |this|
-    {
+    onUpdate: |this| {
         let painting: &PaintingFields = fields(this);
         let ticks: i32 = painting.m_ticksSinceValidation.get();
         painting.m_ticksSinceValidation.set(ticks + 1);
@@ -331,8 +328,7 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
     canBeCollidedWith: |_| true,
-    attackEntityFrom: |this, _source, _amount|
-    {
+    attackEntityFrom: |this, _source, _amount| {
         if !this.m_isDead.get() && !this.world().m_multiplayerWorld.get()
         {
             this.setEntityDead();
@@ -356,8 +352,7 @@ pub const CLASS: EntityClass = EntityClass
         true
     },
 
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         let painting: &PaintingFields = fields(this);
         nbt.setByte("Dir", painting.m_direction.get() as i8);
         nbt.setString("Motive", Some(JString::from(art(this).m_title)));
@@ -366,8 +361,7 @@ pub const CLASS: EntityClass = EntityClass
         nbt.setInteger("TileZ", painting.m_zPosition.get());
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         let painting: &PaintingFields = fields(this);
         painting.m_direction.set(nbt.getByte("Dir") as i32);
         painting.m_xPosition.set(nbt.getInteger("TileX"));

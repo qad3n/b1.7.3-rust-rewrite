@@ -178,8 +178,7 @@ impl RenderBlocks
 
         let (n2, n3): (i32, i32) = spriteOrigin(n);
 
-        let lower = |sprite: i32, row: i32| -> (f64, f64, f64, f64)
-        {
+        let lower = |sprite: i32, row: i32| -> (f64, f64, f64, f64) {
             (
                 (sprite as f32 / 256.0) as f64,
                 ((sprite as f32 + 15.99) / 256.0) as f64,
@@ -188,8 +187,7 @@ impl RenderBlocks
             )
         };
 
-        let upper = |sprite: i32, row: i32| -> (f64, f64, f64, f64)
-        {
+        let upper = |sprite: i32, row: i32| -> (f64, f64, f64, f64) {
             (
                 (sprite as f32 / 256.0) as f64,
                 ((sprite as f32 + 15.99) / 256.0) as f64,

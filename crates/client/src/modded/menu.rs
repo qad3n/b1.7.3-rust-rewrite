@@ -199,8 +199,7 @@ fn textWidth(width: i32) -> i32 { rowWidth(width, listing::ROW_MAX_WIDTH) - 2 * 
 
 fn entry(title: &str, status: Status, details: Vec<Line>) -> Entry
 {
-    Entry
-    {
+    Entry {
         m_title: title.to_owned(),
         m_status: status,
         m_details: details,
@@ -337,8 +336,7 @@ fn summary(entries: &[Entry]) -> String
 {
     let parts: Vec<String> = STATUSES
         .iter()
-        .filter_map(|row|
-        {
+        .filter_map(|row| {
             let count: usize = entries.iter().filter(|entry| entry.m_status == row.m_status).count();
             (count > 0).then(|| format!("{count} {}", row.m_summary))
         })
@@ -432,14 +430,12 @@ fn drawInfo(this: &GuiScreen, font: &FontRenderer)
     }
 }
 
-const MOD_SLOT: GuiSlotClass = GuiSlotClass
-{
+const MOD_SLOT: GuiSlotClass = GuiSlotClass {
     m_name: "GuiModSlot",
     m_parent: Some(&GUI_SLOT),
     m_interfaces: &[],
     getSize: |slot| list(&screen(slot)).m_entries.borrow().len() as i32,
-    elementClicked: |slot, index, doubleClick|
-    {
+    elementClicked: |slot, index, doubleClick| {
         let this: Rc<GuiScreen> = screen(slot);
         select(&this, index);
 
@@ -454,13 +450,11 @@ const MOD_SLOT: GuiSlotClass = GuiSlotClass
     ..GUI_SLOT
 };
 
-const MOD_LIST: GuiScreenClass = GuiScreenClass
-{
+const MOD_LIST: GuiScreenClass = GuiScreenClass {
     m_name: "GuiModList",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let state: &ModList = list(this);
         let (width, height): (i32, i32) = (this.m_width.get(), this.m_height.get());
         let font: Rc<FontRenderer> = this.fontRenderer();
@@ -493,8 +487,7 @@ const MOD_LIST: GuiScreenClass = GuiScreenClass
         let left: i32 = width / 2 - step - listing::BUTTON_WIDTH / 2;
         let y: i32 = height - listing::BUTTON_Y;
 
-        let button = |id: i32, column: i32, label: &str|
-        {
+        let button = |id: i32, column: i32, label: &str| {
             GuiButton::withSize(id, left + column * step, y, listing::BUTTON_WIDTH, 20, label)
         };
         let config: Rc<GuiButton> = button(listing::CONFIG, 1, "Config");
@@ -506,8 +499,7 @@ const MOD_LIST: GuiScreenClass = GuiScreenClass
         select(this, state.m_selected.get());
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -522,23 +514,20 @@ const MOD_LIST: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, _, key|
-    {
+    keyTyped: |this, _, key| {
         if key == Keyboard::KEY_ESCAPE
         {
             this.mc().displayGuiScreen(Some(Rc::clone(&list(this).m_parent)));
         }
     },
 
-    mouseMovedOrUp: |this, mouseX, mouseY, button|
-    {
+    mouseMovedOrUp: |this, mouseX, mouseY, button| {
         let slot: Rc<GuiSlot> = list(this).m_slot.get().orNpe();
         slot.scrollWheel(Mouse::getEventDWheel());
         (GUI_SCREEN.mouseMovedOrUp)(this, mouseX, mouseY, button);
     },
 
-    drawScreen: |this, mouseX, mouseY, partial|
-    {
+    drawScreen: |this, mouseX, mouseY, partial| {
         let state: &ModList = list(this);
         state.m_slot.get().orNpe().drawScreen(mouseX, mouseY, partial);
 
@@ -554,8 +543,7 @@ const MOD_LIST: GuiScreenClass = GuiScreenClass
 
 pub fn modsScreen(parent: &Rc<GuiScreen>) -> Rc<GuiScreen>
 {
-    let state: ModList = ModList
-    {
+    let state: ModList = ModList {
         m_parent: Rc::clone(parent),
         m_entries: RefCell::new(Vec::new()),
         m_summary: RefCell::new(String::new()),

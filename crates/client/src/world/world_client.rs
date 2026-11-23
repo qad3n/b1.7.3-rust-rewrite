@@ -48,8 +48,7 @@ fn chunkCache(this: &World) -> Rc<ChunkProviderClient> { jvm::throwable::OrNpe::
 
 pub fn new(networkHandler: &Rc<NetClientHandler>, seed: i64, dimension: i32) -> Rc<World>
 {
-    let ext: WorldClientExt = WorldClientExt
-    {
+    let ext: WorldClientExt = WorldClientExt {
         m_blockResets: JArrayList::new(),
         m_sendQueue: Rc::clone(networkHandler),
         m_chunkCache: Field::new(None),
@@ -72,8 +71,7 @@ pub fn new(networkHandler: &Rc<NetClientHandler>, seed: i64, dimension: i32) -> 
 
 fn firstPending(this: &World) -> Rc<Entity>
 {
-    fields(this).m_pendingEntities.with(|set|
-    {
+    fields(this).m_pendingEntities.with(|set| {
         let mut cursor: HashCursor = set.cursor();
         set.nextKey(&mut cursor)
     })
@@ -381,8 +379,7 @@ fn updateWeather(this: &Rc<World>)
     }
 }
 
-pub const CLASS: WorldClass = WorldClass
-{
+pub const CLASS: WorldClass = WorldClass {
     m_name: "WorldClient",
     m_parent: Some(&WORLD),
     m_interfaces: &[],
@@ -399,8 +396,7 @@ pub const CLASS: WorldClass = WorldClass
     setBlockMetadata,
     setBlockAndMetadata,
     setBlock,
-    sendQuittingDisconnectingPacket: |this|
-    {
+    sendQuittingDisconnectingPacket: |this| {
         sendQueue(this).sendPacketAndDisconnect(Box::new(Packet255KickDisconnect::new(JString::from("Quitting"))));
     },
     updateWeather,

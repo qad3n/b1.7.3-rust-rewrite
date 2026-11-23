@@ -6,8 +6,7 @@ use jvm::throwable::OrNpe;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INIT: Cell<u8> = const { Cell::new(0) };
     static ITEM_RAND: OnceCell<Rc<Random>> = const { OnceCell::new() };
     static ITEMS_LIST: RefCell<Vec<Option<Rc<Item>>>> = RefCell::new(vec![None; 32000]);
@@ -54,8 +53,7 @@ macro_rules! named_items
     };
 }
 
-named_items!
-{
+named_items! {
     shovelSteel = 0 "iron_shovel",
     pickaxeSteel = 1 "iron_pickaxe",
     axeSteel = 2 "iron_axe",

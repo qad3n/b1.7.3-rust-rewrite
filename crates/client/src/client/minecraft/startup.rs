@@ -1,8 +1,7 @@
 use super::atLeastOne;
 use crate::client::{Minecraft, Session, ThreadDownloadResources};
 use crate::gui::{FontRenderer, GuiConnecting, GuiIngame, GuiMainMenu, ScaledResolution};
-use crate::render::
-{
+use crate::render::{
     EffectRenderer, EntityRenderer, ItemRenderer, OpenGlCapsChecker, RenderEngine, RenderGlobal, RenderManager,
     Tessellator, TextureCompassFX, TextureFX, TextureFlamesFX, TextureLavaFlowFX, TexturePackList, TexturePackSprites,
     TexturePortalFX, TextureWatchFX, TextureWaterFlowFX,
@@ -267,8 +266,7 @@ impl Minecraft
     // the resource download runs on the game thread because it shares game objects
     fn startDownloadResources(&self, dataDir: &std::path::Path)
     {
-        let _ = catchThrowable(&EXCEPTION, ||
-        {
+        let _ = catchThrowable(&EXCEPTION, || {
             let thread: Rc<ThreadDownloadResources> = Rc::new(ThreadDownloadResources::new(dataDir, self.rc()));
             self.m_downloadResourcesThread.set(Some(Rc::clone(&thread)));
             thread.run();

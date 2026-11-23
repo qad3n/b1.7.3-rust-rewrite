@@ -7,8 +7,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INTERP_POS_X: Cell<f64> = const { Cell::new(0.0) };
     static INTERP_POS_Y: Cell<f64> = const { Cell::new(0.0) };
     static INTERP_POS_Z: Cell<f64> = const { Cell::new(0.0) };
@@ -213,8 +212,7 @@ fn drawQuad(
     let f4: f32 = 0.1 * fx(this).m_particleScale.get();
     let (f5, f6, f7): (f32, f32, f32) = interpolated(this, tickDelta);
 
-    let vertex = |x: f32, y: f32, z: f32, u: f32, v: f32|
-    {
+    let vertex = |x: f32, y: f32, z: f32, u: f32, v: f32| {
         tessellator.addVertexWithUV(x as f64, y as f64, z as f64, u as f64, v as f64);
     };
     vertex(f5 - dx * f4 - forwards * f4, f6 - dy * f4, f7 - dz * f4 - sideways * f4, u0, v1);
@@ -289,8 +287,7 @@ fn onUpdate(this: &Rc<Entity>)
     groundFriction(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityFX",
     m_parent: Some(&ENTITY),
     canTriggerWalking: |_| false,

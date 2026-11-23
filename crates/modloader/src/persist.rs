@@ -11,8 +11,7 @@ pub const LOADER_DIR: &str = "loader";
 const WORLD_DATA_FILE: &str = "moddata.dat";
 const PROBE: &str = "loader_probe";
 
-thread_local!
-{
+thread_local! {
     // mod id and key to bytes for the world in play, loaded on world load and written on save
     static WORLD_DATA: RefCell<BTreeMap<String, Vec<u8>>> = const { RefCell::new(BTreeMap::new()) };
 }
@@ -169,8 +168,7 @@ pub fn worldValue(name: &str) -> Option<Vec<u8>> { WORLD_DATA.with(|data| data.b
 
 pub fn setWorldValue(name: &str, bytes: Option<Vec<u8>>)
 {
-    WORLD_DATA.with(|data|
-    {
+    WORLD_DATA.with(|data| {
         let mut data = data.borrow_mut();
         match bytes
         {
@@ -188,12 +186,10 @@ pub fn worldValues() -> Vec<(String, Vec<u8>)>
 // owner, key and bytes of every world data entry
 pub fn worldEntries() -> Vec<(String, String, Vec<u8>)>
 {
-    WORLD_DATA.with(|data|
-    {
+    WORLD_DATA.with(|data| {
         data.borrow()
             .iter()
-            .filter_map(|(stored, bytes)|
-            {
+            .filter_map(|(stored, bytes)| {
                 stored.split_once(':').map(|(owner, key)| (owner.to_owned(), key.to_owned(), bytes.clone()))
             })
             .collect()

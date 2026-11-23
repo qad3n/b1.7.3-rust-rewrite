@@ -4,8 +4,7 @@ use crate::content::{data, tags};
 use crate::registry::{self, RegistryError};
 use crate::state::{self, ModRuntime, Phase};
 use mod_protocol::Identifier;
-use mod_protocol::abi::
-{
+use mod_protocol::abi::{
     ContentRequest, HostCall, HostReply, InventoryRequest, MetaRequest, NetRequest, RegistryKind, RegistryRequest,
     StateData, StoredRequest, WorldRequest, WorldgenRequest,
 };
@@ -115,12 +114,10 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
         {
             unit(registering().and_then(|()| crate::lifecycle::queueRecipeRemoval(&id)))
         }
-        HostCall::Content(ContentRequest::ReplaceBlock { id, spec }) => unit(registering().and_then(|()|
-        {
+        HostCall::Content(ContentRequest::ReplaceBlock { id, spec }) => unit(registering().and_then(|()| {
             crate::content::blocks::validate(&spec)?;
 
-            registry::with(|registries|
-            {
+            registry::with(|registries| {
                 registries
                     .m_blocks
                     .replace(&id, &owner, registry::BlockEntry { m_spec: Some(spec), m_page: None })
@@ -151,8 +148,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
 
         HostCall::Registry(RegistryRequest::AddTagEntries { registry, tag, entries, replace }) =>
         {
-            unit(loading().map(|()|
-            {
+            unit(loading().map(|()| {
                 tags::addEntries(registry, tag, entries, replace);
                 tags::push();
             }))
@@ -223,15 +219,13 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
 
         HostCall::Content(ContentRequest::RegisterLootCondition { name, label, handler }) =>
         {
-            unit(registering().and_then(|()| runtime.own(&name)).and_then(|id|
-            {
+            unit(registering().and_then(|()| runtime.own(&name)).and_then(|id| {
                 crate::content::loot::registerRule(runtime.m_index, id, label, RuleKind::Condition, handler)
             }))
         }
         HostCall::Content(ContentRequest::RegisterLootCount { name, label, handler }) =>
         {
-            unit(registering().and_then(|()| runtime.own(&name)).and_then(|id|
-            {
+            unit(registering().and_then(|()| runtime.own(&name)).and_then(|id| {
                 crate::content::loot::registerRule(runtime.m_index, id, label, RuleKind::Count, handler)
             }))
         }
@@ -256,8 +250,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
         ),
         HostCall::Worldgen(WorldgenRequest::RegisterFeature { name, spec, handler }) =>
         {
-            unit(registering().and_then(|()| runtime.own(&name)).and_then(|id|
-            {
+            unit(registering().and_then(|()| runtime.own(&name)).and_then(|id| {
                 crate::content::features::register(runtime.id(), Some(runtime.m_index), id, spec, handler)
             }))
         }
@@ -372,8 +365,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
         }
         HostCall::Registry(RegistryRequest::AddRegistryTag { registry, tag, entries, replace }) =>
         {
-            unit(loading().map(|()|
-            {
+            unit(loading().map(|()| {
                 tags::addEntries(tags::Scope::Custom(registry), tag, entries, replace);
                 tags::push();
             }))
@@ -389,8 +381,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
         ),
         HostCall::Registry(RegistryRequest::SetDataMapValues { map, values, remove, replace }) =>
         {
-            unit(loading().map(|()|
-            {
+            unit(loading().map(|()| {
                 crate::content::custom::setValues(map, None, values, remove, replace);
             }))
         }

@@ -29,8 +29,7 @@ impl StatBase
 
     pub(crate) fn new(id: i32, key: String, formatter: &'static dyn IStatType, ext: StatExt) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_statId: id,
             m_statName: key,
             m_local: Cell::new(false),

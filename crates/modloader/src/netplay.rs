@@ -35,8 +35,7 @@ pub trait Platform
     }
 }
 
-thread_local!
-{
+thread_local! {
     static PLATFORM: RefCell<Option<Rc<dyn Platform>>> = const { RefCell::new(None) };
     static TELEPORTS: RefCell<Vec<(i32, i32, [f64; 3])>> = const { RefCell::new(Vec::new()) };
 }

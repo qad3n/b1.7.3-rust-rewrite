@@ -15,8 +15,7 @@ mod row
     pub const INSET: i32 = 2;
 }
 
-game::vtable!
-{
+game::vtable! {
     GuiSlotClass for GuiSlot
     {
         fn drawBackground();
@@ -63,8 +62,7 @@ pub struct GuiSlot
     m_halfWidth: Cell<i32>,
 }
 
-pub const GUI_SLOT: GuiSlotClass = GuiSlotClass
-{
+pub const GUI_SLOT: GuiSlotClass = GuiSlotClass {
     m_name: "GuiSlot",
     m_parent: None,
     m_interfaces: &[],
@@ -94,8 +92,7 @@ impl GuiSlot
         entryHeight: i32,
     ) -> Rc<Self>
     {
-        Rc::new_cyclic(|this: &Weak<Self>| Self
-        {
+        Rc::new_cyclic(|this: &Weak<Self>| Self {
             m_class: class,
             m_ext: ext,
             m_this: this.clone(),
@@ -323,8 +320,7 @@ impl GuiSlot
             self.renderHeader(n6, n5, &tessellator);
         }
 
-        let quad = |x1: i32, y1: i32, x2: i32, y2: i32|
-        {
+        let quad = |x1: i32, y1: i32, x2: i32, y2: i32| {
             tessellator.addVertexWithUV(x1 as f64, y2 as f64, 0.0, 0.0, 1.0);
             tessellator.addVertexWithUV(x2 as f64, y2 as f64, 0.0, 1.0, 1.0);
             tessellator.addVertexWithUV(x2 as f64, y1 as f64, 0.0, 1.0, 0.0);
@@ -393,8 +389,7 @@ impl GuiSlot
             let n2: i32 = ((bottom - top) * (bottom - top) / self.getContentHeight()).max(32).min(bottom - top - 8);
             let n: i32 = (scrolled * (bottom - top - n2) / n3 + top).max(top);
 
-            let bar = |color: i32, x2: i32, y2: i32|
-            {
+            let bar = |color: i32, x2: i32, y2: i32| {
                 tessellator.startDrawingQuads();
                 tessellator.setColorRGBA_I(color, 255);
                 tessellator.addVertexWithUV(n8 as f64, y2 as f64, 0.0, 0.0, 1.0);

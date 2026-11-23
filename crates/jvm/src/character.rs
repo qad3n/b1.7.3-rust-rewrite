@@ -1,6 +1,5 @@
 // java.lang.Character of jdk 6 over its unicode 4.0 data, code points as i32 like java
-use crate::unicode_data::
-{
+use crate::unicode_data::{
     CASED_LETTERS, COMBINING_CLASSES, DECIMAL_DIGITS, DIGIT_VALUES, LOWER_CASE, UPPER_CASE, UPPER_CASE_EXPANSIONS,
     WORD_CHARACTERS,
 };

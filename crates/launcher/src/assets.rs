@@ -154,8 +154,7 @@ fn fetchClient(root: &Path, jar: Option<PathBuf>) -> Result<()>
         {
             info!("No local client jar, downloading the {VERSION_ID} client from Mojang");
 
-            downloadClientJar().with_context(||
-            {
+            downloadClientJar().with_context(|| {
                 format!("copy the files of {} into {} to install the assets by hand", url::MCASSET, root.display())
             })?
         }

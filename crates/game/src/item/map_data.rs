@@ -37,8 +37,7 @@ impl MapInfo
 {
     pub fn new(player: &Rc<Entity>) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_entityplayerObj: Rc::clone(player),
             m_dirtyMinY: RefCell::new([0; 128]),
             m_dirtyMaxY: RefCell::new([127; 128]),
@@ -151,8 +150,7 @@ impl MapData
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_centerX: Cell::new(0),
             m_centerZ: Cell::new(0),
             m_dimension: Cell::new(0),

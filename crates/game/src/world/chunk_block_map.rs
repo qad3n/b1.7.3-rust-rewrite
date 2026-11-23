@@ -3,8 +3,7 @@ use std::cell::Cell;
 
 const LOW_IDS: usize = 256;
 
-thread_local!
-{
+thread_local! {
     // rebuilt whenever the block list changes, mods register and remap blocks after the first chunk loads
     static TABLE: Cell<Option<(u32, [i8; LOW_IDS])>> = const { Cell::new(None) };
 }

@@ -10,8 +10,7 @@ use game::math::AxisAlignedBB;
 use game::tileentity::TileEntity;
 use game::world::World;
 use mod_protocol::Identifier;
-use mod_protocol::abi::
-{
+use mod_protocol::abi::{
     BlockCtx, BlockPos, ContentRequest, EnergyDemand, EnergyLevel, EntityRequest, FluidBlock, FluidStack, GuestReply,
     HostCall, HostReply, InventoryRequest, ItemInfo, ItemModelSpec, RegistryKind, RegistryRequest, ScreenRequest,
     SharedRequest, StackData, StoredRequest, TileCall, WorldRequest, WorldgenRequest, capability,
@@ -104,8 +103,7 @@ pub fn accepts(filter: &ItemFilter, stack: &ItemStack) -> bool
     let data: StackData = stackData(stack);
     let name: Option<Identifier> =
         crate::registry::with(|registries| registries.m_items.byNumeric(data.id).map(|row| row.m_id.clone()));
-    let tagged = |tag: &Identifier|
-    {
+    let tagged = |tag: &Identifier| {
         name.as_ref().is_some_and(|name| crate::content::tags::contains(RegistryKind::Item, tag, name))
     };
 
@@ -342,8 +340,7 @@ fn blockDrops(world: &Rc<World>, pos: BlockPos) -> Vec<StackData>
             let id: i32 = block.idDropped(meta, &world.m_rand);
             if id > 0
             {
-                drops.push(StackData
-                {
+                drops.push(StackData {
                     id: crate::unify::numericItem(id),
                     count: 1,
                     damage: block.damageDropped(meta),
@@ -354,8 +351,7 @@ fn blockDrops(world: &Rc<World>, pos: BlockPos) -> Vec<StackData>
 
     if let Some(table) = table
     {
-        let context: game::loot::LootContext = game::loot::LootContext
-        {
+        let context: game::loot::LootContext = game::loot::LootContext {
             m_world: Some(world),
             m_pos: Some([pos.x, pos.y, pos.z]),
             m_block: block.m_blockID,
@@ -390,8 +386,7 @@ fn placeBlock(world: &Rc<World>, pos: BlockPos, face: i32, data: &StackData) -> 
     }
 
     let meta: i32 = item.getPlacedBlockMetadata(stack.getItemDamage());
-    let refused: bool = game::hooks::fire(game::hooks::GameEvent::BlockPlace
-    {
+    let refused: bool = game::hooks::fire(game::hooks::GameEvent::BlockPlace {
         world,
         x: pos.x,
         y: pos.y,
@@ -440,8 +435,7 @@ fn itemInfo(data: &StackData) -> Option<ItemInfo>
     let item: Rc<Item> = Item::byId(data.id)?;
     // item ids run past the block table, so the range check comes before the lookup
     let block: Option<Rc<Block>> = Block::isBlockItem(data.id).then(|| Block::byId(data.id)).flatten();
-    Some(ItemInfo
-    {
+    Some(ItemInfo {
         max_stack: item.getItemStackLimit(),
         max_damage: item.getMaxDamage(),
         subtypes: item.getHasSubtypes(),
@@ -654,8 +648,7 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Inventory(InventoryRequest::InventorySize { world: dimension, pos }) =>
         {
-            ok(world(dimension), |world|
-            {
+            ok(world(dimension), |world| {
                 let tile: Option<Rc<TileEntity>> =
                     world.getBlockTileEntity(pos.x, pos.y, pos.z).filter(|tile| tile.instanceOf("IInventory"));
                 HostReply::Int(tile.map_or(0, |tile| tile.getSizeInventory()))
@@ -694,16 +687,14 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Inventory(InventoryRequest::EntitySlot { world: dimension, id, slot }) =>
         {
-            ok(entityInventory(dimension, id), |inventory|
-            {
+            ok(entityInventory(dimension, id), |inventory| {
                 HostReply::Stack(inventory.getStackInSlot(slot).map(|stack| stackData(&stack)))
             })
         }
 
         HostCall::Inventory(InventoryRequest::SetEntitySlot { world: dimension, id, slot, stack }) =>
         {
-            unit(entityInventory(dimension, id).and_then(|inventory|
-            {
+            unit(entityInventory(dimension, id).and_then(|inventory| {
                 if !(0..inventory.getSizeInventory()).contains(&slot)
                 {
                     return Err(format!("the entity has no slot {slot}"));
@@ -735,8 +726,7 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Screen(ScreenRequest::ScreenCraftSlot { screen, first, x, y }) =>
         {
-            unit(runtime.own(&screen).map(|id|
-            {
+            unit(runtime.own(&screen).map(|id| {
                 crate::containers::setCraftSlot(id, crate::containers::CraftSlot { m_first: first, m_x: x, m_y: y })
             }))
         }

@@ -49,12 +49,10 @@ fn onUpdate(this: &Rc<Entity>)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityRainFX",
     m_parent: Some(&entity_fx::CLASS),
-    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways|
-    {
+    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways| {
         (entity_fx::CLASS.renderParticle)(this, tessellator, tickDelta, dx, dy, dz, forwards, sideways)
     },
     onUpdate,

@@ -30,8 +30,7 @@ impl Item
 {
     pub fn construct(class: &'static ItemClass, ext: Box<dyn Any>, id: i32) -> Rc<Self>
     {
-        let item: Rc<Self> = Rc::new(Self
-        {
+        let item: Rc<Self> = Rc::new(Self {
             // mod items reuse a vanilla constructor with a class derived from it
             m_class: crate::hooks::itemClass(class),
             m_ext: ext,

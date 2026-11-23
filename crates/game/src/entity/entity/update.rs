@@ -218,8 +218,7 @@ pub(crate) fn handleWaterMovement(this: &Rc<Entity>) -> bool
     let mut wet: bool = world.handleMaterialAcceleration(&bb, Material::water(), this);
 
     // mod fluids that act like water push and wet entities too
-    fluid::eachModded(FluidStyle::Water, |fluid|
-    {
+    fluid::eachModded(FluidStyle::Water, |fluid| {
         wet |= world.handleMaterialAcceleration(&bb, Rc::clone(&fluid.m_material), this);
     });
 

@@ -9,8 +9,7 @@ pub struct DispenserExt
     m_dispenser: Rc<TileEntity>,
 }
 
-pub const CLASS: ContainerClass = ContainerClass
-{
+pub const CLASS: ContainerClass = ContainerClass {
     m_name: "ContainerDispenser",
     m_parent: Some(&CONTAINER),
     m_interfaces: &[],

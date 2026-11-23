@@ -16,8 +16,7 @@ pub struct ParticleKind
     pub m_texture: Option<Identifier>,
 }
 
-thread_local!
-{
+thread_local! {
     // mod particles by the name a spawn uses, <modid>:<name>
     static KINDS: RefCell<BTreeMap<String, ParticleKind>> = const { RefCell::new(BTreeMap::new()) };
 }
@@ -26,8 +25,7 @@ pub fn register(id: Identifier, spec: ParticleSpec) -> Result<(), String>
 {
     crate::registry::claim(mod_protocol::abi::RegistryKind::Particle, &id)?;
 
-    let kind: ParticleKind = ParticleKind
-    {
+    let kind: ParticleKind = ParticleKind {
         m_base: spec.base,
         m_color: spec.color,
         m_scale: spec.scale,
@@ -42,8 +40,7 @@ pub fn register(id: Identifier, spec: ParticleSpec) -> Result<(), String>
 // a mod particle with textures/particle/<name>.png in its mod or a pack draws that sprite, client only
 pub fn requestTextures()
 {
-    KINDS.with(|kinds|
-    {
+    KINDS.with(|kinds| {
         for (name, kind) in kinds.borrow_mut().iter_mut()
         {
             let Ok(id) = Identifier::parse(name)

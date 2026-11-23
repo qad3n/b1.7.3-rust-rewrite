@@ -15,16 +15,14 @@ pub struct Keybind
     pub m_handler: Handle,
 }
 
-thread_local!
-{
+thread_local! {
     static KEYBINDS: RefCell<Vec<Keybind>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn register(modIndex: usize, name: String, key: i32, handler: Handle)
 {
     let key: i32 = saved().get(&name).copied().unwrap_or(key);
-    KEYBINDS.with(|binds|
-    {
+    KEYBINDS.with(|binds| {
         binds.borrow_mut().push(Keybind { m_mod: modIndex, m_name: name, m_key: key, m_handler: handler })
     });
 }
@@ -39,8 +37,7 @@ fn saved() -> BTreeMap<String, i32>
         return BTreeMap::new();
     };
 
-    toml::from_str(&text).unwrap_or_else(|error|
-    {
+    toml::from_str(&text).unwrap_or_else(|error| {
         crate::log::warn(crate::log::LOADER, &format!("{KEYS_FILE} could not be read: {error}"));
         BTreeMap::new()
     })
@@ -63,8 +60,7 @@ pub fn all() -> Vec<Keybind> { KEYBINDS.with(|binds| binds.borrow().clone()) }
 
 pub fn setKey(name: &str, key: i32)
 {
-    KEYBINDS.with(|binds|
-    {
+    KEYBINDS.with(|binds| {
         for bind in binds.borrow_mut().iter_mut().filter(|bind| bind.m_name == name)
         {
             bind.m_key = key;

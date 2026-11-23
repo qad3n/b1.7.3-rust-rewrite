@@ -144,8 +144,7 @@ fn onUpdate(this: &Rc<Entity>)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityLightningBolt",
     m_parent: Some(&entity_weather_effect::CLASS),
     m_interfaces: &[],

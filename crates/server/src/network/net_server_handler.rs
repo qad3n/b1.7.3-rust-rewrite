@@ -12,8 +12,7 @@ use game::math::{AxisAlignedBB, math_helper};
 use game::network::net_handler::NetHandler;
 use game::network::network_manager::NetworkManager;
 use game::network::packet::Packet;
-use game::network::packets::
-{
+use game::network::packets::{
     Packet0KeepAlive, Packet3Chat, Packet7UseEntity, Packet9Respawn, Packet10Flying, Packet13PlayerLookMove,
     Packet14BlockDig, Packet15Place, Packet16BlockItemSwitch, Packet18Animation, Packet19EntityAction,
     Packet27Position, Packet53BlockChange, Packet101CloseWindow, Packet102WindowClick, Packet103SetSlot,
@@ -64,8 +63,7 @@ impl NetServerHandler
 {
     pub fn new(server: &Rc<MinecraftServer>, connection: &Rc<NetworkManager>, player: &Rc<Entity>) -> Rc<Self>
     {
-        let handler: Rc<Self> = Rc::new_cyclic(|this| Self
-        {
+        let handler: Rc<Self> = Rc::new_cyclic(|this| Self {
             m_self: this.clone(),
             m_connectionClosed: Cell::new(false),
             m_ticks: Cell::new(0),

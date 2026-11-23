@@ -1,14 +1,12 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-pub static BUFFER_OVERFLOW: jvm::throwable::ThrowableClass = jvm::throwable::ThrowableClass
-{
+pub static BUFFER_OVERFLOW: jvm::throwable::ThrowableClass = jvm::throwable::ThrowableClass {
     m_name: "java.nio.BufferOverflowException",
     m_parent: Some(&jvm::throwable::RUNTIME),
 };
 
-pub static BUFFER_UNDERFLOW: jvm::throwable::ThrowableClass = jvm::throwable::ThrowableClass
-{
+pub static BUFFER_UNDERFLOW: jvm::throwable::ThrowableClass = jvm::throwable::ThrowableClass {
     m_name: "java.nio.BufferUnderflowException",
     m_parent: Some(&jvm::throwable::RUNTIME),
 };
@@ -47,10 +45,8 @@ pub trait Element: Copy + Default
     fn writeAll(values: &[Self], bytes: &mut [u8], order: ByteOrder);
 }
 
-macro_rules! element
-{
-    ($type:ty, $size:expr) =>
-    {
+macro_rules! element {
+    ($type:ty, $size:expr) => {
         impl Element for $type
         {
             const SIZE: usize = $size;
@@ -177,8 +173,7 @@ impl<T: Element> Buffer<T>
 {
     fn view(bytes: Rc<RefCell<Vec<u8>>>, capacity: i32, order: ByteOrder) -> Self
     {
-        Self
-        {
+        Self {
             m_bytes: bytes,
             m_capacity: capacity,
             m_position: Cell::new(0),

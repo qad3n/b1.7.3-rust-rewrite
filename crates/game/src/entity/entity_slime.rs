@@ -94,8 +94,7 @@ fn updatePlayerActionState(this: &Rc<Entity>)
         entity_living::faceEntity(this, player, 10.0, 20.0);
     }
 
-    let jump: bool = this.m_onGround.get() &&
-    {
+    let jump: bool = this.m_onGround.get() && {
         let delay: i32 = slime.m_slimeJumpDelay.get();
         slime.m_slimeJumpDelay.set(delay - 1);
         delay <= 0
@@ -186,25 +185,21 @@ fn getCanSpawnHere(this: &Rc<Entity>) -> bool
         && this.posY() < 16.0
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntitySlime",
     m_parent: Some(&entity_living::CLASS),
     m_interfaces: &["IMob", "IAnimals"],
-    entityInit: |this|
-    {
+    entityInit: |this| {
         (entity_living::CLASS.entityInit)(this);
         this.m_dataWatcher.addObject(16, WatchedValue::Byte(1));
     },
 
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         (entity_living::CLASS.writeEntityToNBT)(this, nbt);
         nbt.setInteger("Size", getSlimeSize(this) - 1);
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         (entity_living::CLASS.readEntityFromNBT)(this, nbt);
         setSlimeSize(this, nbt.getInteger("Size") + 1);
     },
@@ -214,8 +209,7 @@ pub const CLASS: EntityClass = EntityClass
     onCollideWithPlayer,
     getHurtSound: |_| Some("mob.slime".to_string()),
     getDeathSound: |_| Some("mob.slime".to_string()),
-    getDropItemId: |this|
-    {
+    getDropItemId: |this| {
         if getSlimeSize(this) == 1
         {
             return Item::slimeBall().m_shiftedIndex;

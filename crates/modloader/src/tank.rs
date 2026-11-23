@@ -117,8 +117,7 @@ pub fn level(world: &World, pos: BlockPos) -> Option<TankLevel>
 {
     let tank: Tank = tank(world, pos)?;
     let now: Option<FluidStack> = held(world, pos);
-    Some(TankLevel
-    {
+    Some(TankLevel {
         amount: now.as_ref().map_or(0, |now| now.amount),
         fluid: now.map(|now| now.fluid),
         capacity: tank.m_spec.capacity,

@@ -145,8 +145,7 @@ fn updatePlayerActionState(this: &Rc<Entity>)
     entity_living::checkDespawn(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntitySquid",
     m_parent: Some(&entity_water_mob::CLASS),
     writeEntityToNBT: |this, nbt| (entity_water_mob::CLASS.writeEntityToNBT)(this, nbt),
@@ -156,8 +155,7 @@ pub const CLASS: EntityClass = EntityClass
     getDeathSound: |_| None,
     getSoundVolume: |_| 0.4,
     getDropItemId: |_| 0,
-    dropFewItems: |this|
-    {
+    dropFewItems: |this| {
         let n: i32 = this.m_rand.nextIntBounded(3) + 1;
         for _ in 0..n
         {
@@ -165,14 +163,12 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
     interact: |_, _| false,
-    isInWater: |this|
-    {
+    isInWater: |this| {
         let bounds: Rc<crate::math::AxisAlignedBB> = this.m_boundingBox.expand(0.0, -0.6f32 as f64, 0.0);
         this.world().handleMaterialAcceleration(&bounds, Material::water(), this)
     },
     onLivingUpdate,
-    moveEntityWithHeading: |this, _, _|
-    {
+    moveEntityWithHeading: |this, _, _| {
         this.moveEntity(this.m_motionX.get(), this.m_motionY.get(), this.m_motionZ.get())
     },
     updatePlayerActionState,

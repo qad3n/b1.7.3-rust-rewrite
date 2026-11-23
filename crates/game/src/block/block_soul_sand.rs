@@ -2,12 +2,10 @@ use crate::block::{BLOCK, Block, BlockClass, Material};
 use crate::math::AxisAlignedBB;
 use std::rc::Rc;
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockSoulSand",
     m_parent: Some(&BLOCK),
-    getCollisionBoundingBoxFromPool: |_, _, x, y, z|
-    {
+    getCollisionBoundingBoxFromPool: |_, _, x, y, z| {
         let f: f32 = 0.125;
         Some(AxisAlignedBB::getBoundingBoxFromPool(
             x as f64,
@@ -19,8 +17,7 @@ pub const CLASS: BlockClass = BlockClass
         ))
     },
 
-    onEntityCollidedWithBlock: |_, _, _, _, _, entity|
-    {
+    onEntityCollidedWithBlock: |_, _, _, _, _, entity| {
         entity.m_motionX.set(entity.m_motionX.get() * 0.4);
         entity.m_motionZ.set(entity.m_motionZ.get() * 0.4);
     },

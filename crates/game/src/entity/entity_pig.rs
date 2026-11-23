@@ -1,6 +1,5 @@
 use crate::entity::entity_cow::AnimalExt;
-use crate::entity::
-{
+use crate::entity::{
     Entity, EntityClass, WatchedValue, entity_animal, entity_living, entity_pig_zombie, entity_player,
 };
 use crate::item::Item;
@@ -62,19 +61,16 @@ fn fall(this: &Rc<Entity>, distance: f32)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityPig",
     m_parent: Some(&entity_animal::CLASS),
     entityInit: |this| this.m_dataWatcher.addObject(16, WatchedValue::Byte(0)),
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         (entity_animal::CLASS.writeEntityToNBT)(this, nbt);
         nbt.setBoolean("Saddle", getSaddled(this));
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         (entity_animal::CLASS.readEntityFromNBT)(this, nbt);
         setSaddled(this, nbt.getBoolean("Saddle"));
     },
@@ -82,8 +78,7 @@ pub const CLASS: EntityClass = EntityClass
     getHurtSound: |_| Some("mob.pig".to_string()),
     getDeathSound: |_| Some("mob.pigdeath".to_string()),
     interact,
-    getDropItemId: |this|
-    {
+    getDropItemId: |this| {
         if this.m_fire.get() > 0
         {
             return Item::porkCooked().m_shiftedIndex;

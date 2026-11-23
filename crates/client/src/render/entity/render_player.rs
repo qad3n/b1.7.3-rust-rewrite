@@ -3,8 +3,7 @@ use crate::gui::FontRenderer;
 use crate::model::{ModelBase, ModelBiped};
 use crate::render::RenderManager;
 use crate::render::entity::render_biped::{modelBipedMain, moveToRightHand, rendersAsBlock, transformHeldItem};
-use crate::render::entity::render_living::
-{
+use crate::render::entity::render_living::{
     self, RENDER_LIVING, labelBackground, renderLivingLabel, setRenderPassModel,
 };
 use crate::render::entity::{Render, RenderClass};
@@ -34,8 +33,7 @@ fn ext(this: &Render) -> &PlayerRenderExt { this.ext::<PlayerRenderExt>() }
 
 pub fn new() -> Rc<Render>
 {
-    let playerExt: PlayerRenderExt = PlayerRenderExt
-    {
+    let playerExt: PlayerRenderExt = PlayerRenderExt {
         m_modelArmorChestplate: Rc::new(ModelBiped::new(1.0, 0.0)),
         m_modelArmor: Rc::new(ModelBiped::new(0.5, 0.0)),
     };
@@ -264,8 +262,7 @@ fn renderCloakWith(this: &Render, entity: &Rc<Entity>, tickDelta: f32, model: &c
 fn renderEquippedItems(this: &Rc<Render>, entity: &Rc<Entity>, tickDelta: f32)
 {
     // rewrite: mod layers such as worn accessories and capes follow the player model's pose
-    crate::modded::player_layers::render(modelBipedMain(this), entity, |cloak|
-    {
+    crate::modded::player_layers::render(modelBipedMain(this), entity, |cloak| {
         renderCloakWith(this, entity, tickDelta, cloak);
     });
 
@@ -359,16 +356,14 @@ fn rotateCorpse(this: &Rc<Render>, entity: &Rc<Entity>, bob: f32, bodyYaw: f32, 
     }
 }
 
-pub const RENDER_PLAYER: RenderClass = RenderClass
-{
+pub const RENDER_PLAYER: RenderClass = RenderClass {
     m_name: "RenderPlayer",
     m_parent: Some(&RENDER_LIVING),
     shouldRenderPass,
     doRender,
     passSpecialRender,
     renderEquippedItems,
-    preRenderCallback: |_, _, _|
-    {
+    preRenderCallback: |_, _, _| {
         let f: f32 = 0.9375;
         GL11::glScalef(f, f, f);
     },

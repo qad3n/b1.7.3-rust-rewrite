@@ -27,8 +27,7 @@ impl GuiAchievement
 {
     pub fn new(minecraft: Rc<Minecraft>) -> Self
     {
-        Self
-        {
+        Self {
             m_gui: Gui::new(),
             m_theGame: minecraft,
             m_achievementWindowWidth: Cell::new(0),

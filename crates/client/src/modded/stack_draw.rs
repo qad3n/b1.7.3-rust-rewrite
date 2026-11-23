@@ -31,8 +31,7 @@ mod look
     pub const FACE_TURN: f32 = 180.0;
 }
 
-thread_local!
-{
+thread_local! {
     static BLOCKS: RefCell<Option<RenderBlocks>> = const { RefCell::new(None) };
 }
 
@@ -74,8 +73,7 @@ fn drawBlock(stack: &Rc<ItemStack>, count: i32, brightness: f32, random: &Random
     bind(modloader::atlas::TERRAIN_PATH);
     GL11::glScalef(scale, scale, scale);
 
-    BLOCKS.with(|renderer|
-    {
+    BLOCKS.with(|renderer| {
         let mut renderer = renderer.borrow_mut();
         let renderer: &mut RenderBlocks = renderer.get_or_insert_with(RenderBlocks::empty);
 

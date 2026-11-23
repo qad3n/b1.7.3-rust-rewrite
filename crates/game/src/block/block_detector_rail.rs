@@ -79,8 +79,7 @@ fn setStateIfMinecartInteractsWithRail(this: &Rc<Block>, world: &Rc<World>, x: i
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockDetectorRail",
     m_parent: Some(&block_rail::CLASS),
     tickRate: |_| 20,
@@ -88,8 +87,7 @@ pub const CLASS: BlockClass = BlockClass
     onEntityCollidedWithBlock,
     updateTick,
     isPoweringTo: |_, world, x, y, z, _| (world.getBlockMetadata(x, y, z) & 8) != 0,
-    isIndirectlyPoweringTo: |_, world, x, y, z, dir|
-    {
+    isIndirectlyPoweringTo: |_, world, x, y, z, dir| {
         if (world.getBlockMetadata(x, y, z) & 8) == 0
         {
             return false;

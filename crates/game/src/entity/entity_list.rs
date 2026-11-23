@@ -1,5 +1,4 @@
-use crate::entity::
-{
+use crate::entity::{
     Entity, entity_arrow, entity_boat, entity_chicken, entity_cow, entity_creeper, entity_falling_sand, entity_ghast,
     entity_giant_zombie, entity_item, entity_minecart, entity_mob, entity_painting, entity_pig, entity_pig_zombie,
     entity_sheep, entity_skeleton, entity_slime, entity_snowball, entity_spider, entity_squid, entity_tnt_primed,
@@ -44,8 +43,7 @@ const MAPPINGS: [EntityRow; 24] = [
     EntityRow { m_className: "EntitySquid", m_key: "Squid", m_id: 94, m_create: Some(entity_squid::new) },
     EntityRow { m_className: "EntityWolf", m_key: "Wolf", m_id: 95, m_create: Some(entity_wolf::new) },
     EntityRow { m_className: "EntityTNTPrimed", m_key: "PrimedTnt", m_id: 20, m_create: Some(entity_tnt_primed::new) },
-    EntityRow
-    {
+    EntityRow {
         m_className: "EntityFallingSand",
         m_key: "FallingSand",
         m_id: 21,

@@ -226,8 +226,7 @@ impl RenderGlobal
             let mut i1: i32 = -b0 * i;
             while i1 < b0 * i
             {
-                let vertex = |x: i32, z: i32|
-                {
+                let vertex = |x: i32, z: i32| {
                     tessellator.addVertexWithUV(
                         x as f64,
                         f7 as f64,
@@ -316,8 +315,7 @@ impl RenderGlobal
                     let f15: f32 = f13 - f10;
                     let f16: f32 = f14 - f11;
 
-                    let vertex = |x: f32, y: f32, z: f32, u: f32, v: f32|
-                    {
+                    let vertex = |x: f32, y: f32, z: f32, u: f32, v: f32| {
                         tessellator.addVertexWithUV(
                             x as f64,
                             y as f64,

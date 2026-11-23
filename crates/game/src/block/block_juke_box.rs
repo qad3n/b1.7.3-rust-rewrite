@@ -16,19 +16,16 @@ pub struct RecordPlayerExt
     pub m_components: RefCell<Attachments>,
 }
 
-pub const TILE_ENTITY_RECORD_PLAYER: TileEntityClass = TileEntityClass
-{
+pub const TILE_ENTITY_RECORD_PLAYER: TileEntityClass = TileEntityClass {
     m_name: "BlockJukeBox$TileEntityRecordPlayer",
     m_parent: Some(&TILE_ENTITY),
-    readFromNBT: |this, nbt|
-    {
+    readFromNBT: |this, nbt| {
         (TILE_ENTITY.readFromNBT)(this, nbt);
         this.ext::<RecordPlayerExt>().m_record.set(nbt.getInteger("Record"));
         *this.ext::<RecordPlayerExt>().m_components.borrow_mut() = attachments::readAt(nbt, attachments::COMPONENTS);
     },
 
-    writeToNBT: |this, nbt|
-    {
+    writeToNBT: |this, nbt| {
         (TILE_ENTITY.writeToNBT)(this, nbt);
 
         let record: i32 = this.ext::<RecordPlayerExt>().m_record.get();
@@ -113,13 +110,11 @@ pub fn removeRecord(world: &Rc<World>, x: i32, y: i32, z: i32)
     world.entityJoinedWorld(&entityItem);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockJukeBox",
     m_parent: Some(&block_container::CLASS),
     getBlockTextureFromSide: |this, face| this.m_blockIndexInTexture.get() + if face == 1 { 1 } else { 0 },
-    blockActivated: |_, world, x, y, z, _|
-    {
+    blockActivated: |_, world, x, y, z, _| {
         if world.getBlockMetadata(x, y, z) == 0
         {
             return false;
@@ -129,14 +124,12 @@ pub const CLASS: BlockClass = BlockClass
         true
     },
 
-    onBlockRemoval: |this, world, x, y, z|
-    {
+    onBlockRemoval: |this, world, x, y, z| {
         removeRecord(world, x, y, z);
         (block_container::CLASS.onBlockRemoval)(this, world, x, y, z);
     },
 
-    dropBlockAsItemWithChance: |this, world, x, y, z, metadata, luck|
-    {
+    dropBlockAsItemWithChance: |this, world, x, y, z, metadata, luck| {
         if world.m_multiplayerWorld.get()
         {
             return;

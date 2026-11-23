@@ -64,13 +64,11 @@ fn renderParticle(
     );
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityPickupFX",
     m_parent: Some(&entity_fx::CLASS),
     renderParticle,
-    onUpdate: |this|
-    {
+    onUpdate: |this| {
         let pickup: &PickupFields = extra::<PickupFields>(this);
         pickup.m_age.set(pickup.m_age.get() + 1);
 
@@ -85,8 +83,7 @@ pub const CLASS: EntityClass = EntityClass
 
 pub fn new(world: &Rc<World>, entity: &Rc<Entity>, collector: &Rc<Entity>, offsetY: f32) -> Rc<Entity>
 {
-    let pickup: PickupFields = PickupFields
-    {
+    let pickup: PickupFields = PickupFields {
         m_entity: Rc::clone(entity),
         m_collector: Rc::clone(collector),
         m_age: Cell::new(0),

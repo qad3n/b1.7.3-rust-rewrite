@@ -1,6 +1,5 @@
 use crate::gui::FontRenderer;
-use crate::model::
-{
+use crate::model::{
     ModelBiped, ModelChicken, ModelCow, ModelPig, ModelSheep1, ModelSheep2, ModelSkeleton, ModelSlime, ModelSquid,
     ModelWolf, ModelZombie,
 };
@@ -17,8 +16,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INSTANCE: Rc<RenderManager> = Rc::new(RenderManager::new());
     static RENDER_POS: Cell<(f64, f64, f64)> = const { Cell::new((0.0, 0.0, 0.0)) };
 }
@@ -77,8 +75,7 @@ impl RenderManager
             ("EntityLightningBolt", render_objects::newLightningBolt()),
         ];
 
-        Self
-        {
+        Self {
             m_entityRenderMap: RefCell::new(renders.into_iter().map(|(name, render)| (name, Some(render))).collect()),
             m_fontRenderer: Field::new(None),
             m_renderEngine: Field::new(None),

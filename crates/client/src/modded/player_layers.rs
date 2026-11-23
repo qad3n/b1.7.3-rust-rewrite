@@ -11,16 +11,14 @@ use std::rc::Rc;
 const MODEL_SCALE: f32 = 0.0625;
 const CHANNEL: f32 = 255.0;
 
-thread_local!
-{
+thread_local! {
     // one biped per inflation a layer asks for, built once
     static MODELS: RefCell<Vec<(u32, Rc<ModelBiped>)>> = const { RefCell::new(Vec::new()) };
 }
 
 fn model(inflate: f32) -> Rc<ModelBiped>
 {
-    MODELS.with(|models|
-    {
+    MODELS.with(|models| {
         let mut models: RefMut<Vec<(u32, Rc<ModelBiped>)>> = models.borrow_mut();
         if let Some((_, found)) = models.iter().find(|(bits, _)| *bits == inflate.to_bits())
         {

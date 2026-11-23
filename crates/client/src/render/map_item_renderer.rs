@@ -24,8 +24,7 @@ impl MapItemRenderer
     {
         let texture: i32 = textureManager.allocateAndSetupTexture(Rc::new(BufferedImage::new(128, 128, 2)));
 
-        Self
-        {
+        Self {
             m_colors: RefCell::new(vec![0; 16384]),
             m_texture: texture,
             m_options: options,

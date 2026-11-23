@@ -98,8 +98,7 @@ pub fn received(message: Blast)
 
     let [x, y, z]: [f64; 3] = message.at;
     let explosion: Rc<Explosion> = Explosion::new(&world, None, x, y, z, message.power);
-    explosion.m_destroyedBlockPositions.update(|positions|
-    {
+    explosion.m_destroyedBlockPositions.update(|positions| {
         for pos in &message.blocks
         {
             positions.add(ChunkPosition::new(pos.x, pos.y, pos.z));

@@ -28,8 +28,7 @@ impl ChunkProviderServer
 {
     pub fn new(world: &Rc<World>, storage: Rc<dyn IChunkLoader>, generator: Rc<dyn IChunkProvider>) -> Rc<Self>
     {
-        Rc::new_cyclic(|this| Self
-        {
+        Rc::new_cyclic(|this| Self {
             m_self: this.clone(),
             m_chunksToUnload: Field::new(JHashSet::new()),
             m_chunkLoadOverride: Cell::new(false),
@@ -302,8 +301,7 @@ impl IChunkProvider for ChunkProviderServer
             {
                 if self.m_chunksToUnload.with(|set| !set.isEmpty())
                 {
-                    let n: i32 = self.m_chunksToUnload.with(|set|
-                    {
+                    let n: i32 = self.m_chunksToUnload.with(|set| {
                         let mut cursor: HashCursor = set.cursor();
                         set.nextKey(&mut cursor)
                     });

@@ -17,8 +17,7 @@ const TILE: i32 = 16;
 // the sheets a texture effect draws into by its tile image number
 const FX_SHEETS: [&str; 2] = ["/terrain.png", "/gui/items.png"];
 
-thread_local!
-{
+thread_local! {
     static USE_MIPMAPS: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -161,8 +160,7 @@ impl RenderEngine
         graphics.drawString("missingtex", 1, 10);
         graphics.dispose();
 
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_textureMap: RefCell::new(HashMap::new()),
             m_colors: RefCell::new(HashMap::new()),
             m_textureNameToImageMap: RefCell::new(JHashMap::new()),

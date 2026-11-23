@@ -65,8 +65,7 @@ impl WatchableObject
 {
     pub fn new(objectType: i32, id: i32, value: WatchedValue) -> Self
     {
-        Self
-        {
+        Self {
             m_objectType: objectType,
             m_dataValueId: id,
             m_watchedObject: Field::new(value),

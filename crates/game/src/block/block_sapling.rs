@@ -61,13 +61,11 @@ pub fn growTree(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, ran
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockSapling",
     m_parent: Some(&block_flower::CLASS),
     updateTick,
-    getBlockTextureFromSideAndMetadata: |this, face, metadata|
-    {
+    getBlockTextureFromSideAndMetadata: |this, face, metadata| {
         let metadata: i32 = metadata & 0x3;
         match metadata
         {

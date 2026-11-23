@@ -12,8 +12,7 @@ const TURNS: i32 = 4;
 // characters a template leaves as the world already is
 const KEEP: char = ' ';
 
-thread_local!
-{
+thread_local! {
     static TEMPLATES: RefCell<BTreeMap<Identifier, StructureTemplateSpec>> = const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -44,8 +43,7 @@ pub fn register(id: Identifier, spec: StructureTemplateSpec) -> Result<(), Strin
         return Err(format!("template {id} needs every layer and row the same size"));
     }
 
-    TEMPLATES.with(|templates|
-    {
+    TEMPLATES.with(|templates| {
         let mut templates = templates.borrow_mut();
         if templates.contains_key(&id)
         {
@@ -74,8 +72,7 @@ fn palette(spec: &StructureTemplateSpec) -> Result<BTreeMap<char, (i32, i32)>, S
 {
     spec.palette
         .iter()
-        .map(|(text, block)|
-        {
+        .map(|(text, block)| {
             let state: StateData = StateData { block: block.block.clone(), properties: block.properties.clone() };
             let placed: (i32, i32) = crate::states::resolve(&state)
                 .ok_or_else(|| format!("template block {} is not registered", block.block))?;

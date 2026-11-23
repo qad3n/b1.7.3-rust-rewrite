@@ -160,8 +160,7 @@ mod x87
         let mut value: f64 = x;
 
         // SAFETY: the asm only loads and stores the local through the pointer and clobbers the x87 stack it declares
-        unsafe
-        {
+        unsafe {
             asm!(
                 "fld qword ptr [{value}]",
                 "fsin",
@@ -181,8 +180,7 @@ mod x87
         let mut value: f64 = x;
 
         // SAFETY: the asm only loads and stores the local through the pointer and clobbers the x87 stack it declares
-        unsafe
-        {
+        unsafe {
             asm!(
                 "fld qword ptr [{value}]",
                 "fcos",
@@ -202,8 +200,7 @@ mod x87
         let mut value: f64 = x;
 
         // SAFETY: the asm only loads and stores the local through the pointer and clobbers the x87 stack it declares
-        unsafe
-        {
+        unsafe {
             asm!(
                 "fldln2",
                 "fld qword ptr [{value}]",

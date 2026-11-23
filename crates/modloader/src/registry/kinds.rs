@@ -4,8 +4,7 @@ use mod_protocol::abi::RegistryKind;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-thread_local!
-{
+thread_local! {
     // sounds and vanilla particles exist only where the client loaded them, kept apart so a game without mods
     // never builds the registries early
     static CLIENT: RefCell<BTreeMap<RegistryKind, BTreeSet<Identifier>>> = const { RefCell::new(BTreeMap::new()) };

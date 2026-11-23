@@ -154,8 +154,7 @@ pub fn activeCuboids(blockId: i32, world: &dyn IBlockAccess, x: i32, y: i32, z: 
     let mask: Option<u8> = block.and_then(|block| crate::behavior::connections(&block, world, x, y, z));
     shown(&data, blockId, meta)
         .into_iter()
-        .filter(|cuboid|
-        {
+        .filter(|cuboid| {
             cuboid.connect.is_none_or(|face| match mask
             {
                 // a behavior that answers connections joins any of the six faces
@@ -189,8 +188,7 @@ fn itemModelRenderType(_this: &Rc<Block>) -> i32 { ITEM_MODEL_RENDER_TYPE }
 // a stored block id and metadata
 type StoredState = (i32, i32);
 
-thread_local!
-{
+thread_local! {
     static ITEM_MODELS: RefCell<HashMap<Identifier, Rc<ItemModelSpec>>> = RefCell::new(HashMap::new());
     static STATE_MODELS: RefCell<HashMap<Identifier, Rc<StateModelSpec>>> = RefCell::new(HashMap::new());
     static STATE_CUBOIDS: RefCell<HashMap<StoredState, Rc<Vec<Cuboid>>>> = RefCell::new(HashMap::new());
@@ -218,8 +216,7 @@ fn boxesAt(cuboids: &[Cuboid], x: i32, y: i32, z: i32) -> Vec<Rc<AxisAlignedBB>>
 {
     cuboids
         .iter()
-        .map(|cuboid|
-        {
+        .map(|cuboid| {
             AxisAlignedBB::getBoundingBoxFromPool(
                 x as f64 + cuboid.from[0] as f64 / MODEL_UNITS,
                 y as f64 + cuboid.from[1] as f64 / MODEL_UNITS,
@@ -276,8 +273,7 @@ fn modelSelection(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32) -
 {
     let boxes: Vec<Rc<AxisAlignedBB>> = cuboidBoxes(this, world, x, y, z);
 
-    let fold = |pick: fn(&AxisAlignedBB) -> f64, min: bool| -> f64
-    {
+    let fold = |pick: fn(&AxisAlignedBB) -> f64, min: bool| -> f64 {
         boxes
             .iter()
             .map(|bounds| pick(bounds))
@@ -411,8 +407,7 @@ fn textures(spec: &BlockSpec) -> impl Iterator<Item = &String>
 {
     let faces: Option<&FaceTextures> = spec.textures.as_ref();
 
-    let bed = spec.bed.iter().flat_map(|bed|
-    {
+    let bed = spec.bed.iter().flat_map(|bed| {
         [&bed.top_head, &bed.top_foot, &bed.side_head, &bed.side_foot, &bed.end_head, &bed.end_foot, &bed.bottom]
     });
 
@@ -455,8 +450,7 @@ fn resolveDrops(drops: &[DropSpec]) -> Result<Vec<ResolvedDrop>, String>
 {
     drops
         .iter()
-        .map(|drop|
-        {
+        .map(|drop| {
             let item: i32 = registry::with(|registries| registries.itemId(&drop.item))
                 .ok_or_else(|| format!("drop {} is not a registered item", drop.item))?;
 
@@ -481,15 +475,13 @@ fn stateFaces(table: &crate::states::StateTable, base: [i32; FACES]) -> Option<V
     }
 
     let faces: Vec<[i32; FACES]> = (0..table.count())
-        .map(|index|
-        {
+        .map(|index| {
             let values: std::collections::BTreeMap<String, String> = table.properties(index);
             let faces: [i32; FACES] = table
                 .variants()
                 .iter()
                 .filter(|variant| variant.when.iter().all(|(key, value)| values.get(key) == Some(value)))
-                .fold(base, |faces, variant|
-                {
+                .fold(base, |faces, variant| {
                     let sprite: i32 = slot(variant.texture.as_ref(), faces[0]);
 
                     match (&variant.texture, &variant.textures)
@@ -677,15 +669,13 @@ pub fn build(row: &Row<crate::registry::BlockEntry>, owner: usize) -> Result<(),
     flagTags(&spec, &id);
     super::putBlock(
         numeric,
-        BlockData
-        {
+        BlockData {
             m_stateFaces: stateFaces,
             m_page: page,
             m_id: id.clone(),
             m_owner: owner,
             m_faces: faces(&spec, sprite),
-            m_bed: spec.bed.as_ref().map(|bed|
-            {
+            m_bed: spec.bed.as_ref().map(|bed| {
                 [
                     &bed.top_head,
                     &bed.top_foot,
@@ -703,14 +693,12 @@ pub fn build(row: &Row<crate::registry::BlockEntry>, owner: usize) -> Result<(),
         },
     );
 
-    let models: Models = Models
-    {
+    let models: Models = Models {
         m_item: ITEM_MODELS.with(|models| models.borrow().contains_key(&row.m_id)),
         m_state: STATE_MODELS.with(|models| models.borrow().contains_key(&id)),
     };
     let class: &'static BlockClass =
-        crate::classes::deriveBlockClass(templates::templateClass(template), &row.m_id.to_string(), |class|
-        {
+        crate::classes::deriveBlockClass(templates::templateClass(template), &row.m_id.to_string(), |class| {
             patch(class, &spec, stated, page, models)
         });
     let mut block: Rc<Block> = game::hooks::withBlockClass(class, || (template.m_create)(numeric, sprite, material));

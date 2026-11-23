@@ -49,8 +49,7 @@ struct Pending
     m_song: Song,
 }
 
-thread_local!
-{
+thread_local! {
     static UPLOADS: RefCell<Vec<Upload>> = const { RefCell::new(Vec::new()) };
     static DOWNLOADS: RefCell<HashMap<String, Vec<u8>>> = RefCell::new(HashMap::new());
     static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
@@ -58,8 +57,7 @@ thread_local!
 
 pub fn register()
 {
-    network::registerChannel(network::Channel
-    {
+    network::registerChannel(network::Channel {
         m_id: id(REQUEST),
         m_version: "1".to_owned(),
         m_direction: ChannelDirection::ToServer,
@@ -67,8 +65,7 @@ pub fn register()
         m_onClient: None,
     });
 
-    network::registerChannel(network::Channel
-    {
+    network::registerChannel(network::Channel {
         m_id: id(CHUNK),
         m_version: "1".to_owned(),
         m_direction: ChannelDirection::ToClient,
@@ -105,8 +102,7 @@ pub fn play(world: &Rc<World>, pos: BlockPos, song: Song) -> Result<(), String>
         }
     }
 
-    PENDING.with(|pending|
-    {
+    PENDING.with(|pending| {
         *pending.borrow_mut() = Some(Pending { m_dimension: context::dimension(world), m_pos: pos, m_song: song })
     });
     Ok(())
@@ -177,8 +173,7 @@ impl Upload
             }
 
             let end: usize = (begin + limits::CHUNK_BYTES).min(self.m_bytes.len());
-            let chunk: Chunk = Chunk
-            {
+            let chunk: Chunk = Chunk {
                 hash: self.m_hash.clone(),
                 index: u32::try_from(self.m_next).unwrap_or(u32::MAX),
                 total,
@@ -199,8 +194,7 @@ impl Upload
 
 fn received(chunk: Chunk)
 {
-    let complete: Option<Vec<u8>> = DOWNLOADS.with(|downloads|
-    {
+    let complete: Option<Vec<u8>> = DOWNLOADS.with(|downloads| {
         let mut downloads: std::cell::RefMut<HashMap<String, Vec<u8>>> = downloads.borrow_mut();
         downloads.get_mut(&chunk.hash)?.extend_from_slice(&chunk.data);
         if chunk.index + 1 < chunk.total
@@ -235,8 +229,7 @@ fn received(chunk: Chunk)
         return crate::log::warn(crate::log::LOADER, &format!("song {} could not be kept: {error}", chunk.hash));
     }
 
-    let pending: Option<Pending> = PENDING.with(|pending|
-    {
+    let pending: Option<Pending> = PENDING.with(|pending| {
         let mut pending: std::cell::RefMut<Option<Pending>> = pending.borrow_mut();
         pending.take_if(|waiting| waiting.m_song.hash == chunk.hash)
     });

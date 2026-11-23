@@ -92,8 +92,7 @@ impl Registries
 {
     pub fn seeded() -> Self
     {
-        let mut registries: Self = Self
-        {
+        let mut registries: Self = Self {
             m_blocks: Registry::new("block"),
             m_items: Registry::new("item"),
             m_entities: Registry::new("entity"),

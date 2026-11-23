@@ -5,8 +5,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INSTANCE: OnceCell<Rc<AchievementMap>> = const { OnceCell::new() };
 }
 

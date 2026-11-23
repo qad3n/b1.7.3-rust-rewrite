@@ -3,12 +3,10 @@ use crate::item::{ITEM, Item, ItemClass};
 use crate::math::math_helper;
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemBed",
     m_parent: Some(&ITEM),
-    onItemUse: |_, stack, player, world, x, mut y, z, face|
-    {
+    onItemUse: |_, stack, player, world, x, mut y, z, face| {
         if face != 1
         {
             return false;

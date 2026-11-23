@@ -33,8 +33,7 @@ fn alloc(world: Option<Rc<World>>) -> Rc<Entity>
 {
     let entity: Rc<Entity> = Entity::alloc(
         &CLASS,
-        Box::new(FishFields
-        {
+        Box::new(FishFields {
             m_throwable: ThrowableFields::new(),
             m_ticksCatchable: Cell::new(0),
             m_bobber: Field::new(None),
@@ -235,8 +234,7 @@ fn onUpdate(this: &Rc<Entity>)
                 );
 
                 let f4: f32 = floor_double(this.m_boundingBox.minY()) as f32;
-                spawnSplash(this, &world, "bubble", f4, ||
-                {
+                spawnSplash(this, &world, "bubble", f4, || {
                     this.m_motionY.get() - (this.m_rand.nextFloat() * 0.2) as f64
                 });
 
@@ -316,8 +314,7 @@ pub fn catchFish(this: &Rc<Entity>) -> i32
     n
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityFish",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],

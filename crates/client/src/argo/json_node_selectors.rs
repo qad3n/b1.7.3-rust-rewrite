@@ -1,6 +1,5 @@
 use crate::argo::json_object::JsonFields;
-use crate::argo::
-{
+use crate::argo::{
     ChainedFunctor, EnumJsonNodeType, JsonNode, JsonNodeFactories, JsonNodeSelector, JsonStringNode, LeafFunctor,
 };
 use jvm::string::JString;
@@ -39,8 +38,7 @@ fn leaf<T: 'static, V: 'static>(
     toString: String,
 ) -> Rc<JsonNodeSelector<T, V>>
 {
-    Rc::new(JsonNodeSelector::new(Rc::new(LeafFunctor
-    {
+    Rc::new(JsonNodeSelector::new(Rc::new(LeafFunctor {
         m_matchesNode: Box::new(matchesNode),
         m_typeSafeApplyTo: Box::new(typeSafeApplyTo),
         m_shortForm: shortForm,

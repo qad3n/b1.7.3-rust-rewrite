@@ -59,14 +59,12 @@ fn splitAddress(string: &str) -> Vec<String>
     stringArray
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiMultiplayer",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     updateScreen: |this| serverField(this).updateCursorCounter(),
-    initGui: |this|
-    {
+    initGui: |this| {
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         Keyboard::enableRepeatEvents(true);
@@ -87,8 +85,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         fields(this).m_serverField.set(Some(Rc::new(field)));
     },
     onGuiClosed: |_| Keyboard::enableRepeatEvents(false),
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -132,8 +129,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         serverField(this).textboxKeyTyped(chr, key);
 
         if chr == b'\r' as u16
@@ -144,14 +140,12 @@ const CLASS: GuiScreenClass = GuiScreenClass
         this.m_controlList.get(0).m_enabled.set(serverField(this).getText().length() > 0);
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         (GUI_SCREEN.mouseClicked)(this, mouseX, mouseY, button);
         serverField(this).mouseClicked(mouseX, mouseY, button);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
 
         this.drawDefaultBackground();

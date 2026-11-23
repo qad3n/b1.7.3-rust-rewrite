@@ -7,8 +7,7 @@ use game::block::Block;
 use game::container::Container;
 use game::entity::{Entity, entity_player};
 use game::item::ItemStack;
-use game::network::packets::
-{
+use game::network::packets::{
     Packet7UseEntity, Packet14BlockDig, Packet15Place, Packet16BlockItemSwitch, Packet102WindowClick,
 };
 use game::world::World;
@@ -209,49 +208,42 @@ fn useEntity(this: &PlayerController, player: &Rc<Entity>, target: &Rc<Entity>, 
     )));
 }
 
-pub const CLASS: PlayerControllerClass = PlayerControllerClass
-{
+pub const CLASS: PlayerControllerClass = PlayerControllerClass {
     m_name: "PlayerControllerMP",
     m_parent: Some(&PLAYER_CONTROLLER),
     m_interfaces: &[],
     flipPlayer: |_, player| player.m_rotationYaw.set(-180.0),
     sendBlockRemoved,
     clickBlock,
-    resetBlockRemoving: |this|
-    {
+    resetBlockRemoving: |this| {
         fields(this).m_curBlockDamageMP.set(0.0);
         fields(this).m_isHittingBlock.set(false);
     },
     sendBlockRemoving,
-    setPartialTime: |this, tickDelta|
-    {
+    setPartialTime: |this, tickDelta| {
         let ext: &ControllerMPExt = fields(this);
         setDamagePartialTime(&this.m_mc, ext.m_prevBlockDamageMP.get(), ext.m_curBlockDamageMP.get(), tickDelta);
     },
     getBlockReachDistance: |_| 4.0,
     initWorld: |this, world| (PLAYER_CONTROLLER.initWorld)(this, world),
-    updateController: |this|
-    {
+    updateController: |this| {
         syncCurrentPlayItem(this);
         fields(this).m_prevBlockDamageMP.set(fields(this).m_curBlockDamageMP.get());
         this.m_mc.m_sndManager.get().orNpe().playRandomMusicIfReady();
     },
     sendPlaceBlock,
     sendUseItem,
-    createPlayer: |this, world|
-    {
+    createPlayer: |this, world| {
         let mc: &Rc<Minecraft> = &this.m_mc;
         entity_client_player_mp::new(mc, world, mc.m_session.get(), &fields(this).m_netClientHandler)
     },
 
-    attackEntity: |this, player, target|
-    {
+    attackEntity: |this, player, target| {
         useEntity(this, player, target, 1);
         entity_player::attackTargetEntityWithCurrentItem(player, target);
     },
 
-    interactWithEntity: |this, player, target|
-    {
+    interactWithEntity: |this, player, target| {
         useEntity(this, player, target, 0);
         entity_player::useCurrentItemOnEntity(player, target);
     },
@@ -262,8 +254,7 @@ pub const CLASS: PlayerControllerClass = PlayerControllerClass
 
 pub fn new(minecraft: &Rc<Minecraft>, networkHandler: &Rc<NetClientHandler>) -> Rc<PlayerController>
 {
-    let ext: ControllerMPExt = ControllerMPExt
-    {
+    let ext: ControllerMPExt = ControllerMPExt {
         m_currentBlockX: Cell::new(-1),
         m_currentBlockY: Cell::new(-1),
         m_currentblockZ: Cell::new(-1),

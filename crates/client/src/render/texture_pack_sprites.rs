@@ -5,8 +5,7 @@ use lwjgl::opengl::GL11;
 use std::cell::{RefCell, RefMut};
 use std::rc::{Rc, Weak};
 
-thread_local!
-{
+thread_local! {
     static PIXELS: RefCell<Option<ByteBuffer>> = const { RefCell::new(None) };
 }
 
@@ -18,8 +17,7 @@ const SHEETS: [&str; 2] = ["/terrain.png", "/gui/items.png"];
 // copies rgba pixels into the bound texture through one shared direct buffer
 pub(crate) fn uploadTile(x: i32, y: i32, size: i32, rgba: &[u8])
 {
-    PIXELS.with(|pixels|
-    {
+    PIXELS.with(|pixels| {
         let mut pixels: RefMut<Option<Buffer<i8>>> = pixels.borrow_mut();
         let buffer: &mut ByteBuffer =
             pixels.get_or_insert_with(|| GLAllocation::createDirectByteBuffer(MAX_TILE_BYTES));
@@ -67,8 +65,7 @@ impl TextureFX for TexturePackSprites
         for path in SHEETS
         {
             let mut bound: bool = false;
-            game::resources::animate(path, &mut |frame: Frame<'_>|
-            {
+            game::resources::animate(path, &mut |frame: Frame<'_>| {
                 if !bound
                 {
                     GL11::glBindTexture(GL11::GL_TEXTURE_2D, engine.getTexture(path));

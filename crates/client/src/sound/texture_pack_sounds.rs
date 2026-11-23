@@ -92,8 +92,7 @@ fn place(install: &Install) -> Option<(Location, Option<&str>)>
 // the texture pack file standing in for the original or the original itself
 pub fn resolve(install: &Install) -> Sound
 {
-    let found: Option<(String, PathBuf, Location)> = place(install).and_then(|(location, floor)|
-    {
+    let found: Option<(String, PathBuf, Location)> = place(install).and_then(|(location, floor)| {
         game::resources::disk(&location, floor).map(|(pack, file)| (pack, file, location))
     });
     match found

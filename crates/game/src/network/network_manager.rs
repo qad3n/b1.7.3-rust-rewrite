@@ -4,8 +4,7 @@ use crate::network::packets::{Packet0KeepAlive, Packet250ModPayload, Packet255Ki
 // java monitors and null stream errors come from port
 use crate::port::network::{lock, npeError};
 use jvm::debug;
-use jvm::io::
-{
+use jvm::io::{
     BufferedOutputStream, DataInputStream, DataOutputStream, InputStream, IoResult, OutputStream, fromStd, ioError,
 };
 use jvm::string::JString;
@@ -406,8 +405,7 @@ impl Shared
 
     fn readOnePacket(&self) -> IoResult<bool>
     {
-        let packet: Option<Box<dyn Packet>> =
-        {
+        let packet: Option<Box<dyn Packet>> = {
             let mut guard: std::sync::MutexGuard<'_, Option<PacketInput>> = lock(&self.m_socketInputStream);
             let input: &mut PacketInput = guard.as_mut().ok_or_else(npeError)?;
             packet::readPacket(input, self.m_isServerHandler)?
@@ -561,8 +559,7 @@ impl NetworkManager
         let open: Slot<auth::Opener> = Arc::new(Mutex::new(None));
         let seal: Slot<auth::Sealer> = Arc::new(Mutex::new(None));
 
-        let input: Box<dyn InputStream + Send> = Box::new(SocketInputStream
-        {
+        let input: Box<dyn InputStream + Send> = Box::new(SocketInputStream {
             m_socket: socket.try_clone().map_err(|error| fromStd(&error))?,
             m_open: Arc::clone(&open),
             m_plain: Vec::new(),
@@ -570,16 +567,14 @@ impl NetworkManager
         });
 
         let output: Box<dyn OutputStream + Send> = Box::new(BufferedOutputStream::new(
-            SocketOutputStream
-            {
+            SocketOutputStream {
                 m_socket: socket.try_clone().map_err(|error| fromStd(&error))?,
                 m_seal: Arc::clone(&seal),
             },
             5120,
         ));
 
-        let shared: Arc<Shared> = Arc::new(Shared
-        {
+        let shared: Arc<Shared> = Arc::new(Shared {
             m_sendQueueLock: Mutex::new(()),
             m_networkSocket: Mutex::new(Some(socket)),
             m_socketInputStream: Mutex::new(Some(DataInputStream::new(input))),
@@ -771,8 +766,7 @@ impl NetworkManager
 
         let closer: Arc<Shared> = Arc::clone(shared);
 
-        let started: std::io::Result<JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), move ||
-        {
+        let started: std::io::Result<JoinHandle<()>> = jvm::thread::start(jvm::thread::nextName(), move || {
             std::thread::sleep(Duration::from_millis(2000));
 
             if closer.m_isRunning.load(Ordering::Relaxed)

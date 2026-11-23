@@ -101,8 +101,7 @@ pub fn movingShapes(blockId: i32, meta: i32) -> Vec<([f32; 6], i32)>
 {
     modloader::content::blocks::metaCuboids(blockId, meta)
         .into_iter()
-        .map(|cuboid|
-        {
+        .map(|cuboid| {
             let [x0, y0, z0] = cuboid.from.map(|value| value / MODEL_UNITS);
             let [x1, y1, z1] = cuboid.to.map(|value| value / MODEL_UNITS);
             let sprite: i32 = cuboid

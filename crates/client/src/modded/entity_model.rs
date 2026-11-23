@@ -44,14 +44,12 @@ impl ModModel
         let mut parts: Vec<Part> = spec
             .parts
             .iter()
-            .map(|part|
-            {
+            .map(|part| {
                 let [width, height] = part.texture_size.unwrap_or(spec.texture_size);
                 let boxes: Vec<ModelRenderer> = part
                     .boxes
                     .iter()
-                    .map(|cuboid|
-                    {
+                    .map(|cuboid| {
                         let [u, v] = cuboid.uv.unwrap_or(part.uv);
                         let mut renderer: ModelRenderer = ModelRenderer::sized(u, v, width, height, part.mirror);
                         let [x, y, z] = cuboid.origin;
@@ -61,8 +59,7 @@ impl ModModel
                     })
                     .collect();
 
-                Part
-                {
+                Part {
                     m_spec: part.clone(),
                     m_boxes: boxes,
                     m_children: Vec::new(),
@@ -89,8 +86,7 @@ impl ModModel
             }
         }
 
-        Self
-        {
+        Self {
             m_base: ModelBaseFields::default(),
             m_parts: parts,
             m_pose: RefCell::new(Pose::default()),
@@ -350,15 +346,13 @@ fn poseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
     let walkSpeed: f32 =
         lerp(fields.m_lastWalkAnimationSpeed.get(), fields.m_walkAnimationSpeed.get(), tickDelta).min(1.0);
 
-    let isLocal = |other: Rc<Entity>|
-    {
+    let isLocal = |other: Rc<Entity>| {
         RenderManager::instance().m_livingPlayer.get().is_some_and(|local| Rc::ptr_eq(&other, &local))
     };
     let localRider: bool = entity.m_riddenByEntity.get().is_some_and(isLocal);
     let ridingLocal: bool = entity.m_ridingEntity.get().is_some_and(isLocal);
 
-    PoseInput
-    {
+    PoseInput {
         entity: modloader::host::context::entityInfo(entity),
         walk: fields.m_walkAnimationProgress.get() - fields.m_walkAnimationSpeed.get() * (1.0 - tickDelta),
         walk_speed: walkSpeed,
@@ -376,15 +370,13 @@ fn poseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
     }
 }
 
-thread_local!
-{
+thread_local! {
     static MODELS: RefCell<Vec<(Rc<Render>, Rc<ModModel>)>> = const { RefCell::new(Vec::new()) };
 }
 
 fn modelOf(render: &Render) -> Option<Rc<ModModel>>
 {
-    MODELS.with(|models|
-    {
+    MODELS.with(|models| {
         models
             .borrow()
             .iter()
@@ -393,12 +385,10 @@ fn modelOf(render: &Render) -> Option<Rc<ModModel>>
     })
 }
 
-const RENDER_MOD: RenderClass = RenderClass
-{
+const RENDER_MOD: RenderClass = RenderClass {
     m_name: "RenderModEntity",
     m_parent: Some(&render_living::RENDER_LIVING),
-    preRenderCallback: |this, entity, tickDelta|
-    {
+    preRenderCallback: |this, entity, tickDelta| {
         let Some(model) = modelOf(this)
         else
         {
@@ -413,8 +403,7 @@ const RENDER_MOD: RenderClass = RenderClass
         *model.m_pose.borrow_mut() = pose;
     },
 
-    renderEquippedItems: |this, entity, _tickDelta|
-    {
+    renderEquippedItems: |this, entity, _tickDelta| {
         if let (Some(model), Some(items)) = (modelOf(this), this.renderManager().m_itemRenderer.get())
         {
             model.drawHeld(entity, &items);
@@ -426,8 +415,7 @@ const RENDER_MOD: RenderClass = RenderClass
 // a projectile has no living fields, its pose input carries where it is and how it flies
 fn objectPoseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
 {
-    PoseInput
-    {
+    PoseInput {
         entity: modloader::host::context::entityInfo(entity),
         walk: 0.0,
         walk_speed: 0.0,
@@ -445,12 +433,10 @@ fn objectPoseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
     }
 }
 
-const RENDER_MOD_OBJECT: RenderClass = RenderClass
-{
+const RENDER_MOD_OBJECT: RenderClass = RenderClass {
     m_name: "RenderModObject",
     m_parent: Some(&crate::render::entity::RENDER),
-    doRender: |this, entity, dx, dy, dz, _, tickDelta|
-    {
+    doRender: |this, entity, dx, dy, dz, _, tickDelta| {
         let Some(model) = modelOf(this)
         else
         {
@@ -509,8 +495,7 @@ pub fn rendererFor(className: &str) -> Option<Rc<Render>>
 // rewrite: a mod tile entity whose type registered a model, drawn every frame from its behavior's pose
 pub struct ModTileRenderer;
 
-thread_local!
-{
+thread_local! {
     // one model per tile entity type, built on first draw
     static TILE_MODELS: RefCell<std::collections::HashMap<String, Rc<ModModel>>> =
         RefCell::new(std::collections::HashMap::new());
@@ -566,8 +551,7 @@ impl crate::render::tile::TileEntitySpecialRenderer for ModTileRenderer
 
         let pose: Pose = modloader::tiles::pose(tile, tickDelta).unwrap_or_default();
 
-        let light: f32 = tile.m_worldObj.get().map_or(1.0, |world|
-        {
+        let light: f32 = tile.m_worldObj.get().map_or(1.0, |world| {
             world.getLightBrightness(tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get())
         });
 

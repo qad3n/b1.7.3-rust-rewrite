@@ -126,8 +126,7 @@ fn sender(player: Option<&Rc<Entity>>, op: bool) -> Sender
 {
     match player
     {
-        Some(player) => Sender
-        {
+        Some(player) => Sender {
             player: Some(player.m_entityId.get()),
             name: entity_player::fields(player).m_username.get().map(|name| name.to_string()).unwrap_or_default(),
             world: player.m_worldObj.get().map_or(0, |world| dimension(&world)),
@@ -260,8 +259,7 @@ pub fn blockBreak(world: &Rc<World>, x: i32, y: i32, z: i32, player: &Rc<Entity>
         return false;
     }
 
-    game::hooks::fire(game::hooks::GameEvent::BlockBreak
-    {
+    game::hooks::fire(game::hooks::GameEvent::BlockBreak {
         world,
         x,
         y,
@@ -279,8 +277,7 @@ pub fn blockActivate(world: &Rc<World>, x: i32, y: i32, z: i32, player: &Rc<Enti
         return false;
     }
 
-    game::hooks::fire(game::hooks::GameEvent::BlockActivate
-    {
+    game::hooks::fire(game::hooks::GameEvent::BlockActivate {
         world,
         x,
         y,
@@ -361,8 +358,7 @@ pub fn blockHighlight(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
         return false;
     }
 
-    let data: EventData = EventData::Block
-    {
+    let data: EventData = EventData::Block {
         world: dimension(world),
         pos: BlockPos::new(x, y, z),
         block: world.getBlockId(x, y, z),
@@ -385,8 +381,7 @@ pub fn itemUseFirst(
         return false;
     }
 
-    let data: EventData = EventData::ItemUse
-    {
+    let data: EventData = EventData::ItemUse {
         world: dimension(world),
         player: player.m_entityId.get(),
         stack: stack.map(|stack| crate::host::context::stackData(stack)),

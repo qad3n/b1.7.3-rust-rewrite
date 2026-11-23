@@ -27,14 +27,12 @@ fn slideTo(this: &GuiButton, minecraft: &Minecraft, mouseX: i32)
     this.m_displayString.set(Some(settings.getKeyBinding(option)));
 }
 
-pub const GUI_SLIDER: GuiButtonClass = GuiButtonClass
-{
+pub const GUI_SLIDER: GuiButtonClass = GuiButtonClass {
     m_name: "GuiSlider",
     m_parent: Some(&GUI_BUTTON),
     m_interfaces: &[],
     getHoverState: |_, _| 0,
-    mouseDragged: |this, minecraft, mouseX, _|
-    {
+    mouseDragged: |this, minecraft, mouseX, _| {
         if !this.m_enabled2.get()
         {
             return;
@@ -53,8 +51,7 @@ pub const GUI_SLIDER: GuiButtonClass = GuiButtonClass
         this.m_gui.drawTexturedModalRect(this.m_xPosition.get() + offset + 4, this.m_yPosition.get(), 196, 66, 4, 20);
     },
 
-    mousePressed: |this, minecraft, mouseX, mouseY|
-    {
+    mousePressed: |this, minecraft, mouseX, mouseY| {
         if (GUI_BUTTON.mousePressed)(this, minecraft, mouseX, mouseY)
         {
             slideTo(this, minecraft, mouseX);

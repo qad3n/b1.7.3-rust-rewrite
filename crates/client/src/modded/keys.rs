@@ -117,15 +117,13 @@ fn build(this: &GuiScreen)
     }
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiModControls",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     initGui: |this| build(this),
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         let ext: &KeysExt = fields(this);
         match button.m_id.get()
         {
@@ -138,8 +136,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         build(this);
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         let ext: &KeysExt = fields(this);
         let Some(index) = ext.m_waiting.take()
         else
@@ -156,8 +153,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         build(this);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
 
         let font: Rc<FontRenderer> = this.fontRenderer();

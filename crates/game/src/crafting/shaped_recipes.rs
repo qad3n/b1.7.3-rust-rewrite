@@ -15,8 +15,7 @@ impl ShapedRecipes
 {
     pub fn new(width: i32, height: i32, ingredients: Vec<Option<Choice>>, result: Rc<ItemStack>) -> Self
     {
-        Self
-        {
+        Self {
             m_recipeOutputItemID: result.m_itemID.get(),
             m_recipeWidth: width,
             m_recipeHeight: height,

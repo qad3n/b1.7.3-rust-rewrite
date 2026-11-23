@@ -28,8 +28,7 @@ impl MinecraftApplet
         height: i32,
     ) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_mcCanvas: Field::new(None),
             m_mc: Field::new(None),
             m_mcThread: Cell::new(false),

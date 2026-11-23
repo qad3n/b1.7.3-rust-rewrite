@@ -13,16 +13,14 @@ struct Tables
     m_defaults: HashMap<String, String>,
 }
 
-thread_local!
-{
+thread_local! {
     static TABLES: RefCell<Tables> = RefCell::new(Tables::default());
 }
 
 // the vanilla key=value format, later files override earlier ones in load order
 pub fn load(owner: &str, text: &str)
 {
-    TABLES.with(|tables|
-    {
+    TABLES.with(|tables| {
         let mut tables: RefMut<Tables> = tables.borrow_mut();
 
         for line in text.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#'))
@@ -66,8 +64,7 @@ pub fn keyFor(text: &str) -> String
 
 pub fn translate(key: &str) -> Option<String>
 {
-    TABLES.with(|tables|
-    {
+    TABLES.with(|tables| {
         let tables: Ref<Tables> = tables.borrow();
         tables.m_loaded.get(key).or_else(|| tables.m_defaults.get(key)).cloned()
     })

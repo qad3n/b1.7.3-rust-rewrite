@@ -155,8 +155,7 @@ pub(crate) fn onChunkUnload(this: &Rc<Chunk>)
     // mods observe chunk unloads
     if let Some(world) = this.m_worldObj.get()
     {
-        crate::hooks::fire(crate::hooks::GameEvent::ChunkUnload
-        {
+        crate::hooks::fire(crate::hooks::GameEvent::ChunkUnload {
             world: &world,
             x: this.m_xPosition,
             z: this.m_zPosition,

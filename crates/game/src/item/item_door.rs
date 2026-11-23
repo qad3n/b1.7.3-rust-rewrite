@@ -8,12 +8,10 @@ pub struct DoorExt
     m_doorMaterial: Rc<Material>,
 }
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemDoor",
     m_parent: Some(&ITEM),
-    onItemUse: |this, stack, player, world, x, mut y, z, face|
-    {
+    onItemUse: |this, stack, player, world, x, mut y, z, face| {
         if face != 1
         {
             return false;

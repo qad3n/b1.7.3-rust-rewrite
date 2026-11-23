@@ -166,8 +166,7 @@ impl Pool
         {
             let job: Job = self.next();
             let result: Result<Generated, Box<dyn std::any::Any + Send>> =
-                panic::catch_unwind(AssertUnwindSafe(||
-                {
+                panic::catch_unwind(AssertUnwindSafe(|| {
                     let mut sources: RefMut<Sources> = sources.borrow_mut();
                     if sources.len() >= limits::SOURCES && !sources.contains_key(&(job.m_kind, job.m_seed))
                     {

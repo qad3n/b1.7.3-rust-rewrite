@@ -67,8 +67,7 @@ use std::path::Path;
 
 pub const LOADER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-thread_local!
-{
+thread_local! {
     static PATHS: OnceCell<LoaderPaths> = const { OnceCell::new() };
 }
 

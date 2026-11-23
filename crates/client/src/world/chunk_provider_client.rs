@@ -19,8 +19,7 @@ impl ChunkProviderClient
 
     pub fn new(world: &Rc<World>) -> Self
     {
-        Self
-        {
+        Self {
             m_blankChunk: Chunk::newEmptyWithBlocks(world, vec![0; world.volume()], 0, 0),
             m_chunkMapping: ChunkMap::new(),
             m_chunks: JArrayList::new(),

@@ -80,8 +80,7 @@ fn onLivingUpdate(this: &Rc<Entity>)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityChicken",
     m_parent: Some(&entity_animal::CLASS),
     onLivingUpdate,

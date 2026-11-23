@@ -23,15 +23,13 @@ struct Registry
     m_messages: Vec<(usize, String, String, Vec<u8>)>,
 }
 
-thread_local!
-{
+thread_local! {
     static REGISTRY: RefCell<Registry> = RefCell::new(Registry::default());
 }
 
 pub fn provide(modIndex: usize, name: Identifier, version: u32, handler: Handle) -> Result<(), String>
 {
-    REGISTRY.with(|registry|
-    {
+    REGISTRY.with(|registry| {
         let mut registry: RefMut<crate::services::Registry> = registry.borrow_mut();
         if let Some(existing) = registry.m_services.get(&name)
         {
@@ -73,8 +71,7 @@ pub fn call(name: &Identifier, version: u32, method: String, args: Vec<u8>) -> R
 
 pub fn registerLookup(modIndex: usize, api: Identifier, block: i32, handler: Handle)
 {
-    REGISTRY.with(|registry|
-    {
+    REGISTRY.with(|registry| {
         registry
             .borrow_mut()
             .m_lookups

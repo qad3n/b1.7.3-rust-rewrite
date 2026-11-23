@@ -21,8 +21,7 @@ impl Default for Packet52MultiBlockChange
 {
     fn default() -> Self
     {
-        Self
-        {
+        Self {
             m_base: PacketBase::chunkData(),
             m_xPosition: 0,
             m_zPosition: 0,
@@ -54,8 +53,7 @@ impl Packet52MultiBlockChange
             metadataArray[i] = chunk.getBlockMetadata(n, n3, n2) as u8;
         }
 
-        Self
-        {
+        Self {
             m_xPosition: chunkX,
             m_zPosition: chunkZ,
             m_size: blockChangeCount,

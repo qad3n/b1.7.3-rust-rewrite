@@ -19,8 +19,7 @@ impl Pathfinder
 {
     pub fn new(world: Rc<dyn IBlockAccess>) -> Self
     {
-        Self
-        {
+        Self {
             m_path: Path::new(),
             m_pointMap: RefCell::new(MCHash::new()),
             m_pathOptions: RefCell::new(vec![None; 32]),

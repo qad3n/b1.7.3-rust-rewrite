@@ -16,8 +16,7 @@ pub fn packBreak(id: i32, meta: i32) -> i32 { id | (meta & META_MASK) << BREAK_M
 
 pub fn unpackBreak(data: i32) -> (i32, i32) { (data & (BLOCK_IDS as i32 - 1), data >> BREAK_META_SHIFT & META_MASK) }
 
-thread_local!
-{
+thread_local! {
     static INIT: Cell<u8> = const { Cell::new(0) };
     // bumped on every register and unregister so tables derived from the list know when to rebuild
     static GENERATION: Cell<u32> = const { Cell::new(0) };
@@ -110,8 +109,7 @@ macro_rules! named_blocks
     };
 }
 
-named_blocks!
-{
+named_blocks! {
     stone STONE = 1 "stone",
     grass GRASS = 2 "grass",
     dirt DIRT = 3 "dirt",

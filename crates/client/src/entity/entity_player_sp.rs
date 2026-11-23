@@ -258,13 +258,11 @@ fn pushOutOfBlocks(this: &Rc<Entity>, x: f64, y: f64, z: f64) -> bool
     false
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityPlayerSP",
     m_parent: Some(&entity_player::CLASS),
     moveEntity: |this, dx, dy, dz| (entity_player::CLASS.moveEntity)(this, dx, dy, dz),
-    updatePlayerActionState: |this|
-    {
+    updatePlayerActionState: |this| {
         (entity_player::CLASS.updatePlayerActionState)(this);
 
         let movementInput: Rc<MovementInput> = movementInput(this);
@@ -284,47 +282,39 @@ pub const CLASS: EntityClass = EntityClass
         living.m_isJumping.set(movementInput.m_jump.get());
     },
     onLivingUpdate,
-    writeEntityToNBT: |this, nbt: &NBTTagCompound|
-    {
+    writeEntityToNBT: |this, nbt: &NBTTagCompound| {
         (entity_player::CLASS.writeEntityToNBT)(this, nbt);
         nbt.setInteger("Score", entity_player::fields(this).m_score.get());
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         (entity_player::CLASS.readEntityFromNBT)(this, nbt);
         entity_player::fields(this).m_score.set(nbt.getInteger("Score"));
     },
 
-    closeScreen: |this|
-    {
+    closeScreen: |this| {
         (entity_player::CLASS.closeScreen)(this);
         mc(this).displayGuiScreen(None);
     },
     displayGUIEditSign: |this, sign: &Rc<TileEntity>| mc(this).displayGuiScreen(Some(GuiEditSign::new(sign))),
-    displayGUIChest: |this, inventory: Option<&Rc<dyn IInventory>>|
-    {
+    displayGUIChest: |this, inventory: Option<&Rc<dyn IInventory>>| {
         let playerInventory: Rc<dyn IInventory> = entity_player::inventory(this);
         mc(this).displayGuiScreen(Some(GuiChest::new(playerInventory, inventory.cloned())));
     },
 
-    displayWorkbenchGUI: |this, x, y, z|
-    {
+    displayWorkbenchGUI: |this, x, y, z| {
         mc(this).displayGuiScreen(Some(GuiCrafting::new(&entity_player::inventory(this), &this.world(), x, y, z)));
     },
 
-    displayGUIFurnace: |this, furnace|
-    {
+    displayGUIFurnace: |this, furnace| {
         mc(this).displayGuiScreen(Some(GuiFurnace::new(&entity_player::inventory(this), furnace.cloned())));
     },
 
-    displayGUIDispenser: |this, dispenser|
-    {
+    displayGUIDispenser: |this, dispenser| {
         mc(this).displayGuiScreen(Some(GuiDispenser::new(&entity_player::inventory(this), dispenser.cloned())));
     },
 
-    onItemPickup: |this, item, _count|
-    {
+    onItemPickup: |this, item, _count| {
         let mc: &Rc<Minecraft> = mc(this);
         let fx: Rc<Entity> = entity_pickup_fx::new(&mc.m_theWorld.get().orNpe(), item, this, -0.5);
         mc.m_effectRenderer.get().orNpe().addEffect(fx);
@@ -359,8 +349,7 @@ pub fn init(this: &Rc<Entity>, world: &Rc<World>, session: Option<Rc<Session>>, 
 
 pub fn spFields(minecraft: &Rc<Minecraft>) -> PlayerSPFields
 {
-    PlayerSPFields
-    {
+    PlayerSPFields {
         m_movementInput: Field::new(None),
         m_mc: Rc::clone(minecraft),
         m_field_21903_bJ: MouseFilter::new(),
@@ -371,8 +360,7 @@ pub fn spFields(minecraft: &Rc<Minecraft>) -> PlayerSPFields
 
 pub fn new(minecraft: &Rc<Minecraft>, world: &Rc<World>, session: Option<Rc<Session>>, dimension: i32) -> Rc<Entity>
 {
-    let ext: PlayerSPExt = PlayerSPExt
-    {
+    let ext: PlayerSPExt = PlayerSPExt {
         m_living: LivingFields::default(),
         m_player: PlayerFields::default(),
         m_sp: spFields(minecraft),

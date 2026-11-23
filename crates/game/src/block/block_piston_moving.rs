@@ -134,8 +134,7 @@ pub fn getCollisionShape(
     Some(axisAlignedBB)
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockPistonMoving",
     m_parent: Some(&block_container::CLASS),
     getBlockEntity: |_| jvm::throwable::npe(),
@@ -152,8 +151,7 @@ pub const CLASS: BlockClass = BlockClass
     getRenderType: |_| -1,
     isOpaqueCube: |_| false,
     renderAsNormalBlock: |_| false,
-    blockActivated: |_, world, x, y, z, _|
-    {
+    blockActivated: |_, world, x, y, z, _| {
         if !world.m_multiplayerWorld.get() && world.getBlockTileEntity(x, y, z).is_none()
         {
             world.setBlockWithNotify(x, y, z, 0);
@@ -164,8 +162,7 @@ pub const CLASS: BlockClass = BlockClass
     },
     idDropped: |_, _, _| 0,
     dropBlockAsItemWithChance,
-    onNeighborBlockChange: |_, world, x, y, z, _|
-    {
+    onNeighborBlockChange: |_, world, x, y, z, _| {
         if world.m_multiplayerWorld.get() || world.getBlockTileEntity(x, y, z).is_none()
         {}
     },

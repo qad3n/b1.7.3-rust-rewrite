@@ -291,14 +291,12 @@ fn isPoweredByRail(world: &Rc<World>, x: i32, y: i32, z: i32, towardsNegative: b
     false
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockRail",
     m_parent: Some(&BLOCK),
     getCollisionBoundingBoxFromPool: |_, _, _, _, _| None,
     isOpaqueCube: |_| false,
-    collisionRayTrace: |this, world, x, y, z, from, to|
-    {
+    collisionRayTrace: |this, world, x, y, z, from, to| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (BLOCK.collisionRayTrace)(this, world, x, y, z, from, to)
     },
@@ -308,8 +306,7 @@ pub const CLASS: BlockClass = BlockClass
     getRenderType: |_| 9,
     quantityDropped: |_, _| 1,
     canPlaceBlockAt: |_, world, x, y, z| world.isBlockNormalCube(x, y - 1, z),
-    onBlockAdded: |_, world, x, y, z|
-    {
+    onBlockAdded: |_, world, x, y, z| {
         if !world.m_multiplayerWorld.get()
         {
             updateShape(world, x, y, z, true);

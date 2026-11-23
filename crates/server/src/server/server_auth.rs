@@ -35,8 +35,7 @@ impl ServerAuth
     {
         let key: String = properties.getStringProperty("auth-registration", "open");
         let policy: Registration =
-            POLICIES.iter().find(|row| row.m_key == key).map(|row| row.m_policy).ok_or_else(||
-            {
+            POLICIES.iter().find(|row| row.m_key == key).map(|row| row.m_policy).ok_or_else(|| {
                 format!("unknown auth-registration \"{key}\" in server.properties, use open, invite or closed")
             })?;
 

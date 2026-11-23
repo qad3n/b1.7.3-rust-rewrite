@@ -2,12 +2,10 @@ use crate::block::Block;
 use crate::item::{ITEM, Item, ItemClass};
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemRedstone",
     m_parent: Some(&ITEM),
-    onItemUse: |_, stack, _, world, mut x, mut y, mut z, face|
-    {
+    onItemUse: |_, stack, _, world, mut x, mut y, mut z, face| {
         if world.getBlockId(x, y, z) != Block::SNOW
         {
             if face == 0

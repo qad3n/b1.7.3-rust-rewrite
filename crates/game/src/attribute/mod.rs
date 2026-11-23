@@ -49,8 +49,7 @@ const VANILLA: [VanillaRow; 10] = [
     VanillaRow { m_name: "minecraft:block_break_speed", m_default: 1.0 },
 ];
 
-thread_local!
-{
+thread_local! {
     static TYPES: RefCell<Vec<AttributeType>> = RefCell::new(
         VANILLA
             .iter()
@@ -120,8 +119,7 @@ impl Attribute
 
     fn clamp(self, value: f64) -> f64
     {
-        TYPES.with(|types|
-        {
+        TYPES.with(|types| {
             let kind: &AttributeType = &types.borrow()[self.0];
             value.clamp(kind.m_min, kind.m_max)
         })
@@ -131,8 +129,7 @@ impl Attribute
 // registering a name again replaces its row and keeps its index, so modifiers already set stay on it
 pub fn register(kind: AttributeType) -> Attribute
 {
-    TYPES.with(|types|
-    {
+    TYPES.with(|types| {
         let mut types: RefMut<Vec<AttributeType>> = types.borrow_mut();
         match types.iter().position(|old| old.m_name == kind.m_name)
         {
@@ -212,8 +209,7 @@ impl Attributes
             return base;
         }
 
-        let of = |operation: Operation|
-        {
+        let of = |operation: Operation| {
             modifiers
                 .iter()
                 .filter(move |modifier| modifier.m_attribute == attribute && modifier.m_operation == operation)
@@ -292,8 +288,7 @@ impl Attributes
                 continue;
             };
 
-            modifiers.push(Modifier
-            {
+            modifiers.push(Modifier {
                 m_attribute: attribute,
                 m_id: text(entry, "Id"),
                 m_amount: entry.getDouble("Amount"),

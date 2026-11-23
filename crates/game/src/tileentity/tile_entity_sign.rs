@@ -14,12 +14,10 @@ pub struct SignExt
 
 pub fn fields(this: &TileEntity) -> &SignExt { this.ext::<SignExt>() }
 
-pub const CLASS: TileEntityClass = TileEntityClass
-{
+pub const CLASS: TileEntityClass = TileEntityClass {
     m_name: "TileEntitySign",
     m_parent: Some(&TILE_ENTITY),
-    writeToNBT: |this, nbt|
-    {
+    writeToNBT: |this, nbt| {
         (TILE_ENTITY.writeToNBT)(this, nbt);
 
         let text: [Option<JString>; 4] = fields(this).m_signText.get();
@@ -29,8 +27,7 @@ pub const CLASS: TileEntityClass = TileEntityClass
         nbt.setString("Text4", text[3].clone());
     },
 
-    readFromNBT: |this, nbt|
-    {
+    readFromNBT: |this, nbt| {
         let sign: &SignExt = fields(this);
         sign.m_editable.set(false);
         (TILE_ENTITY.readFromNBT)(this, nbt);
@@ -48,8 +45,7 @@ pub const CLASS: TileEntityClass = TileEntityClass
         }
     },
 
-    getDescriptionPacket: |this|
-    {
+    getDescriptionPacket: |this| {
         let mut astring: Vec<Option<JString>> = vec![None; 4];
         let text: [Option<JString>; 4] = fields(this).m_signText.get();
 
@@ -71,8 +67,7 @@ pub fn create() -> Rc<TileEntity>
 {
     let blank: Option<JString> = Some(JString::new());
 
-    let ext: SignExt = SignExt
-    {
+    let ext: SignExt = SignExt {
         m_signText: Field::new([blank.clone(), blank.clone(), blank.clone(), blank]),
         m_lineBeingEdited: Cell::new(-1),
         m_editable: Cell::new(true),

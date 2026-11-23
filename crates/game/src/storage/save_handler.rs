@@ -30,8 +30,7 @@ pub(crate) fn readWorldInfo(dir: &Path) -> Option<Rc<WorldInfo>>
             continue;
         }
 
-        let info: Option<Rc<WorldInfo>> = catchException(||
-        {
+        let info: Option<Rc<WorldInfo>> = catchException(|| {
             let nbttagcompound: Rc<NBTBase> = CompressedStreamTools::readCompressed(FileInputStream::open(&file1)?)?;
             let data: Rc<NBTBase> = nbttagcompound.compound().getCompoundTag("Data");
             Ok(Rc::new(WorldInfo::fromNBT(data.compound())))
@@ -83,8 +82,7 @@ impl SaveHandler
             file::mkdirs(&playersDirectory);
         }
 
-        let handler: Self = Self
-        {
+        let handler: Self = Self {
             m_saveDirectory: saveDirectory,
             m_playersDirectory: playersDirectory,
             m_dataDir: dataDir,
@@ -97,8 +95,7 @@ impl SaveHandler
 
     fn writeSessionLock(&self)
     {
-        let result: IoResult<()> = (||
-        {
+        let result: IoResult<()> = (|| {
             let file1: PathBuf = self.m_saveDirectory.join("session.lock");
             let mut dataoutputstream: DataOutputStream<FileOutputStream> =
                 DataOutputStream::new(FileOutputStream::create(&file1, false)?);
@@ -120,8 +117,7 @@ impl SaveHandler
     pub fn getPlayerData(&self, playerName: Option<&JString>) -> Option<Rc<NBTBase>>
     {
         let result: Result<IoResult<Option<Rc<NBTBase>>>, throwable::Throwable> =
-            throwable::catchThrowable(&throwable::EXCEPTION, ||
-            {
+            throwable::catchThrowable(&throwable::EXCEPTION, || {
                 let file1: PathBuf = self.m_playersDirectory.join(format!("{}.dat", JString::display(playerName)));
                 if file::exists(&file1)
                 {
@@ -149,8 +145,7 @@ impl SaveHandler
         let nbttagcompound1: Rc<NBTBase> = NBTTagCompound::create();
         nbttagcompound1.compound().setTag("Data", &nbttagcompound);
 
-        catchException(||
-        {
+        catchException(|| {
             let file1: PathBuf = self.m_saveDirectory.join("level.dat_new");
             let file2: PathBuf = self.m_saveDirectory.join("level.dat_old");
             let file3: PathBuf = self.m_saveDirectory.join("level.dat");
@@ -195,8 +190,7 @@ impl ISaveHandler for SaveHandler
 
     fn checkSessionLock(&self)
     {
-        let result: IoResult<()> = (||
-        {
+        let result: IoResult<()> = (|| {
             let file1: PathBuf = self.m_saveDirectory.join("session.lock");
             let mut datainputstream: DataInputStream<FileInputStream> =
                 DataInputStream::new(FileInputStream::open(&file1)?);
@@ -260,8 +254,7 @@ impl IPlayerFileData for SaveHandler
     fn writePlayerData(&self, player: &Rc<Entity>)
     {
         let result: Result<IoResult<()>, throwable::Throwable> =
-            throwable::catchThrowable(&throwable::EXCEPTION, ||
-            {
+            throwable::catchThrowable(&throwable::EXCEPTION, || {
                 let nbttagcompound: Rc<NBTBase> = NBTTagCompound::create();
                 player.writeToNBT(nbttagcompound.compound());
 

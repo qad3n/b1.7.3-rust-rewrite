@@ -11,8 +11,7 @@ const TAG_BYTES: usize = 4;
 fn key() -> &'static Zeroizing<[u8; KEY]>
 {
     static RUN_KEY: OnceLock<Zeroizing<[u8; KEY]>> = OnceLock::new();
-    RUN_KEY.get_or_init(||
-    {
+    RUN_KEY.get_or_init(|| {
         let mut key: Zeroizing<[u8; KEY]> = Zeroizing::new([0; KEY]);
         OsRng.fill_bytes(key.as_mut());
         key

@@ -21,8 +21,7 @@ impl EntityTracker
 {
     pub fn new(server: &Rc<MinecraftServer>, dimension: i32) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_trackedEntitySet: Field::new(JHashSet::new()),
             m_trackedEntityHashTable: RefCell::new(MCHash::new()),
             m_mcServer: Rc::clone(server),

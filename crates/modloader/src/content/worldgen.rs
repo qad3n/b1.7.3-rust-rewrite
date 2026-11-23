@@ -38,8 +38,7 @@ fn replaceable(id: &Identifier) -> Result<HashSet<i32>, String>
         .ok_or_else(|| format!("worldgen replaces {id}, which is neither a block nor a block tag"))
 }
 
-thread_local!
-{
+thread_local! {
     static FEATURES: RefCell<Vec<Feature>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -53,8 +52,7 @@ pub(crate) fn stableKey(id: &Identifier) -> i64
 
 pub fn add(id: &Identifier, spec: &WorldgenSpec) -> Result<(), String>
 {
-    let (block, dimension): (Option<i32>, Option<i32>) = crate::registry::with(|registries|
-    {
+    let (block, dimension): (Option<i32>, Option<i32>) = crate::registry::with(|registries| {
         (registries.blockId(&spec.block), registries.m_dimensions.numeric(&spec.dimension))
     });
     let block: i32 = block.ok_or_else(|| format!("worldgen block {} is not registered", spec.block))?;
@@ -70,14 +68,12 @@ pub fn add(id: &Identifier, spec: &WorldgenSpec) -> Result<(), String>
     let replaces: Option<HashSet<i32>> = spec.replaces.as_ref().map(replaceable).transpose()?;
 
     // features run in key order, so the order mods load in never changes what a chunk gets
-    FEATURES.with(|features|
-    {
+    FEATURES.with(|features| {
         let mut features: RefMut<Vec<Feature>> = features.borrow_mut();
         let at: usize = features.partition_point(|feature| feature.m_key < key);
         features.insert(
             at,
-            Feature
-            {
+            Feature {
                 m_id: id.clone(),
                 m_key: key,
                 m_kind: spec.kind,
@@ -105,8 +101,7 @@ pub fn populate(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let dimension: i32 = world.worldProvider().m_worldType.get();
 
-    FEATURES.with(|features|
-    {
+    FEATURES.with(|features| {
         for feature in features.borrow().iter().filter(|feature| feature.m_dimension == dimension)
         {
             place(world, feature, chunkX, chunkZ);
@@ -116,8 +111,7 @@ pub fn populate(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 
 pub fn keys(dimension: i32) -> Vec<(Identifier, i64)>
 {
-    FEATURES.with(|features|
-    {
+    FEATURES.with(|features| {
         features
             .borrow()
             .iter()
@@ -129,8 +123,7 @@ pub fn keys(dimension: i32) -> Vec<(Identifier, i64)>
 
 pub fn populateOne(world: &Rc<World>, chunkX: i32, chunkZ: i32, key: i64)
 {
-    FEATURES.with(|features|
-    {
+    FEATURES.with(|features| {
         if let Some(feature) = features.borrow().iter().find(|feature| feature.m_key == key)
         {
             place(world, feature, chunkX, chunkZ);

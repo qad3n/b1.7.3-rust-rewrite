@@ -14,8 +14,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 pub use texture_scale::TextureScale;
 
-thread_local!
-{
+thread_local! {
     static GL: RefCell<Option<Rc<bindings::Gl>>> = const { RefCell::new(None) };
     static CAPABILITIES: RefCell<Option<Rc<ContextCapabilities>>> = const { RefCell::new(None) };
 }
@@ -62,8 +61,7 @@ impl GLContext
         let extensions: String = GL11::glGetString(GL11::GL_EXTENSIONS).unwrap_or_default();
         let has = |name: &str| -> bool { extensions.split_ascii_whitespace().any(|extension| extension == name) };
 
-        let capabilities: ContextCapabilities = ContextCapabilities
-        {
+        let capabilities: ContextCapabilities = ContextCapabilities {
             GL_ARB_occlusion_query: has("GL_ARB_occlusion_query"),
             GL_ARB_vertex_buffer_object: has("GL_ARB_vertex_buffer_object"),
             GL_NV_fog_distance: has("GL_NV_fog_distance"),
@@ -79,8 +77,7 @@ impl GLContext
 
     pub fn getCapabilities() -> Rc<ContextCapabilities>
     {
-        CAPABILITIES.with(|current| current.borrow().clone()).unwrap_or_else(||
-        {
+        CAPABILITIES.with(|current| current.borrow().clone()).unwrap_or_else(|| {
             jvm::throwable::throw(&jvm::throwable::RUNTIME, "No OpenGL context found in the current thread.")
         })
     }

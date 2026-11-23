@@ -23,8 +23,7 @@ impl MovementInput
 {
     pub(crate) fn alloc(fromOptions: Option<FromOptions>) -> Self
     {
-        Self
-        {
+        Self {
             m_moveStrafe: Cell::new(0.0),
             m_moveForward: Cell::new(0.0),
             m_wasJumping: Cell::new(false),

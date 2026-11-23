@@ -30,12 +30,10 @@ fn onUpdate(this: &Rc<Entity>)
     entity_fx::ageParticle(this);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityPortalFX",
     m_parent: Some(&entity_fx::CLASS),
-    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways|
-    {
+    renderParticle: |this, tessellator, tickDelta, dx, dy, dz, forwards, sideways| {
         let mut f: f32 = entity_fx::lifeFraction(this, tickDelta);
         f = 1.0 - f;
         f *= f;
@@ -44,8 +42,7 @@ pub const CLASS: EntityClass = EntityClass
         entity_fx::renderParticle(this, tessellator, tickDelta, dx, dy, dz, forwards, sideways);
     },
 
-    getEntityBrightness: |this, tickDelta|
-    {
+    getEntityBrightness: |this, tickDelta| {
         let f: f32 = (ENTITY.getEntityBrightness)(this, tickDelta);
         let fields: &FXFields = fx(this);
         let mut f1: f32 = fields.m_particleAge.get() as f32 / fields.m_particleMaxAge.get() as f32;
@@ -59,8 +56,7 @@ pub const CLASS: EntityClass = EntityClass
 
 pub fn new(world: &Rc<World>, x: f64, y: f64, z: f64, velocityX: f64, velocityY: f64, velocityZ: f64) -> Rc<Entity>
 {
-    let portal: PortalFields = PortalFields
-    {
+    let portal: PortalFields = PortalFields {
         m_initialSize: Cell::new(0.0),
         m_initialX: Cell::new(0.0),
         m_initialY: Cell::new(0.0),

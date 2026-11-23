@@ -5,8 +5,7 @@ mod weather;
 use crate::client::Minecraft;
 use crate::controller::PlayerController;
 use crate::gui::ScaledResolution;
-use crate::render::
-{
+use crate::render::{
     ClippingHelperImpl, EffectRenderer, Frustrum, GLAllocation, ICamera, ItemRenderer, RenderGlobal, RenderHelper,
 };
 use crate::settings::{GameSettings, MouseFilter, MouseHelper};
@@ -22,8 +21,7 @@ use lwjgl::opengl::{Display, GL11};
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static ANAGLYPH_ENABLED: Cell<bool> = const { Cell::new(false) };
     static ANAGLYPH_FIELD: Cell<i32> = const { Cell::new(0) };
 }
@@ -81,8 +79,7 @@ impl EntityRenderer
 
     pub fn new(minecraft: &Rc<Minecraft>) -> Self
     {
-        Self
-        {
+        Self {
             m_mc: Rc::clone(minecraft),
             m_farPlaneDistance: Cell::new(0.0),
             m_itemRenderer: Rc::new(ItemRenderer::new(Rc::clone(minecraft))),

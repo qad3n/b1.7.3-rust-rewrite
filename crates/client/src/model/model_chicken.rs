@@ -23,8 +23,7 @@ impl ModelChicken
     {
         let n: f32 = 16.0;
 
-        Self
-        {
+        Self {
             m_base: ModelBaseFields::default(),
             m_head: ModelRenderer::new(0, 0).withBox(-2.0, -6.0, -2.0, 4, 6, 3, 0.0).at(0.0, -1.0 + n, -4.0),
             m_bill: ModelRenderer::new(14, 0).withBox(-2.0, -4.0, -4.0, 4, 2, 2, 0.0).at(0.0, -1.0 + n, -4.0),

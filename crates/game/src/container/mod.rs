@@ -24,8 +24,7 @@ use std::rc::{Rc, Weak};
 
 const OUTSIDE_WINDOW: i32 = -999;
 
-crate::vtable!
-{
+crate::vtable! {
     ContainerClass for Container
     {
         fn getStackInSlot(slot: i32) -> Option<Rc<ItemStack>>;
@@ -84,8 +83,7 @@ fn onCraftGuiClosed(_this: &Rc<Container>, player: &Rc<Entity>)
     }
 }
 
-pub const CONTAINER: ContainerClass = ContainerClass
-{
+pub const CONTAINER: ContainerClass = ContainerClass {
     m_name: "Container",
     m_parent: None,
     m_interfaces: &[],
@@ -114,8 +112,7 @@ impl Container
 {
     pub fn construct(class: &'static ContainerClass, ext: impl FnOnce(&Weak<Self>) -> Box<dyn Any>) -> Rc<Self>
     {
-        Rc::new_cyclic(|this| Self
-        {
+        Rc::new_cyclic(|this| Self {
             m_class: class,
             m_items: JArrayList::new(),
             m_slots: JArrayList::new(),

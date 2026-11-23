@@ -1,5 +1,4 @@
-use crate::argo::
-{
+use crate::argo::{
     JsonArrayNodeBuilder, JsonFieldBuilder, JsonListener, JsonNodeBuilder, JsonNodeBuilders, JsonObjectNodeBuilder,
     JsonRootNode, NodeContainer,
 };

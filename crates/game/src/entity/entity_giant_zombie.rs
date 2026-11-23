@@ -4,8 +4,7 @@ use crate::world::World;
 use jvm::string::JString;
 use std::rc::Rc;
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityGiantZombie",
     m_parent: Some(&entity_mob::CLASS),
     getBlockPathWeight: |this, x, y, z| this.world().getLightBrightness(x, y, z) - 0.5,

@@ -249,13 +249,11 @@ impl Minecraft
 
     pub fn cleanHeap(&self)
     {
-        let _ = catchThrowable(&THROWABLE, ||
-        {
+        let _ = catchThrowable(&THROWABLE, || {
             Self::releaseMemoryReservedForCrash();
             self.m_renderGlobal.get().orNpe().releaseGlLists();
         });
-        let _ = catchThrowable(&THROWABLE, ||
-        {
+        let _ = catchThrowable(&THROWABLE, || {
             AxisAlignedBB::clearCache();
             Vec3D::clearPool();
         });
@@ -270,8 +268,7 @@ impl Minecraft
         // mods get their shutdown event before the game tears down
         modloader::play::shutdown();
 
-        let result: Result<(), Throwable> = catchThrowable(&THROWABLE, ||
-        {
+        let result: Result<(), Throwable> = catchThrowable(&THROWABLE, || {
             self.statFileWriter().func_27175_b();
             self.statFileWriter().syncStats();
 
@@ -280,8 +277,7 @@ impl Minecraft
                 applet.clearApplet();
             }
 
-            let _ = catchThrowable(&EXCEPTION, ||
-            {
+            let _ = catchThrowable(&EXCEPTION, || {
                 if let Some(thread) = self.m_downloadResourcesThread.get()
                 {
                     thread.closeMinecraft();

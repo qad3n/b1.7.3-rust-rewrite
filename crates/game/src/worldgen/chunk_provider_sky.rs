@@ -1,7 +1,6 @@
 use crate::block::Block;
 use crate::world::{Chunk, IChunkProvider, World};
-use crate::worldgen::chunk_provider_generate::
-{
+use crate::worldgen::chunk_provider_generate::{
     chunk, chunkSeed, populateDecorations, populateOres, populateSnow, populateTrees, setFallInstantly,
 };
 use crate::worldgen::{BiomeGenBase, MapGenBase, WorldChunkManager, WorldGenFlowers, WorldGenerator, map_gen_caves};
@@ -47,8 +46,7 @@ impl ChunkProviderSky
         let cave: Rc<MapGenBase> = map_gen_caves::create();
         let random: Random = Random::withSeed(seed);
 
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_minLimitPerlinNoise: NoiseGeneratorOctaves::new(&random, 16),
             m_maxLimitPerlinNoise: NoiseGeneratorOctaves::new(&random, 16),
             m_perlinNoise1: NoiseGeneratorOctaves::new(&random, 8),

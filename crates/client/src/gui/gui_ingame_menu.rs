@@ -17,13 +17,11 @@ pub struct GuiIngameMenu
 
 fn fields(this: &GuiScreen) -> &GuiIngameMenu { this.ext::<GuiIngameMenu>() }
 
-pub const GUI_INGAME_MENU: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_INGAME_MENU: GuiScreenClass = GuiScreenClass {
     m_name: "GuiIngameMenu",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         fields(this).m_updateCounter2.set(0);
         this.m_controlList.clear();
 
@@ -56,8 +54,7 @@ pub const GUI_INGAME_MENU: GuiScreenClass = GuiScreenClass
         ));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         let mc: Rc<Minecraft> = this.mc();
         let id: i32 = button.m_id.get();
         if id == 0
@@ -95,14 +92,12 @@ pub const GUI_INGAME_MENU: GuiScreenClass = GuiScreenClass
         }
     },
 
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         (GUI_SCREEN.updateScreen)(this);
         fields(this).m_updateCounter.set(fields(this).m_updateCounter.get() + 1);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
 
         let menu: &GuiIngameMenu = fields(this);

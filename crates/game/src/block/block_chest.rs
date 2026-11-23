@@ -316,8 +316,7 @@ fn blockActivated(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, p
     true
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockChest",
     m_parent: Some(&block_container::CLASS),
     getBlockTexture,

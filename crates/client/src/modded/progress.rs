@@ -136,15 +136,13 @@ fn build(this: &GuiScreen)
     }
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiModProgress",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     initGui: |this| build(this),
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         let ext: &PageExt = fields(this);
         let count: usize = pages(this);
         match button.m_id.get()
@@ -158,8 +156,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
     },
 
     // the wheel turns pages without wrapping
-    mouseMovedOrUp: |this, mouseX, mouseY, button|
-    {
+    mouseMovedOrUp: |this, mouseX, mouseY, button| {
         let ext: &PageExt = fields(this);
         let last: usize = pages(this) - 1;
         match Mouse::getEventDWheel().signum()
@@ -173,8 +170,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         (GUI_SCREEN.mouseMovedOrUp)(this, mouseX, mouseY, button);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let ext: &PageExt = fields(this);
         this.drawDefaultBackground();
 
@@ -200,8 +196,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
 
 fn page(parent: &Rc<GuiScreen>, title: &'static str, rows: Vec<Row>) -> Rc<GuiScreen>
 {
-    let ext: PageExt = PageExt
-    {
+    let ext: PageExt = PageExt {
         m_parent: Rc::clone(parent),
         m_title: title,
         m_rows: rows,

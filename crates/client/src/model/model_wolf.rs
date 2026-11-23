@@ -30,13 +30,11 @@ impl ModelWolf
         let f: f32 = 0.0;
         let f1: f32 = 13.5;
 
-        let leg = |x: f32, z: f32| -> ModelRenderer
-        {
+        let leg = |x: f32, z: f32| -> ModelRenderer {
             ModelRenderer::new(0, 18).withBox(-1.0, 0.0, -1.0, 2, 8, 2, f).at(x, 16.0, z)
         };
 
-        Self
-        {
+        Self {
             m_base: ModelBaseFields::default(),
             m_wolfHeadMain: ModelRenderer::new(0, 0).withBox(-3.0, -3.0, -2.0, 6, 6, 4, f).at(-1.0, f1, -7.0),
             m_wolfBody: ModelRenderer::new(18, 14).withBox(-4.0, -2.0, -3.0, 6, 9, 6, f).at(0.0, 14.0, 2.0),

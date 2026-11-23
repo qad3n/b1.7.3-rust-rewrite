@@ -7,8 +7,7 @@ use std::path::PathBuf;
 
 const CACHE_DIR: &str = "assets";
 
-thread_local!
-{
+thread_local! {
     // mods whose converted cache is current, by id
     static READY: RefCell<HashMap<String, PathBuf>> = RefCell::new(HashMap::new());
 }

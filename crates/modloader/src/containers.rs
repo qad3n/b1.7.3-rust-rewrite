@@ -28,8 +28,7 @@ pub struct CraftSlot
     pub m_y: i32,
 }
 
-thread_local!
-{
+thread_local! {
     static CRAFT_SLOTS: RefCell<HashMap<Identifier, CraftSlot>> = RefCell::new(HashMap::new());
 }
 
@@ -170,15 +169,13 @@ fn transfer(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
     Some(copy)
 }
 
-pub const MOD_CONTAINER: ContainerClass = ContainerClass
-{
+pub const MOD_CONTAINER: ContainerClass = ContainerClass {
     m_name: "ModContainer",
     m_parent: Some(&CONTAINER),
     m_interfaces: &[],
     getStackInSlot: transfer,
     isUsableByPlayer: |this, player| ext(this).m_inventory.canInteractWith(player),
-    onCraftGuiClosed: |this, player|
-    {
+    onCraftGuiClosed: |this, player| {
         (CONTAINER.onCraftGuiClosed)(this, player);
 
         let container: &ModContainer = ext(this);
@@ -211,10 +208,8 @@ pub fn create(
     let ownSlots: i32 = screen.m_spec.slots.len() as i32;
     let modSlots: i32 = ownSlots + i32::from(craft.is_some());
 
-    let this: Rc<Container> = Container::construct(&MOD_CONTAINER, |_|
-    {
-        Box::new(ModContainer
-        {
+    let this: Rc<Container> = Container::construct(&MOD_CONTAINER, |_| {
+        Box::new(ModContainer {
             m_inventory: Rc::clone(&inventory),
             m_screen: Rc::clone(screen),
             m_modSlots: modSlots,

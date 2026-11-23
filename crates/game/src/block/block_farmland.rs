@@ -67,12 +67,10 @@ fn isWaterNearby(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
     false
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockFarmland",
     m_parent: Some(&BLOCK),
-    getCollisionBoundingBoxFromPool: |_, _, x, y, z|
-    {
+    getCollisionBoundingBoxFromPool: |_, _, x, y, z| {
         Some(AxisAlignedBB::getBoundingBoxFromPool(
             x as f64,
             y as f64,
@@ -84,8 +82,7 @@ pub const CLASS: BlockClass = BlockClass
     },
     isOpaqueCube: |_| false,
     renderAsNormalBlock: |_| false,
-    getBlockTextureFromSideAndMetadata: |this, face, metadata|
-    {
+    getBlockTextureFromSideAndMetadata: |this, face, metadata| {
         if face == 1 && metadata > 0
         {
             return this.m_blockIndexInTexture.get() - 1;
@@ -98,8 +95,7 @@ pub const CLASS: BlockClass = BlockClass
         2
     },
     updateTick,
-    onEntityWalking: |_, world, x, y, z, entity|
-    {
+    onEntityWalking: |_, world, x, y, z, entity| {
         // mobs trample farmland only while mob griefing is on
         let trampling: bool = entity.instanceOf("EntityPlayer") || world.rule(GameRule::MOB_GRIEFING);
         if trampling && world.m_rand.nextIntBounded(4) == 0
@@ -108,8 +104,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    onNeighborBlockChange: |this, world, x, y, z, neighborBlock|
-    {
+    onNeighborBlockChange: |this, world, x, y, z, neighborBlock| {
         (BLOCK.onNeighborBlockChange)(this, world, x, y, z, neighborBlock);
 
         if world.getBlockMaterial(x, y + 1, z).isSolid()

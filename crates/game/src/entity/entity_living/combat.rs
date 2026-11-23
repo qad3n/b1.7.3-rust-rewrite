@@ -229,8 +229,7 @@ fn dropLoot(this: &Rc<Entity>, killer: Option<&Rc<Entity>>)
     };
 
     let world: Rc<World> = this.world();
-    let context: loot::LootContext = loot::LootContext
-    {
+    let context: loot::LootContext = loot::LootContext {
         m_world: Some(&world),
         m_entity: Some(this),
         m_killer: killer,

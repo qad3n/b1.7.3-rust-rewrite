@@ -2,12 +2,10 @@ use crate::entity::entity_egg;
 use crate::item::{ITEM, Item, ItemClass};
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemEgg",
     m_parent: Some(&ITEM),
-    onItemRightClick: |_, stack, world, player|
-    {
+    onItemRightClick: |_, stack, world, player| {
         stack.m_stackSize.set(stack.m_stackSize.get() - 1);
         world.playSoundAtEntity(player, "random.bow", 0.5, 0.4 / (Item::itemRand().nextFloat() * 0.4 + 0.8));
 

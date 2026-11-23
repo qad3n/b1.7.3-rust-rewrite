@@ -4,8 +4,7 @@ use jvm::floating_decimal::doubleToString;
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static VECTOR_LIST: JArrayList<Rc<Vec3D>> = JArrayList::new();
     static NEXT_VECTOR: Cell<i32> = const { Cell::new(0) };
 }
@@ -31,8 +30,7 @@ impl Vec3D
 
     pub fn createVector(x: f64, y: f64, z: f64) -> Rc<Self>
     {
-        VECTOR_LIST.with(|list|
-        {
+        VECTOR_LIST.with(|list| {
             let next: i32 = NEXT_VECTOR.with(Cell::get);
             if next >= list.size()
             {

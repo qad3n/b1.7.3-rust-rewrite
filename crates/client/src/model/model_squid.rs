@@ -19,8 +19,7 @@ impl ModelSquid
         body.m_rotationPointY.set(body.m_rotationPointY.get() + (24 + n) as f32);
 
         let tentacles: Vec<ModelRenderer> = (0..TENTACLES)
-            .map(|i|
-            {
+            .map(|i| {
                 let mut d: f64 = i as f64 * PI * 2.0 / TENTACLES as f64;
                 let f: f32 = jvm::math::cos(d) as f32 * 5.0;
                 let f2: f32 = jvm::math::sin(d) as f32 * 5.0;

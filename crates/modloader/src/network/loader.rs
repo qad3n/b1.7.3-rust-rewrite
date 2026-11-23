@@ -171,8 +171,7 @@ pub(crate) fn clientHandler<T: for<'de> Deserialize<'de> + 'static>(apply: fn(T)
     })
 }
 
-thread_local!
-{
+thread_local! {
     static SERVER_TICK: std::cell::Cell<i32> = const { std::cell::Cell::new(0) };
     // spawns that reached a client still joining its world, replayed once the world is there
     static PENDING_SPAWNS: std::cell::RefCell<Vec<SpawnEntity>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -329,8 +328,7 @@ pub fn sendScreen(player: &Rc<Entity>, request: OpenRequest, window: i32) -> Res
 
     if crate::netsync::peerHasChannel(player.m_entityId.get(), &named)
     {
-        let message: OpenNamedScreen = OpenNamedScreen
-        {
+        let message: OpenNamedScreen = OpenNamedScreen {
             screen: request.m_screen.m_id.to_string(),
             window,
             pos: request.m_pos,
@@ -394,8 +392,7 @@ fn tick(message: Tick) { game::entity::remote::setServerTick(Some(message.tick))
 
 pub fn sendTick()
 {
-    let tick: i32 = SERVER_TICK.with(|cell|
-    {
+    let tick: i32 = SERVER_TICK.with(|cell| {
         cell.set(cell.get().wrapping_add(1));
         cell.get()
     });
@@ -437,8 +434,7 @@ pub fn register()
 
     for (name, handler) in channels
     {
-        super::registerChannel(Channel
-        {
+        super::registerChannel(Channel {
             m_id: id(name),
             m_version: "1".to_owned(),
             m_direction: ChannelDirection::ToClient,
@@ -447,8 +443,7 @@ pub fn register()
         });
     }
 
-    super::registerChannel(Channel
-    {
+    super::registerChannel(Channel {
         m_id: id(STOP_USING),
         m_version: "1".to_owned(),
         m_direction: ChannelDirection::ToServer,

@@ -1,5 +1,4 @@
-use super::
-{
+use super::{
     PlayerFields, addStat, destroyCurrentEquippedItem, dropPlayerItemWithRandomChoice, fields, getCurrentEquippedItem,
     inventory,
 };

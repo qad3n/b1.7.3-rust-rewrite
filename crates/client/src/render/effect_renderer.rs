@@ -27,8 +27,7 @@ impl EffectRenderer
 {
     pub fn new(world: Option<Rc<World>>, textureManager: &Rc<RenderEngine>) -> Self
     {
-        let effectRenderer: Self = Self
-        {
+        let effectRenderer: Self = Self {
             m_worldObj: Field::new(None),
             m_fxLayers: [JArrayList::new(), JArrayList::new(), JArrayList::new(), JArrayList::new()],
             m_renderer: Rc::clone(textureManager),

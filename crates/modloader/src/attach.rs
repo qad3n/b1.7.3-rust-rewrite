@@ -27,8 +27,7 @@ struct Changes
     m_seen: HashSet<(Holder, Identifier)>,
 }
 
-thread_local!
-{
+thread_local! {
     static DECLARED: RefCell<BTreeMap<Identifier, Declared>> = const { RefCell::new(BTreeMap::new()) };
     // values of the world as a whole that are not saved, and a client's copy of the world's synced values
     static SCRATCH: RefCell<HashMap<(Holder, Identifier), Vec<u8>>> = RefCell::new(HashMap::new());
@@ -42,8 +41,7 @@ pub fn declare(owner: &str, name: Identifier, spec: AttachmentSpec) -> Result<()
         return Err(format!("{name} is outside the namespace {owner}"));
     }
 
-    DECLARED.with(|declared|
-    {
+    DECLARED.with(|declared| {
         let mut declared = declared.borrow_mut();
         if declared.contains_key(&name)
         {
@@ -114,8 +112,7 @@ fn scratch(holder: Holder, name: &Identifier) -> Option<Vec<u8>>
 
 fn setScratch(holder: Holder, name: &Identifier, data: Option<Vec<u8>>)
 {
-    SCRATCH.with(|values|
-    {
+    SCRATCH.with(|values| {
         let mut values = values.borrow_mut();
         match data
         {
@@ -256,8 +253,7 @@ pub fn tileDataChanged(dimension: i32, pos: BlockPos)
 
 fn queue(holder: Holder, name: Identifier)
 {
-    CHANGED.with(|changed|
-    {
+    CHANGED.with(|changed| {
         let mut changed = changed.borrow_mut();
         if changed.m_seen.insert((holder, name.clone()))
         {
@@ -278,8 +274,7 @@ fn middle(x: i32, z: i32) -> [f64; 3] { [f64::from(x * CHUNK + CHUNK / 2), 0.0, 
 // once a server tick: every synced value that changed goes, as it stands now, to the players who can see its holder
 pub fn flush()
 {
-    let changes: Vec<(Holder, Identifier)> = CHANGED.with(|changed|
-    {
+    let changes: Vec<(Holder, Identifier)> = CHANGED.with(|changed| {
         let mut changed = changed.borrow_mut();
         changed.m_seen.clear();
         std::mem::take(&mut changed.m_order)
@@ -320,8 +315,7 @@ pub fn flush()
                 if let Some(world) = context::world(world)
                 {
                     let at: [f64; 3] = [f64::from(pos.x), f64::from(pos.y), f64::from(pos.z)];
-                    crate::network::behindChunks(||
-                    {
+                    crate::network::behindChunks(|| {
                         crate::network::sendNear(&channel(), &world, at, crate::network::Reach::Column, &bytes);
                     });
                 }
@@ -331,8 +325,7 @@ pub fn flush()
             {
                 if let Some(world) = context::world(world)
                 {
-                    crate::network::behindChunks(||
-                    {
+                    crate::network::behindChunks(|| {
                         crate::network::sendNear(
                             &channel(),
                             &world,
@@ -447,8 +440,7 @@ pub fn received(message: AttachmentChange)
 // who declared what, for the registry report
 pub fn declared() -> Vec<(Identifier, String, AttachmentSpec)>
 {
-    DECLARED.with(|declared|
-    {
+    DECLARED.with(|declared| {
         declared.borrow().iter().map(|(name, row)| (name.clone(), row.m_owner.clone(), row.m_spec)).collect()
     })
 }

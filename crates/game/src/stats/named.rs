@@ -67,8 +67,7 @@ pub struct Progress
     m_achievements: RefCell<BTreeSet<String>>,
 }
 
-thread_local!
-{
+thread_local! {
     static ACHIEVEMENTS: RefCell<Vec<Rc<ModAchievement>>> = const { RefCell::new(Vec::new()) };
     static STATS: RefCell<Vec<Rc<ModStat>>> = const { RefCell::new(Vec::new()) };
     // achievements this client saw unlock, the client shows each once as beta's toast
@@ -120,8 +119,7 @@ pub fn value(player: &Entity, name: &str) -> i32
 
 pub fn registerStat(stat: ModStat)
 {
-    STATS.with(|list|
-    {
+    STATS.with(|list| {
         let mut list: RefMut<Vec<Rc<ModStat>>> = list.borrow_mut();
         list.retain(|old| old.m_name != stat.m_name);
         list.push(Rc::new(stat));
@@ -140,8 +138,7 @@ pub fn custom(name: &str) -> bool { !name.contains('/') }
 
 pub fn registerAchievement(achievement: ModAchievement)
 {
-    ACHIEVEMENTS.with(|list|
-    {
+    ACHIEVEMENTS.with(|list| {
         let mut list: RefMut<Vec<Rc<ModAchievement>>> = list.borrow_mut();
         list.retain(|old| old.m_name != achievement.m_name);
         list.push(Rc::new(achievement));
@@ -186,8 +183,7 @@ pub fn unlock(player: &Entity, name: &str) -> bool
 // the next mod achievement to announce as a beta style toast, built as a display only stat
 pub fn nextToast() -> Option<Rc<StatBase>>
 {
-    let achievement: Rc<ModAchievement> = TOASTS.with(|toasts|
-    {
+    let achievement: Rc<ModAchievement> = TOASTS.with(|toasts| {
         let mut toasts: RefMut<Vec<Rc<ModAchievement>>> = toasts.borrow_mut();
         (!toasts.is_empty()).then(|| toasts.remove(0))
     })?;

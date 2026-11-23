@@ -28,8 +28,7 @@ struct Router
     m_toPlayers: HashMap<i32, WireSender>,
 }
 
-thread_local!
-{
+thread_local! {
     static ROUTER: RefCell<Router> = RefCell::new(Router::default());
 }
 
@@ -40,8 +39,7 @@ pub fn registerChannel(channel: Channel)
 
 pub fn channels() -> Vec<(Identifier, String, ChannelDirection)>
 {
-    ROUTER.with(|router|
-    {
+    ROUTER.with(|router| {
         let mut list: Vec<(Identifier, String, ChannelDirection)> = router
             .borrow()
             .m_channels
@@ -62,8 +60,7 @@ pub fn setLocalPlayer(player: Option<Rc<Entity>>) { ROUTER.with(|router| router.
 
 fn handler(channel: &Identifier, onServer: bool) -> Option<Handler>
 {
-    ROUTER.with(|router|
-    {
+    ROUTER.with(|router| {
         let router: std::cell::Ref<Router> = router.borrow();
         let channel: &Channel = router.m_channels.get(channel)?;
 
@@ -180,8 +177,7 @@ pub fn sendToConnection(player: i32, channel: &Identifier, data: &[u8]) -> bool
     })
 }
 
-thread_local!
-{
+thread_local! {
     static BEHIND_CHUNKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
@@ -244,8 +240,7 @@ pub fn localPlayer() -> Option<Rc<Entity>> { ROUTER.with(|router| router.borrow(
 
 pub fn channelInfo(id: &Identifier) -> Option<(String, ChannelDirection)>
 {
-    ROUTER.with(|router|
-    {
+    ROUTER.with(|router| {
         router.borrow().m_channels.get(id).map(|channel| (channel.m_version.clone(), channel.m_direction))
     })
 }

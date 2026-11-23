@@ -5,8 +5,7 @@ use crate::state::{self, ModRuntime, Phase};
 use crate::{commands, dimensions, events, keybinds, persist, screens, services, structures};
 use game::entity::Entity;
 use mod_protocol::Identifier;
-use mod_protocol::abi::
-{
+use mod_protocol::abi::{
     EntityRequest, GuestCall, HostCall, HostReply, InventoryRequest, MetaRequest, NetRequest, PlayerRequest,
     ScreenRequest, SharedRequest, StoredRequest, Target, ViewerRequest, WorldgenRequest,
 };
@@ -29,8 +28,7 @@ fn beforeRunning() -> Result<(), String>
 
 fn channelHandler(modIndex: usize, handler: u32) -> network::Handler
 {
-    Rc::new(move |player: &Rc<Entity>, data: &[u8]|
-    {
+    Rc::new(move |player: &Rc<Entity>, data: &[u8]| {
         if let Some(runtime) = state::modAt(modIndex)
         {
             let call: GuestCall = GuestCall::Channel { handler, player: player.m_entityId.get(), data: data.to_vec() };
@@ -130,13 +128,11 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Net(NetRequest::RegisterChannel { name, version, direction, handler }) =>
         {
-            unit(beforeRunning().and_then(|()| runtime.own(&name)).map(|id|
-            {
+            unit(beforeRunning().and_then(|()| runtime.own(&name)).map(|id| {
                 let onServer: bool = matches!(direction, ChannelDirection::ToServer | ChannelDirection::Both);
                 let onClient: bool = matches!(direction, ChannelDirection::ToClient | ChannelDirection::Both);
 
-                network::registerChannel(Channel
-                {
+                network::registerChannel(Channel {
                     m_id: id,
                     m_version: version,
                     m_direction: direction,
@@ -343,15 +339,13 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             HostReply::Unit
         }
 
-        HostCall::Stored(StoredRequest::PlayerData { player, key }) => ok(crate::host::worldPlayer(player), |player|
-        {
+        HostCall::Stored(StoredRequest::PlayerData { player, key }) => ok(crate::host::worldPlayer(player), |player| {
             HostReply::Bytes(crate::entities::data(&player, &persist::playerKey(runtime.id(), &key)))
         }),
 
         HostCall::Stored(StoredRequest::SetPlayerData { player, key, data }) =>
         {
-            unit(crate::host::worldPlayer(player).map(|player|
-            {
+            unit(crate::host::worldPlayer(player).map(|player| {
                 crate::entities::setData(&player, &persist::playerKey(runtime.id(), &key), data);
             }))
         }

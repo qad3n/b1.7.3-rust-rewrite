@@ -64,8 +64,7 @@ struct VanillaRow
 
 // the b1.9 potions whose effect beta gameplay has an attribute or pulse for, with their colours and icon indices
 const VANILLA: [VanillaRow; 7] = [
-    VanillaRow
-    {
+    VanillaRow {
         m_name: "minecraft:speed",
         m_color: 0x7CAFC6,
         m_beneficial: true,
@@ -74,8 +73,7 @@ const VANILLA: [VanillaRow; 7] = [
         m_interval: 0,
         m_amount: 0,
     },
-    VanillaRow
-    {
+    VanillaRow {
         m_name: "minecraft:slowness",
         m_color: 0x5A6C81,
         m_beneficial: false,
@@ -84,8 +82,7 @@ const VANILLA: [VanillaRow; 7] = [
         m_interval: 0,
         m_amount: 0,
     },
-    VanillaRow
-    {
+    VanillaRow {
         m_name: "minecraft:haste",
         m_color: 0xD9C043,
         m_beneficial: true,
@@ -94,8 +91,7 @@ const VANILLA: [VanillaRow; 7] = [
         m_interval: 0,
         m_amount: 0,
     },
-    VanillaRow
-    {
+    VanillaRow {
         m_name: "minecraft:mining_fatigue",
         m_color: 0x4A4217,
         m_beneficial: false,
@@ -104,8 +100,7 @@ const VANILLA: [VanillaRow; 7] = [
         m_interval: 0,
         m_amount: 0,
     },
-    VanillaRow
-    {
+    VanillaRow {
         m_name: "minecraft:strength",
         m_color: 0x932423,
         m_beneficial: true,
@@ -114,8 +109,7 @@ const VANILLA: [VanillaRow; 7] = [
         m_interval: 0,
         m_amount: 0,
     },
-    VanillaRow
-    {
+    VanillaRow {
         m_name: "minecraft:weakness",
         m_color: 0x484D48,
         m_beneficial: false,
@@ -124,8 +118,7 @@ const VANILLA: [VanillaRow; 7] = [
         m_interval: 0,
         m_amount: 0,
     },
-    VanillaRow
-    {
+    VanillaRow {
         m_name: "minecraft:regeneration",
         m_color: 0xCD5CAB,
         m_beneficial: true,
@@ -136,15 +129,13 @@ const VANILLA: [VanillaRow; 7] = [
     },
 ];
 
-thread_local!
-{
+thread_local! {
     static TYPES: RefCell<Vec<Rc<EffectType>>> = RefCell::new(VANILLA.iter().map(vanilla).collect());
 }
 
 fn vanilla(row: &VanillaRow) -> Rc<EffectType>
 {
-    Rc::new(EffectType
-    {
+    Rc::new(EffectType {
         m_name: row.m_name.to_owned(),
         m_color: row.m_color,
         m_beneficial: row.m_beneficial,
@@ -161,8 +152,7 @@ pub fn names() -> Vec<String> { VANILLA.iter().map(|row| row.m_name.to_owned()).
 
 pub fn register(effect: EffectType)
 {
-    TYPES.with(|types|
-    {
+    TYPES.with(|types| {
         let mut types: RefMut<Vec<Rc<EffectType>>> = types.borrow_mut();
         types.retain(|old| old.m_name != effect.m_name);
         types.push(Rc::new(effect));
@@ -246,8 +236,7 @@ impl Effects
                 continue;
             };
 
-            active.push(ActiveEffect
-            {
+            active.push(ActiveEffect {
                 m_effect: effect,
                 m_level: entry.getInteger("Level"),
                 m_ticks: entry.getInteger("Ticks"),
@@ -304,8 +293,7 @@ pub fn remove(entity: &Rc<Entity>, name: &str)
         return;
     };
 
-    let removed: Vec<Rc<EffectType>> =
-    {
+    let removed: Vec<Rc<EffectType>> = {
         let mut active: RefMut<Vec<ActiveEffect>> = living.m_effects.m_active.borrow_mut();
         let gone: Vec<Rc<EffectType>> =
             active.iter().filter(|old| old.m_effect.m_name == name).map(|old| Rc::clone(&old.m_effect)).collect();
@@ -338,8 +326,7 @@ fn applyModifiers(entity: &Entity, effect: &EffectType, level: i32)
 
     for (attribute, amount, operation) in &effect.m_modifiers
     {
-        living.m_attributes.set(Modifier
-        {
+        living.m_attributes.set(Modifier {
             m_attribute: *attribute,
             m_id: modifierId(effect),
             m_amount: amount * (level + 1) as f64,

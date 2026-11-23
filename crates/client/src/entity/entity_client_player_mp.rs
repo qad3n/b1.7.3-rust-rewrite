@@ -5,8 +5,7 @@ use game::entity::entity_living::LivingFields;
 use game::entity::entity_player::PlayerFields;
 use game::entity::{Entity, EntityClass, entity_living, entity_player};
 use game::math::math_helper;
-use game::network::packets::
-{
+use game::network::packets::{
     Packet3Chat, Packet9Respawn, Packet10Flying, Packet11PlayerPosition, Packet12PlayerLook, Packet13PlayerLookMove,
     Packet14BlockDig, Packet18Animation, Packet19EntityAction, Packet101CloseWindow,
 };
@@ -190,8 +189,7 @@ pub fn incrementRemoteStat(this: &Rc<Entity>, stat: Option<&Rc<StatBase>>, amoun
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityClientPlayerMP",
     m_parent: Some(&entity_player_sp::CLASS),
     attackEntityFrom: |_, _, _| false,
@@ -199,8 +197,7 @@ pub const CLASS: EntityClass = EntityClass
     onUpdate,
     dropCurrentItem: |this| sendQueue(this).addToSendQueue(Box::new(Packet14BlockDig::new(4, 0, 0, 0, 0))),
     joinEntityItemWithWorld: |_, _| {},
-    sendChatMessage: |this, content|
-    {
+    sendChatMessage: |this, content| {
         // a password never goes through chat, the change runs on the auth channel
         if content.trim().eq_ignore_ascii_case("/password")
         {
@@ -211,36 +208,31 @@ pub const CLASS: EntityClass = EntityClass
         sendQueue(this).addToSendQueue(Box::new(Packet3Chat::new(JString::from(content))));
     },
 
-    swingItem: |this|
-    {
+    swingItem: |this| {
         (entity_player_sp::CLASS.swingItem)(this);
         sendQueue(this).addToSendQueue(Box::new(Packet18Animation::new(this, 1)));
     },
 
-    respawnPlayer: |this|
-    {
+    respawnPlayer: |this| {
         sendInventoryChanged(this);
 
         let dimension: i8 = entity_player::fields(this).m_dimension.get() as i8;
         sendQueue(this).addToSendQueue(Box::new(Packet9Respawn::new(dimension)));
     },
 
-    damageEntity: |this, amount|
-    {
+    damageEntity: |this, amount| {
         let living: &LivingFields = entity_living::fields(this);
         living.m_health.set(living.m_health.get() - amount);
     },
 
-    closeScreen: |this|
-    {
+    closeScreen: |this| {
         let windowId: i32 = entity_player::fields(this).m_craftingInventory.get().orNpe().m_windowId.get();
         sendQueue(this).addToSendQueue(Box::new(Packet101CloseWindow::new(windowId)));
         entity_player::inventory(this).setItemStack(None);
         (entity_player_sp::CLASS.closeScreen)(this);
     },
 
-    setHealth: |this, health|
-    {
+    setHealth: |this, health| {
         let mp: &ClientPlayerMPFields = fields(this);
         if mp.m_healthInitialized.get()
         {
@@ -253,8 +245,7 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
 
-    addStat: |this, stat, amount|
-    {
+    addStat: |this, stat, amount| {
         let Some(stat) = stat
         else
         {
@@ -276,8 +267,7 @@ pub fn new(
     networkHandler: &Rc<NetClientHandler>,
 ) -> Rc<Entity>
 {
-    let mp: ClientPlayerMPFields = ClientPlayerMPFields
-    {
+    let mp: ClientPlayerMPFields = ClientPlayerMPFields {
         m_sendQueue: Rc::clone(networkHandler),
         m_ticksSinceSendInventory: Cell::new(0),
         m_healthInitialized: Cell::new(false),
@@ -292,8 +282,7 @@ pub fn new(
         m_ticksSinceSendOnGround: Cell::new(0),
     };
 
-    let ext: PlayerSPExt = PlayerSPExt
-    {
+    let ext: PlayerSPExt = PlayerSPExt {
         m_living: LivingFields::default(),
         m_player: PlayerFields::default(),
         m_sp: entity_player_sp::spFields(minecraft),

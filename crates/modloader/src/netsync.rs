@@ -2,8 +2,7 @@ use crate::state::{self, ModRuntime};
 use crate::{network, registry};
 use mod_protocol::Identifier;
 pub use mod_protocol::handshake::LOADER_MAGIC;
-use mod_protocol::handshake::
-{
+use mod_protocol::handshake::{
     ChannelEntry, ConfigSync, Control, DataSync, Hello, ModEntry, ModSide, RegistrySnapshot, acks,
 };
 use mod_protocol::spec::RecipeSpec;
@@ -53,8 +52,7 @@ pub fn localHello(includeServerMods: bool) -> Hello
         .iter()
         .filter(|runtime| runtime.isActive())
         .filter(|runtime| includeServerMods || runtime.m_manifest.side.wire() != ModSide::Server)
-        .map(|runtime| ModEntry
-        {
+        .map(|runtime| ModEntry {
             id: runtime.id().to_owned(),
             version: runtime.m_manifest.version.clone(),
             side: runtime.m_manifest.side.wire(),
@@ -70,8 +68,7 @@ pub fn localHello(includeServerMods: bool) -> Hello
     Hello { loader_version: crate::LOADER_VERSION.to_owned(), mods, channels }
 }
 
-thread_local!
-{
+thread_local! {
     static STRICT_MODS: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -224,8 +221,7 @@ pub fn kickMessage(problems: &[String]) -> String { format!("Mod mismatch: {}", 
 
 fn recipeTable() -> Vec<(Identifier, RecipeSpec)>
 {
-    registry::with(|registries|
-    {
+    registry::with(|registries| {
         registries
             .m_recipes
             .modded()
@@ -246,12 +242,10 @@ fn dataHash() -> String
 
 fn configSync() -> ConfigSync
 {
-    ConfigSync
-    {
+    ConfigSync {
         values: state::mods()
             .iter()
-            .map(|runtime|
-            {
+            .map(|runtime| {
                 (
                     runtime.id().to_owned(),
                     toml::to_string(&runtime.m_config.borrow().serverValues()).unwrap_or_default(),
@@ -304,8 +298,7 @@ impl ServerSession
 
         send(sender, &Control::Hello(localHello(false)));
         send(sender, &Control::Channels(channels.clone()));
-        Self
-        {
+        Self {
             m_who: who,
             m_step: ServerStep::Hello,
             m_peer: None,
@@ -432,8 +425,7 @@ struct ClientState
     m_local: Option<RegistrySnapshot>,
 }
 
-thread_local!
-{
+thread_local! {
     static CLIENT: RefCell<ClientState> = RefCell::new(ClientState::default());
 }
 
@@ -461,8 +453,7 @@ pub fn clientConnected(raw: RawSender)
         return;
     }
 
-    CLIENT.with(|client|
-    {
+    CLIENT.with(|client| {
         let mut client: RefMut<ClientState> = client.borrow_mut();
         client.m_raw = Some(Rc::clone(&raw));
         client.m_modded = false;
@@ -470,8 +461,7 @@ pub fn clientConnected(raw: RawSender)
         client.m_serverChannels.clear();
     });
 
-    network::setServerConnection(Some(Box::new(move |id: &Identifier, data: Vec<u8>|
-    {
+    network::setServerConnection(Some(Box::new(move |id: &Identifier, data: Vec<u8>| {
         if let Some(index) = clientChannelIndex(id)
         {
             let (channel, body): (u32, Vec<u8>) = wire::compress(index, &data);
@@ -528,8 +518,7 @@ pub fn clientDisconnected()
     network::setServerConnection(None);
     CLIENT.with(|client| client.borrow_mut().m_raw = None);
 
-    let local: Option<RegistrySnapshot> = CLIENT.with(|client|
-    {
+    let local: Option<RegistrySnapshot> = CLIENT.with(|client| {
         let mut client: RefMut<ClientState> = client.borrow_mut();
         client.m_modded = false;
         client.m_channels.clear();
@@ -622,8 +611,7 @@ fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Op
                 return Some(problems.join(", "));
             }
 
-            CLIENT.with(|client|
-            {
+            CLIENT.with(|client| {
                 client.borrow_mut().m_serverChannels =
                     server.channels.iter().map(|entry| (entry.id.clone(), entry.version.clone())).collect()
             });
@@ -638,8 +626,7 @@ fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Op
             let missing: Vec<String> = crate::remap::apply(&snapshot);
             let mut required: Vec<String> = missing
                 .into_iter()
-                .filter(|entry|
-                {
+                .filter(|entry| {
                     entry
                         .split_whitespace()
                         .nth(1)
@@ -748,8 +735,7 @@ fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Op
 // play traffic to the server goes out under the index the server assigned to the channel
 pub fn clientChannelIndex(id: &Identifier) -> Option<u32>
 {
-    CLIENT.with(|client|
-    {
+    CLIENT.with(|client| {
         client.borrow().m_channels.iter().position(|channel| channel == id).map(|index| index as u32 + 1)
     })
 }
@@ -762,8 +748,7 @@ fn sameVersion(id: &Identifier, version: &str) -> bool
 
 pub fn serverHasChannel(id: &Identifier) -> bool
 {
-    CLIENT.with(|client|
-    {
+    CLIENT.with(|client| {
         client.borrow().m_serverChannels.iter().any(|(channel, version)| channel == id && sameVersion(id, version))
     })
 }
@@ -775,8 +760,7 @@ struct Connection
     m_budget: usize,
 }
 
-thread_local!
-{
+thread_local! {
     static CONNECTIONS: RefCell<HashMap<i32, Connection>> = RefCell::new(HashMap::new());
 }
 
@@ -786,8 +770,7 @@ pub fn serverPlayerJoined(player: i32, session: &ServerSession, raw: Rc<dyn Fn(u
     let channels: Vec<Identifier> = session.channels().to_vec();
     let peerChannels: Vec<Identifier> = session
         .peer()
-        .map(|peer|
-        {
+        .map(|peer| {
             peer.channels
                 .iter()
                 .filter(|entry| sameVersion(&entry.id, &entry.version))
@@ -796,8 +779,7 @@ pub fn serverPlayerJoined(player: i32, session: &ServerSession, raw: Rc<dyn Fn(u
         })
         .unwrap_or_default();
 
-    CONNECTIONS.with(|connections|
-    {
+    CONNECTIONS.with(|connections| {
         connections
             .borrow_mut()
             .insert(player, Connection { m_channels: channels.clone(), m_peerChannels: peerChannels, m_budget: 0 })
@@ -805,8 +787,7 @@ pub fn serverPlayerJoined(player: i32, session: &ServerSession, raw: Rc<dyn Fn(u
 
     network::setPlayerConnection(
         player,
-        Some(Box::new(move |id: &Identifier, data: Vec<u8>|
-        {
+        Some(Box::new(move |id: &Identifier, data: Vec<u8>| {
             if let Some((channel, body)) = frame(&channels, id, &data)
             {
                 raw(channel, body);
@@ -847,16 +828,14 @@ pub fn peerHasChannel(player: i32, id: &Identifier) -> bool
         return serverHasChannel(id) || network::isLoopbackClient();
     }
 
-    CONNECTIONS.with(|connections|
-    {
+    CONNECTIONS.with(|connections| {
         connections.borrow().get(&player).is_some_and(|connection| connection.m_peerChannels.contains(id))
     })
 }
 
 pub fn peersWith(id: &Identifier) -> Vec<i32>
 {
-    CONNECTIONS.with(|connections|
-    {
+    CONNECTIONS.with(|connections| {
         connections
             .borrow()
             .iter()
@@ -868,8 +847,7 @@ pub fn peersWith(id: &Identifier) -> Vec<i32>
 
 pub fn resetBudgets()
 {
-    CONNECTIONS.with(|connections|
-    {
+    CONNECTIONS.with(|connections| {
         for connection in connections.borrow_mut().values_mut()
         {
             connection.m_budget = 0;
@@ -883,8 +861,7 @@ pub fn serverReceive(player: &Rc<game::entity::Entity>, channel: u32, body: &[u8
     let id: i32 = player.m_entityId.get();
     let frame: Frame = wire::decompress(channel, body, limits::SERVERBOUND_MAX).map_err(|error| error.to_string())?;
 
-    let target: Identifier = CONNECTIONS.with(|connections|
-    {
+    let target: Identifier = CONNECTIONS.with(|connections| {
         let mut connections: RefMut<HashMap<i32, Connection>> = connections.borrow_mut();
         let connection: &mut Connection = connections.get_mut(&id).ok_or("mod payload from a vanilla connection")?;
         connection.m_budget += body.len();

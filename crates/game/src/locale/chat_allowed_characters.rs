@@ -1,8 +1,7 @@
 use jvm::io::InputStream;
 use std::cell::OnceCell;
 
-thread_local!
-{
+thread_local! {
     static ALLOWED_CHARACTERS: OnceCell<String> = const { OnceCell::new() };
 }
 

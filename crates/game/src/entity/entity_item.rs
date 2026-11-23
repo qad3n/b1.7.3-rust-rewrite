@@ -35,8 +35,7 @@ fn alloc(world: Option<Rc<World>>) -> Rc<Entity>
 {
     let entity: Rc<Entity> = Entity::alloc(
         &CLASS,
-        Box::new(ItemFields
-        {
+        Box::new(ItemFields {
             m_item: Field::new(None),
             m_renderTicks: Cell::new(0),
             m_age: Cell::new(0),
@@ -183,8 +182,7 @@ fn onCollideWithPlayer(this: &Rc<Entity>, player: &Rc<Entity>)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityItem",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],
@@ -192,13 +190,11 @@ pub const CLASS: EntityClass = EntityClass
     entityInit: |_| {},
     onUpdate,
     handleWaterMovement: |this| this.world().handleMaterialAcceleration(&this.m_boundingBox, Material::water(), this),
-    dealFireDamage: |this, amount|
-    {
+    dealFireDamage: |this, amount| {
         this.attackEntityFrom(&DamageSource::new(DamageKind::InFire), amount);
     },
 
-    attackEntityFrom: |this, _source, amount|
-    {
+    attackEntityFrom: |this, _source, amount| {
         this.setBeenAttacked();
 
         let fields: &ItemFields = fields(this);
@@ -212,8 +208,7 @@ pub const CLASS: EntityClass = EntityClass
         false
     },
 
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         let fields: &ItemFields = fields(this);
         nbt.setShort("Health", fields.m_health.get() as i8 as i16);
         nbt.setShort("Age", fields.m_age.get() as i16);
@@ -223,8 +218,7 @@ pub const CLASS: EntityClass = EntityClass
         nbt.setCompoundTag("Item", &tag);
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         let fields: &ItemFields = fields(this);
         fields.m_health.set(nbt.getShort("Health") as i32 & 0xFF);
         fields.m_age.set(nbt.getShort("Age") as i32);

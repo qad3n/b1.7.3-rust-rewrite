@@ -459,13 +459,11 @@ fn dragMap(this: &GuiScreen, mouseX: i32, mouseY: i32)
     }
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiAchievements",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         this.m_controlList.clear();
         this.m_controlList.add(GuiButton::smallWithSize(
             1,
@@ -481,8 +479,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         achievements::addTabs(this, &ext.m_tabs, ext.m_tab.get(), frame(this), ext.m_iconWidth);
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if button.m_id.get() == 1
         {
             closeToGame(&this.mc());
@@ -499,8 +496,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         (GUI_SCREEN.actionPerformed)(this, button);
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         let mc: Rc<Minecraft> = this.mc();
         if key == mc.m_gameSettings.get().orNpe().m_keyBindInventory.m_keyCode.get()
         {
@@ -512,8 +508,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         dragMap(this, mouseX, mouseY);
         this.drawDefaultBackground();
         renderIcons(this, mouseX, mouseY, tickDelta);
@@ -527,8 +522,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         GL11::glEnable(2929);
     },
 
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         let ext: &AchievementsExt = fields(this);
         ext.m_mouseX.set(ext.m_scaledMouseDx.get());
         ext.m_mouseY.set(ext.m_scaledMouseDy.get());
@@ -559,8 +553,7 @@ impl GuiAchievements
         let tabs: Vec<Tab> = achievements::tabs();
         let [x, y]: [f64; 2] = startScroll(&tabs[0]);
 
-        let ext: AchievementsExt = AchievementsExt
-        {
+        let ext: AchievementsExt = AchievementsExt {
             m_iconWidth: 256,
             m_iconHeight: 202,
             m_prevMouseX: Cell::new(0),

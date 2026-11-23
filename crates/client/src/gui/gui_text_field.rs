@@ -42,8 +42,7 @@ impl GuiTextField
         message: &str,
     ) -> Self
     {
-        let field: Self = Self
-        {
+        let field: Self = Self {
             m_gui: Gui::new(),
             m_fontRenderer: textRenderer,
             m_xPos: x,

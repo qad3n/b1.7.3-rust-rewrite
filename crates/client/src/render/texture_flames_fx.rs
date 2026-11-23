@@ -17,8 +17,7 @@ impl TextureFlamesFX
 {
     pub fn new(variant: i32) -> Self
     {
-        Self
-        {
+        Self {
             m_fx: TextureFXFields::new(Block::fire().m_blockIndexInTexture.get() + variant * 16),
             m_current: RefCell::new(vec![0.0; FIRE_CELLS]),
             m_next: RefCell::new(vec![0.0; FIRE_CELLS]),

@@ -6,8 +6,7 @@ use game::entity::{Entity, entity_player};
 use game::network::net_handler::NetHandler;
 use game::network::network_manager::NetworkManager;
 use game::network::packet::Packet;
-use game::network::packets::
-{
+use game::network::packets::{
     Packet0KeepAlive, Packet1Login, Packet2Handshake, Packet3Chat, Packet4UpdateTime, Packet6SpawnPosition,
     Packet250ModPayload, Packet255KickDisconnect,
 };
@@ -57,8 +56,7 @@ impl NetLoginHandler
 {
     pub fn new(server: &Rc<MinecraftServer>, socket: TcpStream, name: &str) -> IoResult<Rc<Self>>
     {
-        let handler: Rc<Self> = Rc::new_cyclic(|this| Self
-        {
+        let handler: Rc<Self> = Rc::new_cyclic(|this| Self {
             m_self: this.clone(),
             m_netManager: Field::new(None),
             m_finishedProcessing: Cell::new(false),
@@ -127,8 +125,7 @@ impl NetLoginHandler
 
     pub fn kickUser(&self, reason: &str)
     {
-        let result: Result<(), Throwable> = jvm::throwable::catchThrowable(&jvm::throwable::EXCEPTION, ||
-        {
+        let result: Result<(), Throwable> = jvm::throwable::catchThrowable(&jvm::throwable::EXCEPTION, || {
             info!("Disconnecting {}: {reason}", self.who());
             self.netManager().addToSendQueue(Box::new(Packet255KickDisconnect::new(JString::from(reason))));
             self.netManager().close();
@@ -228,8 +225,7 @@ impl NetLoginHandler
             {
                 let handler: Weak<NetServerHandler> = Rc::downgrade(&netServerHandler);
 
-                let raw: Rc<dyn Fn(u32, Vec<u8>)> = Rc::new(move |channel: u32, body: Vec<u8>|
-                {
+                let raw: Rc<dyn Fn(u32, Vec<u8>)> = Rc::new(move |channel: u32, body: Vec<u8>| {
                     if let Some(handler) = handler.upgrade()
                     {
                         let payload: Packet250ModPayload = if modloader::network::queuedBehindChunks()

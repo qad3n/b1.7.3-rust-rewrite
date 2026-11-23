@@ -33,8 +33,7 @@ impl InventoryPlayer
 
     pub fn new(player: &Weak<Entity>) -> Self
     {
-        Self
-        {
+        Self {
             m_mainInventory: RefCell::new(vec![None; 36]),
             m_armorInventory: RefCell::new(vec![None; 4]),
             m_currentItem: Cell::new(0),

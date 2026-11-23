@@ -4,8 +4,7 @@ use lwjgl::buffers::FloatBuffer;
 use lwjgl::opengl::GL11;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static BUFFER: FloatBuffer = GLAllocation::createDirectFloatBuffer(16);
 }
 
@@ -13,8 +12,7 @@ pub struct RenderHelper;
 
 fn lightBuffer(r: f32, g: f32, b: f32, a: f32, body: impl FnOnce(&FloatBuffer))
 {
-    BUFFER.with(|buffer|
-    {
+    BUFFER.with(|buffer| {
         buffer.clear();
         buffer.put(r).put(g).put(b).put(a);
         buffer.flip();
@@ -24,8 +22,7 @@ fn lightBuffer(r: f32, g: f32, b: f32, a: f32, body: impl FnOnce(&FloatBuffer))
 
 fn setLight(light: i32, direction: &Vec3D, diffuse: f32, specular: f32)
 {
-    lightBuffer(direction.x() as f32, direction.y() as f32, direction.z() as f32, 0.0, |buffer|
-    {
+    lightBuffer(direction.x() as f32, direction.y() as f32, direction.z() as f32, 0.0, |buffer| {
         GL11::glLight(light, GL11::GL_POSITION, buffer)
     });
 

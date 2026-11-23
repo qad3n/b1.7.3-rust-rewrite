@@ -2,8 +2,7 @@ use jvm::random::Random;
 use std::cell::Cell;
 use std::rc::Rc;
 
-crate::vtable!
-{
+crate::vtable! {
     MapGenBaseClass for MapGenBase
     {
         fn recursiveGenerate(startChunkX: i32, startChunkZ: i32, chunkX: i32, chunkZ: i32, blocks: &mut [i8]);
@@ -44,8 +43,7 @@ impl MapGenBase
     }
 }
 
-pub const MAP_GEN_BASE: MapGenBaseClass = MapGenBaseClass
-{
+pub const MAP_GEN_BASE: MapGenBaseClass = MapGenBaseClass {
     m_name: "MapGenBase",
     m_parent: None,
     m_interfaces: &[],

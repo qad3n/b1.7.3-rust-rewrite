@@ -60,8 +60,7 @@ fn isUsableByPlayer(this: &Rc<Container>, player: &Rc<Entity>) -> bool
 
 fn getStackInSlot(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
 {
-    this.quickMove(slot, |itemStack2|
-    {
+    this.quickMove(slot, |itemStack2| {
         if slot == 0
         {
             this.moveItem(itemStack2, 10, 46, true);
@@ -81,8 +80,7 @@ fn getStackInSlot(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
     })
 }
 
-pub const CLASS: ContainerClass = ContainerClass
-{
+pub const CLASS: ContainerClass = ContainerClass {
     m_name: "ContainerWorkbench",
     m_parent: Some(&CONTAINER),
     m_interfaces: &[],
@@ -95,10 +93,8 @@ pub const CLASS: ContainerClass = ContainerClass
 
 pub fn create(playerInventory: &Rc<InventoryPlayer>, world: &Rc<World>, x: i32, y: i32, z: i32) -> Rc<Container>
 {
-    let this: Rc<Container> = Container::construct(&CLASS, |this|
-    {
-        Box::new(WorkbenchExt
-        {
+    let this: Rc<Container> = Container::construct(&CLASS, |this| {
+        Box::new(WorkbenchExt {
             m_craftMatrix: Rc::new(InventoryCrafting::new(this, 3, 3)),
             m_craftResult: Rc::new(InventoryCraftResult::new()),
             m_world: Rc::clone(world),

@@ -61,8 +61,7 @@ fn checkBlockCoordValid(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: 
     }
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockReed",
     m_parent: Some(&BLOCK),
     updateTick: |this, world, x, y, z, _: &Random| growUp(this, world, x, y, z),

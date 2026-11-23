@@ -53,8 +53,7 @@ pub fn ytDlp(cache: &Path) -> Result<PathBuf, String>
 
     let build: &Build = BUILDS
         .iter()
-        .find(|build|
-        {
+        .find(|build| {
             build.m_os == std::env::consts::OS && (build.m_arch.is_empty() || build.m_arch == std::env::consts::ARCH)
         })
         .ok_or_else(|| format!("install {NAME}, there is no ready build for this system"))?;

@@ -11,8 +11,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-game::vtable!
-{
+game::vtable! {
     PlayerControllerClass for PlayerController
     {
         fn adjustPlayer(player: &Rc<Entity>);
@@ -139,22 +138,19 @@ fn closeMenu(_this: &Rc<PlayerController>, _menuId: i32, player: &Rc<Entity>)
     fields.m_craftingInventory.set(fields.m_inventorySlots.get());
 }
 
-pub const PLAYER_CONTROLLER: PlayerControllerClass = PlayerControllerClass
-{
+pub const PLAYER_CONTROLLER: PlayerControllerClass = PlayerControllerClass {
     m_name: "PlayerController",
     m_parent: None,
     m_interfaces: &[],
     adjustPlayer: |_, _| {},
     attackEntity: |_, player, target| entity_player::attackTargetEntityWithCurrentItem(player, target),
-    clickBlock: |this, x, y, z, face|
-    {
+    clickBlock: |this, x, y, z, face| {
         this.theWorld().onBlockHit(Some(&this.thePlayer()), x, y, z, face);
         this.sendBlockRemoved(x, y, z, face);
     },
     clickSlot,
     closeMenu,
-    createPlayer: |this, world|
-    {
+    createPlayer: |this, world| {
         let mc: &Rc<Minecraft> = &this.m_mc;
         entity_player_sp::new(mc, world, mc.m_session.get(), world.worldProvider().m_worldType.get())
     },

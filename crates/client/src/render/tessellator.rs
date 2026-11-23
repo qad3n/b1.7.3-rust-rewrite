@@ -20,8 +20,7 @@ mod vertex
     pub const NORMAL_BYTES: i32 = 24;
 }
 
-thread_local!
-{
+thread_local! {
     static INSTANCE: Rc<Tessellator> = Rc::new(Tessellator::new(INSTANCE_SIZE));
 }
 
@@ -65,15 +64,13 @@ impl Tessellator
         let floatBuffer: FloatBuffer = byteBuffer.asFloatBuffer();
         let vboCount: i32 = 10;
         let useVBO: bool = TRY_VBO && GLContext::getCapabilities().GL_ARB_vertex_buffer_object;
-        let vertexBuffers: Option<IntBuffer> = useVBO.then(||
-        {
+        let vertexBuffers: Option<IntBuffer> = useVBO.then(|| {
             let buffers: IntBuffer = GLAllocation::createDirectIntBuffer(vboCount);
             ARBVertexBufferObject::glGenBuffersARB(&buffers);
             buffers
         });
 
-        Self
-        {
+        Self {
             m_byteBuffer: byteBuffer,
             m_intBuffer: intBuffer,
             m_floatBuffer: floatBuffer,

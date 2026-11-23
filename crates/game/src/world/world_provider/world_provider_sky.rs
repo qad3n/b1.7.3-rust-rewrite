@@ -30,18 +30,15 @@ fn getFogColor(_this: &Rc<WorldProvider>, timeOfDay: f32, _tickDelta: f32) -> Rc
     Vec3D::createVector(f1 as f64, f2 as f64, f3 as f64)
 }
 
-pub const WORLD_PROVIDER_SKY: WorldProviderClass = WorldProviderClass
-{
+pub const WORLD_PROVIDER_SKY: WorldProviderClass = WorldProviderClass {
     m_name: "WorldProviderSky",
     m_parent: Some(&WORLD_PROVIDER),
-    registerWorldChunkManager: |this|
-    {
+    registerWorldChunkManager: |this| {
         this.m_worldChunkMgr.set(Some(WorldChunkManager::newHell(BiomeGenBase::sky(), 0.5, 0.0)));
         this.m_worldType.set(1);
     },
 
-    getChunkProvider: |this|
-    {
+    getChunkProvider: |this| {
         let world: Rc<World> = this.world();
         ChunkProviderSky::new(&world, world.getRandomSeed())
     },
@@ -50,8 +47,7 @@ pub const WORLD_PROVIDER_SKY: WorldProviderClass = WorldProviderClass
     getFogColor,
     hasGround: |_| false,
     getCloudHeight: |_| 8.0,
-    canCoordinateBeSpawn: |this, x, z|
-    {
+    canCoordinateBeSpawn: |this, x, z| {
         let n: i32 = this.world().getFirstUncoveredBlock(x, z);
         if n == 0
         {

@@ -140,18 +140,15 @@ fn randomDisplayTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32
     world.spawnParticle("reddust", d + d4, d2, d3 + d5, 0.0, 0.0, 0.0);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockRedstoneRepeater",
     m_parent: Some(&BLOCK),
     renderAsNormalBlock: |_| false,
-    canPlaceBlockAt: |this, world, x, y, z|
-    {
+    canPlaceBlockAt: |this, world, x, y, z| {
         world.isBlockNormalCube(x, y - 1, z) && (BLOCK.canPlaceBlockAt)(this, world, x, y, z)
     },
 
-    canBlockStay: |this, world, x, y, z|
-    {
+    canBlockStay: |this, world, x, y, z| {
         world.isBlockNormalCube(x, y - 1, z) && (BLOCK.canBlockStay)(this, world, x, y, z)
     },
     updateTick,
@@ -189,8 +186,7 @@ pub const CLASS: BlockClass = BlockClass
     isIndirectlyPoweringTo: |this, world, x, y, z, dir| this.isPoweringTo(&**world, x, y, z, dir),
     isPoweringTo,
     onNeighborBlockChange,
-    blockActivated: |_, world, x, y, z, _|
-    {
+    blockActivated: |_, world, x, y, z, _| {
         let n: i32 = world.getBlockMetadata(x, y, z);
         let mut n2: i32 = (n & 0xC) >> 2;
         n2 = n2 + 1 << 2 & 0xC;
@@ -198,8 +194,7 @@ pub const CLASS: BlockClass = BlockClass
         true
     },
     canProvidePower: |_| false,
-    onBlockPlacedBy: |this, world, x, y, z, entity|
-    {
+    onBlockPlacedBy: |this, world, x, y, z, entity| {
         let n: i32 = ((math_helper::floor_double((entity.m_rotationYaw.get() * 4.0 / 360.0) as f64 + 0.5) & 3) + 2) % 4;
         world.setBlockMetadataWithNotify(x, y, z, n);
 
@@ -209,8 +204,7 @@ pub const CLASS: BlockClass = BlockClass
         }
     },
 
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         let id: i32 = this.m_blockID;
         world.notifyBlocksOfNeighborChange(x + 1, y, z, id);
         world.notifyBlocksOfNeighborChange(x - 1, y, z, id);

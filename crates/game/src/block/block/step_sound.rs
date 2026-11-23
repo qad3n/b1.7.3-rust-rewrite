@@ -21,8 +21,7 @@ pub struct StepSounds
     pub m_sand: Rc<StepSound>,
 }
 
-thread_local!
-{
+thread_local! {
     static SOUNDS: StepSounds = StepSounds
     {
         m_powder: StepSound::new("stone", 1.0, 1.0, None),

@@ -44,11 +44,8 @@ impl Level
 
 // the enclosing function as the compiler names it, read lazily by the formatter
 #[macro_export]
-macro_rules! function
-{
-    () =>
-    {
-    {
+macro_rules! function {
+    () => {{
         fn here() {}
         ::std::any::type_name_of_val(&here)
     }};
@@ -224,8 +221,7 @@ pub struct Logger
     m_state: Mutex<LoggerState>,
 }
 
-static MINECRAFT: Logger = Logger
-{
+static MINECRAFT: Logger = Logger {
     m_name: "Minecraft",
     m_state: Mutex::new(LoggerState { m_handlers: Vec::new(), m_useParentHandlers: true }),
 };
@@ -265,8 +261,7 @@ impl Logger
 
     fn publish(&self, level: Level, message: &str, thrown: Option<Throwable>, site: Site)
     {
-        let record: LogRecord = LogRecord
-        {
+        let record: LogRecord = LogRecord {
             m_level: level,
             m_message: JString::from(message),
             m_millis: crate::system::currentTimeMillis(),

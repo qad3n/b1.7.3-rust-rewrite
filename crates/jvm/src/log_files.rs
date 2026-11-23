@@ -75,8 +75,7 @@ fn open(dir: &Path, name: &'static str) -> io::Result<()>
 
     let previous: Box<dyn Fn(&std::panic::PanicHookInfo<'_>) + Sync + Send + 'static> = std::panic::take_hook();
 
-    std::panic::set_hook(Box::new(move |info|
-    {
+    std::panic::set_hook(Box::new(move |info| {
         // thrown java exceptions unwind as panics and are reported where they are caught
         if !crate::throwable::standsForJava(info.payload())
         {
@@ -141,8 +140,7 @@ fn roll(log: &mut LogFile)
     let dir: PathBuf = log.m_dir.clone();
     let name: &'static str = log.m_name;
     let spawned: io::Result<std::thread::JoinHandle<()>> =
-        std::thread::Builder::new().name("Log compressor".to_owned()).spawn(move ||
-        {
+        std::thread::Builder::new().name("Log compressor".to_owned()).spawn(move || {
             if let Err(error) = compress(&staged)
             {
                 eprintln!("log compress failed for {}: {error}", staged.display());

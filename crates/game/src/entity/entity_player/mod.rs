@@ -17,8 +17,7 @@ use jvm::field::Field;
 use jvm::math;
 use jvm::string::JString;
 use jvm::throwable::OrNpe;
-pub use sleep::
-{
+pub use sleep::{
     getBedOrientationInDegrees, getSleepingTime, isPlayerFullyAsleep, loadSpawnPoint, sleepInBedAt, wakeUpPlayer,
 };
 use std::cell::Cell;
@@ -185,20 +184,17 @@ fn onUpdate(this: &Rc<Entity>)
     let d2: f64 = this.posZ() - player.m_capeZ.get();
     let d3: f64 = 10.0;
 
-    let snapX = ||
-    {
+    let snapX = || {
         player.m_capeX.set(this.posX());
         player.m_lastCapeX.set(this.posX());
     };
 
-    let snapY = ||
-    {
+    let snapY = || {
         player.m_capeY.set(this.posY());
         player.m_lastCapeY.set(this.posY());
     };
 
-    let snapZ = ||
-    {
+    let snapZ = || {
         player.m_capeZ.set(this.posZ());
         player.m_lastCapeZ.set(this.posZ());
     };
@@ -441,20 +437,17 @@ pub fn setPlayerSpawnCoordinate(this: &Entity, pos: Option<ChunkCoordinates>)
 
 pub fn triggerAchievement(this: &Rc<Entity>, stat: Option<Rc<StatBase>>) { this.addStat(stat.as_ref(), 1); }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityPlayer",
     m_parent: Some(&entity_living::CLASS),
-    entityInit: |this|
-    {
+    entityInit: |this| {
         (entity_living::CLASS.entityInit)(this);
         this.m_dataWatcher.addObject(16, crate::entity::WatchedValue::Byte(0));
     },
     onUpdate,
     isMovementBlocked: |this| entity_living::fields(this).m_health.get() <= 0 || this.isPlayerSleeping(),
     closeScreen: |this| fields(this).m_craftingInventory.set(fields(this).m_inventorySlots.get()),
-    updateCloak: |this|
-    {
+    updateCloak: |this| {
         let player: &PlayerFields = fields(this);
         let url: JString = JString::from(
             format!(
@@ -467,8 +460,7 @@ pub const CLASS: EntityClass = EntityClass
         this.m_cloakUrl.set(player.m_playerCloakUrl.get());
     },
 
-    updateRidden: |this|
-    {
+    updateRidden: |this| {
         let d0: f64 = this.posX();
         let d1: f64 = this.posY();
         let d2: f64 = this.posZ();
@@ -481,8 +473,7 @@ pub const CLASS: EntityClass = EntityClass
         stats::addMountedMovementStat(this, this.posX() - d0, this.posY() - d1, this.posZ() - d2);
     },
 
-    preparePlayerToSpawn: |this|
-    {
+    preparePlayerToSpawn: |this| {
         this.m_yOffset.set(1.62);
         this.setSize(0.6, 1.8);
         (entity_living::CLASS.preparePlayerToSpawn)(this);
@@ -491,8 +482,7 @@ pub const CLASS: EntityClass = EntityClass
         entity_living::fields(this).m_deathTime.set(0);
     },
 
-    updatePlayerActionState: |this|
-    {
+    updatePlayerActionState: |this| {
         let player: &PlayerFields = fields(this);
         if player.m_isSwinging.get()
         {
@@ -516,8 +506,7 @@ pub const CLASS: EntityClass = EntityClass
     pvpEnabled: combat::pvpEnabled,
     sleepInBedAt: sleep::sleepInBedAt,
     wakeUpPlayer: sleep::wakeUpPlayer,
-    addToPlayerScore: |this, victim, score|
-    {
+    addToPlayerScore: |this, victim, score| {
         let player: &PlayerFields = fields(this);
         player.m_score.set(player.m_score.get() + score);
 
@@ -531,8 +520,7 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
     dropCurrentItem,
-    joinEntityItemWithWorld: |this, item|
-    {
+    joinEntityItemWithWorld: |this, item| {
         this.world().entityJoinedWorld(item);
     },
     readEntityFromNBT: stats::readEntityFromNBT,
@@ -548,14 +536,12 @@ pub const CLASS: EntityClass = EntityClass
     displayGUIDispenser: |_, _| {},
     displayGUIEditSign: |_, _| {},
     getYOffset: |this| (this.m_yOffset.get() - 0.5) as f64,
-    swingItem: |this|
-    {
+    swingItem: |this| {
         fields(this).m_swingProgressInt.set(-1);
         fields(this).m_isSwinging.set(true);
     },
     respawnPlayer: |_| {},
-    setEntityDead: |this|
-    {
+    setEntityDead: |this| {
         (entity_living::CLASS.setEntityDead)(this);
 
         let player: &PlayerFields = fields(this);
@@ -567,21 +553,18 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
 
-    isEntityInsideOpaqueBlock: |this|
-    {
+    isEntityInsideOpaqueBlock: |this| {
         !fields(this).m_sleeping.get() && (entity_living::CLASS.isEntityInsideOpaqueBlock)(this)
     },
     isPlayerSleeping: |this| fields(this).m_sleeping.get(),
     addChatMessage: |_, _| {},
     addStat: |_, _, _| {},
-    jump: |this|
-    {
+    jump: |this| {
         (entity_living::CLASS.jump)(this);
         addStat(this, StatList::jumpStat(), 1);
     },
 
-    moveEntityWithHeading: |this, sideways, forwards|
-    {
+    moveEntityWithHeading: |this, sideways, forwards| {
         let d0: f64 = this.posX();
         let d1: f64 = this.posY();
         let d2: f64 = this.posZ();
@@ -590,8 +573,7 @@ pub const CLASS: EntityClass = EntityClass
         stats::addMovementStat(this, this.posX() - d0, this.posY() - d1, this.posZ() - d2);
     },
 
-    fall: |this, distance|
-    {
+    fall: |this, distance| {
         if distance >= 2.0
         {
             addStat(this, StatList::distanceFallenStat(), math::roundDouble(distance as f64 * 100.0) as i32);
@@ -600,16 +582,14 @@ pub const CLASS: EntityClass = EntityClass
         (entity_living::CLASS.fall)(this, distance);
     },
 
-    onKillEntity: |this, victim|
-    {
+    onKillEntity: |this, victim| {
         if victim.instanceOf("EntityMob")
         {
             triggerAchievement(this, crate::stats::AchievementList::killEnemy());
         }
     },
 
-    getItemIcon: |this, item|
-    {
+    getItemIcon: |this, item| {
         let mut i: i32 = (entity_living::CLASS.getItemIcon)(this, item);
 
         if item.m_itemID.get() == Item::fishingRod().m_shiftedIndex && fields(this).m_fishEntity.with(Option::is_some)
@@ -632,8 +612,7 @@ pub const CLASS: EntityClass = EntityClass
         i
     },
 
-    setInPortal: |this|
-    {
+    setInPortal: |this| {
         let player: &PlayerFields = fields(this);
         if player.m_timeUntilPortal.get() > 0
         {

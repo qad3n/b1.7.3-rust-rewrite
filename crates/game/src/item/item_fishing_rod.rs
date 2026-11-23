@@ -2,14 +2,12 @@ use crate::entity::{Entity, entity_fish, entity_player};
 use crate::item::{ITEM, Item, ItemClass};
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemFishingRod",
     m_parent: Some(&ITEM),
     isFull3D: |_| true,
     shouldRotateAroundWhenRendering: |_| true,
-    onItemRightClick: |_, stack, world, player|
-    {
+    onItemRightClick: |_, stack, world, player| {
         let fishEntity: Option<Rc<Entity>> = entity_player::fields(player).m_fishEntity.get();
         if let Some(fish) = fishEntity
         {

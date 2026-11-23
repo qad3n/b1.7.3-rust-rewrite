@@ -1,6 +1,5 @@
 use crate::damage::{DamageKind, DamageSource};
-use crate::entity::entity_arrow::
-{
+use crate::entity::entity_arrow::{
     applyHeading, faceVelocity, findEntityHit, launchFrom, movePosition, rotateTowardsMotion, scaleMotion, shakeLoose,
     spawnBubbles,
 };
@@ -30,8 +29,7 @@ impl ThrowableFields
 {
     pub(crate) fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_xTile: Cell::new(0),
             m_yTile: Cell::new(0),
             m_zTile: Cell::new(0),
@@ -299,8 +297,7 @@ pub(crate) fn readEntityFromNBT(this: &Rc<Entity>, nbt: &NBTTagCompound)
     fields.m_inGround.set(nbt.getByte("inGround") == 1);
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntitySnowball",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],

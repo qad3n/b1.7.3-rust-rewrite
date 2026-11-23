@@ -4,8 +4,7 @@ use lwjgl::buffers::FloatBuffer;
 use lwjgl::opengl::GL11;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static INSTANCE: Rc<ClippingHelperImpl> = Rc::new(ClippingHelperImpl::new());
 }
 
@@ -31,8 +30,7 @@ impl ClippingHelperImpl
 {
     fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_helper: ClippingHelper::new(),
             m_projectionMatrixBuffer: GLAllocation::createDirectFloatBuffer(16),
             m_modelviewMatrixBuffer: GLAllocation::createDirectFloatBuffer(16),

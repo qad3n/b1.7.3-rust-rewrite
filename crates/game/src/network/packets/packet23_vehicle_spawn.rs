@@ -25,8 +25,7 @@ impl Packet23VehicleSpawn
 
     pub fn withData(entity: &Entity, r#type: i32, data: i32) -> Self
     {
-        let mut packet: Self = Self
-        {
+        let mut packet: Self = Self {
             m_entityId: entity.m_entityId.get(),
             m_xPosition: math_helper::encodePos(entity.m_posX.get()),
             m_yPosition: math_helper::encodePos(entity.m_posY.get()),

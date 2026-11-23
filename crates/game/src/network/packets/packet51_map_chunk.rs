@@ -24,8 +24,7 @@ impl Default for Packet51MapChunk
 {
     fn default() -> Self
     {
-        Self
-        {
+        Self {
             m_base: PacketBase::chunkData(),
             m_xPosition: 0,
             m_yPosition: 0,
@@ -53,8 +52,7 @@ impl Packet51MapChunk
 {
     pub fn new(minX: i32, minY: i32, minZ: i32, widthX: i32, height: i32, widthZ: i32, world: &Rc<World>) -> Self
     {
-        let mut packet: Self = Self
-        {
+        let mut packet: Self = Self {
             m_xPosition: minX,
             m_yPosition: minY,
             m_zPosition: minZ,

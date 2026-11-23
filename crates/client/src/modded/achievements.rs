@@ -161,8 +161,7 @@ fn beta() -> Tab
         AchievementList::maxDisplayRow(),
     ];
 
-    Tab
-    {
+    Tab {
         m_title: BETA_TITLE.to_owned(),
         m_source: Source::Beta,
         m_achievements: AchievementList::achievementList().toVec(),
@@ -192,8 +191,7 @@ fn modTab(namespace: &str, members: &[Rc<ModAchievement>]) -> Tab
         .map_or_else(|| namespace.to_owned(), |runtime| runtime.m_manifest.displayName().to_owned());
     let start: Rc<StatBase> = tree.m_placed.first().cloned().expect("a mod tab holds at least one achievement");
 
-    Tab
-    {
+    Tab {
         m_title: title,
         m_source: Source::Mod,
         m_bounds: bounds(&tree.m_placed),
@@ -204,8 +202,7 @@ fn modTab(namespace: &str, members: &[Rc<ModAchievement>]) -> Tab
 
 fn bounds(achievements: &[Rc<StatBase>]) -> [i32; 4]
 {
-    achievements.iter().map(|stat| Achievement::of(stat)).fold([0; 4], |[left, top, right, bottom], achievement|
-    {
+    achievements.iter().map(|stat| Achievement::of(stat)).fold([0; 4], |[left, top, right, bottom], achievement| {
         let [column, row]: [i32; 2] = [achievement.m_displayColumn, achievement.m_displayRow];
         [left.min(column), top.min(row), right.max(column), bottom.max(row)]
     })

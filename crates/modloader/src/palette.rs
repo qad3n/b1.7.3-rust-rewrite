@@ -8,8 +8,7 @@ type Properties = Vec<(String, String)>;
 
 const AIR: &str = "minecraft:air";
 
-thread_local!
-{
+thread_local! {
     // names this world saved that no loaded mod knows, kept for the id and metadata they loaded as so a save writes them back
     static UNKNOWN: RefCell<HashMap<(i32, i32), (String, Properties)>> = RefCell::new(HashMap::new());
 }
@@ -52,8 +51,7 @@ pub fn resolve(name: &str, properties: &[(String, String)], block: i32, meta: i3
         return Some((0, 0));
     }
 
-    let known: Option<(i32, i32)> = Identifier::parse(name).ok().map(|id| crate::remap::rename(&id)).and_then(|id|
-    {
+    let known: Option<(i32, i32)> = Identifier::parse(name).ok().map(|id| crate::remap::rename(&id)).and_then(|id| {
         let values: BTreeMap<String, String> = properties.iter().cloned().collect();
 
         if states::table(&id).is_some()

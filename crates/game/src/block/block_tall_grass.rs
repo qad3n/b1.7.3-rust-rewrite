@@ -37,14 +37,12 @@ fn colorMultiplier(_this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, 
     ColorizerGrass::getGrassColor(d, d2)
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockTallGrass",
     m_parent: Some(&block_flower::CLASS),
     getBlockTextureFromSideAndMetadata,
     colorMultiplier,
-    idDropped: |_, _, random|
-    {
+    idDropped: |_, _, random| {
         if random.nextIntBounded(8) == 0
         {
             Item::seeds().m_shiftedIndex

@@ -29,8 +29,7 @@ impl ModelRenderer
 {
     pub fn new(u: i32, v: i32) -> Self
     {
-        Self
-        {
+        Self {
             m_faces: Vec::new(),
             m_textureOffsetX: u,
             m_textureOffsetY: v,
@@ -99,8 +98,7 @@ impl ModelRenderer
         let v: i32 = self.m_textureOffsetY;
         let (width, height): (f32, f32) = self.m_textureSize;
 
-        let quad = |corners: [&PositionTextureVertex; 4], u1: i32, v1: i32, u2: i32, v2: i32| -> TexturedQuad
-        {
+        let quad = |corners: [&PositionTextureVertex; 4], u1: i32, v1: i32, u2: i32, v2: i32| -> TexturedQuad {
             TexturedQuad::withTextureSized(corners.map(Clone::clone).to_vec(), [u1, v1, u2, v2], width, height)
         };
         self.m_faces = vec![

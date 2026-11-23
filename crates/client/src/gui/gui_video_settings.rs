@@ -30,13 +30,11 @@ const VIDEO_OPTIONS: [EnumOptions; 10] = [
     EnumOptions::Fullscreen,
 ];
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiVideoSettings",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let ext: &VideoSettingsExt = fields(this);
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
         ext.m_title.set(stringTranslate.translateKey("options.videoTitle"));
@@ -49,8 +47,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         ));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         if !button.m_enabled.get()
         {
             return;
@@ -75,8 +72,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         this.rc().setWorldAndResolution(&mc, n, n2);
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         this.drawDefaultBackground();
         this.m_gui.drawCenteredString(
             &this.fontRenderer(),
@@ -96,8 +92,7 @@ impl GuiVideoSettings
 {
     pub fn new(parent: &Rc<GuiScreen>, options: &Rc<GameSettings>) -> Rc<GuiScreen>
     {
-        let ext: VideoSettingsExt = VideoSettingsExt
-        {
+        let ext: VideoSettingsExt = VideoSettingsExt {
             m_parent: Rc::clone(parent),
             m_title: Field::new("Video Settings".to_string()),
             m_guiGameSettings: Rc::clone(options),

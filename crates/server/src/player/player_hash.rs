@@ -31,8 +31,7 @@ impl<V: Clone> PlayerHash<V>
 {
     pub fn new() -> Self
     {
-        Self
-        {
+        Self {
             m_percentUsable: 0.75,
             m_capacity: Cell::new(12),
             m_hashArray: RefCell::new((0..16).map(|_| Vec::new()).collect()),

@@ -67,8 +67,7 @@ impl LoaderHooks for Hooks
         {
             let dimension: i32 = crate::host::context::dimension(world);
 
-            crate::host::context::withWorld(world, ||
-            {
+            crate::host::context::withWorld(world, || {
                 events::post(EventKind::ChunkPopulate, EventData::Chunk { world: dimension, x: chunkX, z: chunkZ })
             });
         }

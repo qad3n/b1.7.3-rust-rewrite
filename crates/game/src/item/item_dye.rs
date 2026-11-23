@@ -130,18 +130,15 @@ fn saddleEntity(_this: &Rc<Item>, stack: &Rc<ItemStack>, entity: &Rc<Entity>)
     }
 }
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemDye",
     m_parent: Some(&ITEM),
-    getIconFromDamage: |this, metadata|
-    {
+    getIconFromDamage: |this, metadata| {
         let i: i32 = metadata;
         this.m_iconIndex.get() + i % 8 * 16 + i / 8
     },
 
-    getItemNameIS: |this, stack|
-    {
+    getItemNameIS: |this, stack| {
         let name: String = (ITEM.getItemName)(this).unwrap_or_else(|| "null".to_string());
         Some(format!("{name}.{}", DYE_COLORS[stack.getItemDamage() as usize]))
     },

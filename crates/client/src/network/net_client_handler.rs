@@ -10,8 +10,7 @@ use crate::world::world_client;
 use game::block::Block;
 use game::container::Container;
 use game::entity::remote::Pose;
-use game::entity::
-{
+use game::entity::{
     Entity, EntityList, entity_arrow, entity_boat, entity_egg, entity_falling_sand, entity_fireball, entity_fish,
     entity_item, entity_lightning_bolt, entity_living, entity_minecart, entity_painting, entity_player,
     entity_snowball, entity_tnt_primed,
@@ -84,8 +83,7 @@ impl NetClientHandler
 
     pub fn fromSocket(minecraft: &Rc<Minecraft>, socket: TcpStream) -> IoResult<Rc<Self>>
     {
-        let this: Rc<Self> = Rc::new_cyclic(|this| Self
-        {
+        let this: Rc<Self> = Rc::new_cyclic(|this| Self {
             m_self: Weak::clone(this),
             m_disconnected: Cell::new(false),
             m_netManager: Field::new(None),
@@ -104,8 +102,7 @@ impl NetClientHandler
         // mod traffic to the server goes out through this connection
         let weak: Weak<Self> = Rc::downgrade(&this);
 
-        modloader::netsync::clientConnected(Rc::new(move |channel: u32, body: Vec<u8>|
-        {
+        modloader::netsync::clientConnected(Rc::new(move |channel: u32, body: Vec<u8>| {
             if let Some(handler) = weak.upgrade()
             {
                 handler.addToSendQueue(Box::new(Packet250ModPayload::new(channel, body)));

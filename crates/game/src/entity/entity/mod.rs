@@ -19,8 +19,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static NEXT_ENTITY_ID: Cell<i32> = const { Cell::new(0) };
 }
 
@@ -129,15 +128,13 @@ impl Entity
 {
     pub fn alloc(class: &'static EntityClass, ext: Box<dyn EntityExt>) -> Rc<Self>
     {
-        let entityId: i32 = NEXT_ENTITY_ID.with(|next|
-        {
+        let entityId: i32 = NEXT_ENTITY_ID.with(|next| {
             let id: i32 = next.get();
             next.set(id + 1);
             id
         });
 
-        Rc::new(Self
-        {
+        Rc::new(Self {
             // mod content reuses a vanilla constructor with a class derived from it
             m_class: crate::hooks::entityClass(class),
             m_ext: ext,
@@ -409,8 +406,7 @@ impl Entity
 
         let mut burning: bool = false;
 
-        crate::fluid::eachModded(crate::fluid::FluidStyle::Lava, |fluid|
-        {
+        crate::fluid::eachModded(crate::fluid::FluidStyle::Lava, |fluid| {
             burning = burning || world.isMaterialInBB(&bb, Rc::clone(&fluid.m_material));
         });
 

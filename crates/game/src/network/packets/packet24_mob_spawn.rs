@@ -26,8 +26,7 @@ impl Packet24MobSpawn
 {
     pub fn new(entity: &Entity) -> Self
     {
-        Self
-        {
+        Self {
             m_entityId: entity.m_entityId.get(),
             m_type: EntityList::getEntityID(entity) as i8,
             m_xPosition: math_helper::encodePos(entity.m_posX.get()),

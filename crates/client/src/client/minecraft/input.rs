@@ -1,8 +1,7 @@
 use super::atLeastOne;
 use crate::client::Minecraft;
 use crate::entity::entity_player_sp;
-use crate::gui::
-{
+use crate::gui::{
     GuiChat, GuiGameOver, GuiIngameMenu, GuiInventory, GuiMainMenu, GuiScreen, ScaledResolution, newSleepMP,
 };
 use crate::settings::{EnumOptions, GameSettings};

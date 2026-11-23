@@ -117,8 +117,7 @@ fn updatePlayerActionState(this: &Rc<Entity>)
         ghast.m_targetedEntity.set(None);
     }
 
-    let retarget: bool = ghast.m_targetedEntity.with(Option::is_none) ||
-    {
+    let retarget: bool = ghast.m_targetedEntity.with(Option::is_none) || {
         let aggro: i32 = ghast.m_aggroCooldown.get();
         ghast.m_aggroCooldown.set(aggro - 1);
         aggro <= 0
@@ -206,19 +205,16 @@ fn updatePlayerActionState(this: &Rc<Entity>)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityGhast",
     m_parent: Some(&entity_flying::CLASS),
     m_interfaces: &["IMob", "IAnimals"],
-    entityInit: |this|
-    {
+    entityInit: |this| {
         (entity_flying::CLASS.entityInit)(this);
         this.m_dataWatcher.addObject(16, WatchedValue::Byte(0));
     },
 
-    onUpdate: |this|
-    {
+    onUpdate: |this| {
         (entity_flying::CLASS.onUpdate)(this);
 
         let b0: i8 = this.m_dataWatcher.getWatchableObjectByte(16);
@@ -238,8 +234,7 @@ pub const CLASS: EntityClass = EntityClass
     getDeathSound: |_| Some("mob.ghast.death".to_string()),
     getDropItemId: |_| Item::gunpowder().m_shiftedIndex,
     getSoundVolume: |_| 10.0,
-    getCanSpawnHere: |this|
-    {
+    getCanSpawnHere: |this| {
         this.m_rand.nextIntBounded(20) == 0
             && (entity_flying::CLASS.getCanSpawnHere)(this)
             && this.world().m_difficultySetting.get() > 0

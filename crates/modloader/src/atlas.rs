@@ -94,8 +94,7 @@ struct State
     m_painted: Vec<(Atlas, i32, u32, Vec<i32>)>,
 }
 
-thread_local!
-{
+thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
 
@@ -135,8 +134,7 @@ pub fn requestTiles(atlas: Atlas, texture: &str, columns: i32, rows: i32) -> Res
             let slice: Slice =
                 Slice { m_source: source.clone(), m_columns: columns, m_rows: rows, m_column: column, m_row: row };
 
-            STATE.with(|state|
-            {
+            STATE.with(|state| {
                 let mut state: RefMut<crate::atlas::State> = state.borrow_mut();
                 state.m_requested.insert((atlas, id.clone()));
                 state.m_slices.insert((atlas, id), slice);
@@ -151,8 +149,7 @@ pub fn requestTiles(atlas: Atlas, texture: &str, columns: i32, rows: i32) -> Res
 // the vanilla placeholder slots fill first, then whole rows grow below the 256 vanilla tiles
 pub fn assign()
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::atlas::State> = state.borrow_mut();
         let requested: Vec<(Atlas, Identifier)> = state.m_requested.iter().cloned().collect();
         let mut terrain: std::iter::Chain<Copied<std::slice::Iter<i32>>, std::ops::RangeFrom<i32>> =
@@ -180,8 +177,7 @@ pub fn assign()
 // tile rows of a sheet, 16 for vanilla and more once mod sprites spill past slot 255
 pub fn rows(atlas: Atlas) -> i32
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let last: i32 = state
             .borrow()
             .m_slots
@@ -220,8 +216,7 @@ pub fn metaPath(id: &Identifier) -> String { format!("{}.mcmeta", texturePath(id
 // the two .mcmeta fields an animation needs, frametime and a frames list of plain indices
 fn parseMeta(text: &str) -> (u32, Vec<usize>)
 {
-    let number = |key: &str| -> Option<u32>
-    {
+    let number = |key: &str| -> Option<u32> {
         let rest: &str = &text[text.find(key)? + key.len()..];
         let digits: String = rest
             .trim_start_matches(|c: char| c == '"' || c == ':' || c.is_whitespace())
@@ -233,8 +228,7 @@ fn parseMeta(text: &str) -> (u32, Vec<usize>)
     let frameTime: u32 = number("\"frametime\"").unwrap_or(1).max(1);
     let order: Vec<usize> = text
         .find("\"frames\"")
-        .and_then(|start|
-        {
+        .and_then(|start| {
             let rest: &str = &text[start..];
             let open: usize = rest.find('[')?;
             let close: usize = rest.find(']')?;
@@ -263,8 +257,7 @@ fn decode(bytes: &[u8], meta: Option<&str>) -> Result<Sprite, String>
     let channels: usize = info.color_type.samples();
     let argb: Vec<i32> = buffer[..info.buffer_size()]
         .chunks(channels)
-        .map(|pixel|
-        {
+        .map(|pixel| {
             let (red, green, blue, alpha): (u8, u8, u8, u8) = match channels
             {
                 4 => (pixel[0], pixel[1], pixel[2], pixel[3]),
@@ -279,8 +272,7 @@ fn decode(bytes: &[u8], meta: Option<&str>) -> Result<Sprite, String>
     let frames: Vec<Vec<i32>> = argb.chunks(area).map(<[i32]>::to_vec).collect();
     let first: Vec<i32> = frames[0].clone();
 
-    let animation: Option<Animation> = (frames.len() > 1).then(||
-    {
+    let animation: Option<Animation> = (frames.len() > 1).then(|| {
         let (frameTime, mut order): (u32, Vec<usize>) = meta.map(parseMeta).unwrap_or((1, Vec::new()));
         order.retain(|frame| *frame < frames.len());
 
@@ -300,8 +292,7 @@ pub fn loadSprites(
     readMeta: &dyn Fn(&Identifier) -> Option<String>,
 ) -> Vec<String>
 {
-    let keys: Vec<(Atlas, Identifier)> = STATE.with(|state|
-    {
+    let keys: Vec<(Atlas, Identifier)> = STATE.with(|state| {
         let state: std::cell::Ref<crate::atlas::State> = state.borrow();
         state.m_slots.keys().filter(|key| !state.m_slices.contains_key(*key)).cloned().collect()
     });
@@ -356,8 +347,7 @@ pub fn stitch(path: &str, image: Rc<BufferedImage>) -> Rc<BufferedImage>
         image
     };
 
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let state: std::cell::Ref<crate::atlas::State> = state.borrow();
         for ((sheet, id), sprite) in &state.m_sprites
         {
@@ -405,8 +395,7 @@ fn sourceSlot(state: &State, atlas: Atlas, source: &Identifier) -> Option<i32>
 // each tile is read from its source already in the sheet and blown up pixel by pixel to a whole slot
 fn paintSlices(atlas: Atlas, image: &BufferedImage, tile: i32)
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let state: std::cell::Ref<crate::atlas::State> = state.borrow();
         for ((sheet, id), slice) in &state.m_slices
         {
@@ -465,8 +454,7 @@ pub fn paint(id: &Identifier, size: u32, argb: Vec<i32>) -> Result<(), String>
         return Err(format!("a painted sprite needs {size} by {size} pixels, got {}", argb.len()));
     }
 
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::atlas::State> = state.borrow_mut();
         let found: Option<(Atlas, i32)> = [Atlas::Terrain, Atlas::Items]
             .into_iter()
@@ -482,8 +470,7 @@ pub fn paint(id: &Identifier, size: u32, argb: Vec<i32>) -> Result<(), String>
 // a sheet sprite's first frame as the texture packs gave it, for mods that redraw it in code
 pub fn pixels(id: &Identifier) -> Option<(u32, Vec<u32>)>
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let state: std::cell::Ref<crate::atlas::State> = state.borrow();
         let sprite: &Sprite =
             [Atlas::Terrain, Atlas::Items].into_iter().find_map(|sheet| state.m_sprites.get(&(sheet, id.clone())))?;
@@ -493,8 +480,7 @@ pub fn pixels(id: &Identifier) -> Option<(u32, Vec<u32>)>
 
 pub fn animate(atlas: Atlas) -> Vec<AnimatedTile>
 {
-    STATE.with(|state|
-    {
+    STATE.with(|state| {
         let mut state: RefMut<crate::atlas::State> = state.borrow_mut();
 
         if atlas == Atlas::Terrain
@@ -521,8 +507,7 @@ pub fn animate(atlas: Atlas) -> Vec<AnimatedTile>
                 continue;
             }
 
-            due.push(AnimatedTile
-            {
+            due.push(AnimatedTile {
                 m_x: (slot % SHEET_TILES) * tile,
                 m_y: (slot / SHEET_TILES) * tile,
                 m_size: tile,
@@ -550,8 +535,7 @@ pub fn animate(atlas: Atlas) -> Vec<AnimatedTile>
             let step: usize = (ticks / animation.m_frameTime) as usize % animation.m_order.len();
             let frame: &[i32] = &animation.m_frames[animation.m_order[step]];
 
-            due.push(AnimatedTile
-            {
+            due.push(AnimatedTile {
                 m_x: (slot % SHEET_TILES) * tile,
                 m_y: (slot / SHEET_TILES) * tile,
                 m_size: tile,

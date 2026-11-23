@@ -17,8 +17,7 @@ impl LoaderPaths
 {
     pub fn under(root: &Path) -> Self
     {
-        Self
-        {
+        Self {
             m_root: root.to_path_buf(),
             m_mods: root.join(MODS_DIR),
             m_config: root.join(CONFIG_DIR),

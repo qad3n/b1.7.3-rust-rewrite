@@ -19,8 +19,7 @@ impl TextureFXFields
 {
     pub fn new(sprite: i32) -> Self
     {
-        Self
-        {
+        Self {
             m_imageData: RefCell::new(vec![0; TILE_BYTES]),
             m_iconIndex: Cell::new(sprite),
             m_anaglyphEnabled: Cell::new(false),

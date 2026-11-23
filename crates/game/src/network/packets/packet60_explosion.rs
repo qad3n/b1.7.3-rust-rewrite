@@ -21,8 +21,7 @@ impl Packet60Explosion
 {
     pub fn new(x: f64, y: f64, z: f64, power: f32, damagedBlocks: &JHashSet<ChunkPosition>) -> Self
     {
-        Self
-        {
+        Self {
             m_explosionX: x,
             m_explosionY: y,
             m_explosionZ: z,
@@ -51,8 +50,7 @@ impl Packet for Packet60Explosion
         let n4: i32 = self.m_explosionZ as i32;
         let mut i: i32 = 0;
 
-        let read: IoResult<()> = (||
-        {
+        let read: IoResult<()> = (|| {
             while i < n
             {
                 let n5: i32 = (input.readByte()? as i32).wrapping_add(n2);

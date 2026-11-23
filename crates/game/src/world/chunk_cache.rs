@@ -56,8 +56,7 @@ impl ChunkCache
 
     fn brightness(&self, light: i32) -> f32
     {
-        self.m_worldObj.m_worldProvider.with(|provider|
-        {
+        self.m_worldObj.m_worldProvider.with(|provider| {
             provider.as_ref().orNpe().m_lightBrightnessTable.with(|table| table[arrayIndex(light, table.len())])
         })
     }

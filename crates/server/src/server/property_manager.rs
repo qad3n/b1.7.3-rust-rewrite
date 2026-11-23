@@ -21,8 +21,7 @@ impl PropertyManager
 
         if game::port::file::exists(file)
         {
-            let result: Result<IoResult<()>, Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, ||
-            {
+            let result: Result<IoResult<()>, Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, || {
                 manager.m_serverProperties.borrow_mut().load(&mut FileInputStream::open(file)?)
             });
             if let Err(exception) = result.and_then(|inner| inner)
@@ -47,8 +46,7 @@ impl PropertyManager
 
     pub fn saveProperties(&self)
     {
-        let result: Result<IoResult<()>, Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, ||
-        {
+        let result: Result<IoResult<()>, Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, || {
             self.m_serverProperties.borrow().store(
                 &mut FileOutputStream::create(&self.m_serverPropertiesFile, false)?,
                 "Minecraft server properties",

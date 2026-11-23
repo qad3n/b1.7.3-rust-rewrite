@@ -68,8 +68,7 @@ impl TextureCompassFX
         let mut icon: Vec<i32> = vec![0; TILE_PIXELS];
         readItemIcon(fx.m_iconIndex.get(), &mut icon);
 
-        Self
-        {
+        Self {
             m_fx: fx,
             m_mc: Rc::clone(minecraft),
             m_compassIconImageData: RefCell::new(icon),

@@ -48,8 +48,7 @@ impl ThreadDownloadResources
             );
         }
 
-        Self
-        {
+        Self {
             m_resourcesFolder: resourcesFolder,
             m_mc: minecraft,
             m_closing: Cell::new(false),
@@ -111,8 +110,7 @@ impl ThreadDownloadResources
             {
                 self.loadResource(&file, &format!("{prefix}{name}/"));
             }
-            else if jvm::throwable::catchThrowable(&jvm::throwable::EXCEPTION, ||
-            {
+            else if jvm::throwable::catchThrowable(&jvm::throwable::EXCEPTION, || {
                 self.m_mc.installResource(&format!("{prefix}{name}"), &file)
             })
             .is_err()

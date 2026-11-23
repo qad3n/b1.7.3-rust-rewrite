@@ -16,8 +16,7 @@ struct Waiting
     m_parsed: Parsed,
 }
 
-thread_local!
-{
+thread_local! {
     static WAITING: RefCell<Vec<Waiting>> = const { RefCell::new(Vec::new()) };
     // the override folder's data files, shown in the mods menu
     static OVERRIDES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };

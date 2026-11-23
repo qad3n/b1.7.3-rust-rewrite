@@ -156,8 +156,7 @@ fn doUpdatePower(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, so
             ChunkPosition::new(x, y, z + 1),
         ];
 
-        ext(this).m_neighborsToUpdate.update(|set|
-        {
+        ext(this).m_neighborsToUpdate.update(|set| {
             for position in positions
             {
                 set.add(position);
@@ -394,8 +393,7 @@ pub fn isPowerProviderOrWire(world: &dyn IBlockAccess, x: i32, y: i32, z: i32, s
     false
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockRedstoneWire",
     m_parent: Some(&BLOCK),
     getBlockTextureFromSideAndMetadata: |this, _, _| this.m_blockIndexInTexture.get(),
@@ -409,8 +407,7 @@ pub const CLASS: BlockClass = BlockClass
     onBlockRemoval,
     onNeighborBlockChange,
     idDropped: |_, _, _| Item::redstone().m_shiftedIndex,
-    isIndirectlyPoweringTo: |this, world, x, y, z, dir|
-    {
+    isIndirectlyPoweringTo: |this, world, x, y, z, dir| {
         ext(this).m_wiresProvidePower.get() && this.isPoweringTo(&**world, x, y, z, dir)
     },
     isPoweringTo,

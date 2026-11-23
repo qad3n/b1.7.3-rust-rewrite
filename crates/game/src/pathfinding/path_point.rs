@@ -21,8 +21,7 @@ impl PathPoint
 {
     pub fn new(x: i32, y: i32, z: i32) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_xCoord: x,
             m_yCoord: y,
             m_zCoord: z,

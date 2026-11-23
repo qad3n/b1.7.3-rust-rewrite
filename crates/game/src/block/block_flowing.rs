@@ -323,13 +323,11 @@ fn liquidCanDisplaceBlock(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z
     !blockBlocksFlow(world, x, y, z)
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockFlowing",
     m_parent: Some(&block_fluid::CLASS),
     updateTick,
-    onBlockAdded: |this, world, x, y, z|
-    {
+    onBlockAdded: |this, world, x, y, z| {
         (block_fluid::CLASS.onBlockAdded)(this, world, x, y, z);
 
         if world.getBlockId(x, y, z) == this.m_blockID

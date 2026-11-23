@@ -130,8 +130,7 @@ impl SaveConverterMcRegion
             let regionfile: Rc<RegionFile> = RegionFileCache::getRegionFile(dir, i, j);
             if !regionfile.hasChunkData(i & REGION_MASK, j & REGION_MASK)
             {
-                let result: Result<IoResult<()>, Throwable> = throwable::catchThrowable(&throwable::IO, ||
-                {
+                let result: Result<IoResult<()>, Throwable> = throwable::catchThrowable(&throwable::IO, || {
                     Self::copyChunk(&regionfile, chunkfile, i, j, &mut abyte)
                 });
                 if let Err(error) = result.and_then(|inner| inner)

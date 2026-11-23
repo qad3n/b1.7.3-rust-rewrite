@@ -7,8 +7,7 @@ use std::cell::Cell;
 use std::f64::consts::PI;
 use std::rc::Rc;
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityNoteFX",
     m_parent: Some(&entity_fx::CLASS),
     renderParticle: entity_heart_fx::renderGrowing,

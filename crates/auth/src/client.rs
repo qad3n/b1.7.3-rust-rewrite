@@ -1,7 +1,6 @@
 use crate::suite::{self, CONTEXT, Suite};
 use crate::{AuthResult, Keys, Message, PASSWORD_MIN, canonical};
-use opaque_ke::
-{
+use opaque_ke::{
     ClientLogin, ClientLoginFinishParameters, ClientLoginFinishResult, ClientLoginStartResult, ClientRegistration,
     ClientRegistrationFinishParameters, ClientRegistrationFinishResult, ClientRegistrationStartResult,
     CredentialResponse, RegistrationResponse,
@@ -44,8 +43,7 @@ impl ClientAuth
 
         checkPassword(password)?;
 
-        Ok(Self
-        {
+        Ok(Self {
             m_name: name,
             m_key: key.to_vec(),
             m_password: Zeroizing::new(password.as_bytes().to_vec()),

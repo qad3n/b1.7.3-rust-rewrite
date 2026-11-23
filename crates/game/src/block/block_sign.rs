@@ -96,13 +96,11 @@ fn onNeighborBlockChange(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z:
     (block_container::CLASS.onNeighborBlockChange)(this, world, x, y, z, neighborBlock);
 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockSign",
     m_parent: Some(&block_container::CLASS),
     getCollisionBoundingBoxFromPool: |_, _, _, _, _| None,
-    getSelectedBoundingBoxFromPool: |this, world, x, y, z|
-    {
+    getSelectedBoundingBoxFromPool: |this, world, x, y, z| {
         this.setBlockBoundsBasedOnState(&**world, x, y, z);
         (block_container::CLASS.getSelectedBoundingBoxFromPool)(this, world, x, y, z)
     },

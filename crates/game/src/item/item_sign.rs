@@ -4,12 +4,10 @@ use crate::math::math_helper;
 use crate::tileentity::TileEntity;
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemSign",
     m_parent: Some(&ITEM),
-    onItemUse: |_, stack, player, world, mut x, mut y, mut z, face|
-    {
+    onItemUse: |_, stack, player, world, mut x, mut y, mut z, face| {
         if face == 0
         {
             return false;

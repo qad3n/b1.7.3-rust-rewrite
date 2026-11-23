@@ -16,8 +16,7 @@ const SEED_UNIQUIFIER_START: i64 = 8682522807148012;
 static SEED_UNIQUIFIER: AtomicI64 = AtomicI64::new(SEED_UNIQUIFIER_START);
 static ORACLE_SEEDING: AtomicBool = AtomicBool::new(false);
 
-thread_local!
-{
+thread_local! {
     static THREAD_SEED_COUNT: Cell<i64> = const { Cell::new(0) };
 }
 
@@ -149,8 +148,7 @@ fn oracleSeed() -> i64
 {
     let name: JString = thread::currentName();
 
-    let count: i64 = THREAD_SEED_COUNT.with(|count|
-    {
+    let count: i64 = THREAD_SEED_COUNT.with(|count| {
         count.set(count.get() + 1);
         count.get()
     });

@@ -126,18 +126,15 @@ fn interact(this: &Rc<Entity>, player: &Rc<Entity>) -> bool
     false
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntitySheep",
     m_parent: Some(&entity_animal::CLASS),
-    entityInit: |this|
-    {
+    entityInit: |this| {
         (entity_animal::CLASS.entityInit)(this);
         this.m_dataWatcher.addObject(16, WatchedValue::Byte(0));
     },
     attackEntityFrom: |this, damage, amount| (entity_animal::CLASS.attackEntityFrom)(this, damage, amount),
-    dropFewItems: |this|
-    {
+    dropFewItems: |this| {
         if !getSheared(this)
         {
             this.entityDropItem(woolStack(this), 0.0);
@@ -145,15 +142,13 @@ pub const CLASS: EntityClass = EntityClass
     },
     getDropItemId: |_| Block::CLOTH,
     interact,
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         (entity_animal::CLASS.writeEntityToNBT)(this, nbt);
         nbt.setBoolean("Sheared", getSheared(this));
         nbt.setByte("Color", getFleeceColor(this) as i8);
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         (entity_animal::CLASS.readEntityFromNBT)(this, nbt);
         setSheared(this, nbt.getBoolean("Sheared"));
         setFleeceColor(this, nbt.getByte("Color") as i32);

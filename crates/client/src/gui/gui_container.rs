@@ -19,8 +19,7 @@ use lwjgl::opengl::{GL11, GL12};
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
-thread_local!
-{
+thread_local! {
     static ITEM_RENDERER: OnceCell<Rc<RenderItem>> = const { OnceCell::new() };
 }
 
@@ -70,8 +69,7 @@ pub fn construct(class: &'static GuiScreenClass, menu: Rc<Container>, screen: Co
 {
     GuiScreen::construct(
         class,
-        Box::new(GuiContainer
-        {
+        Box::new(GuiContainer {
             m_xSize: Cell::new(176),
             m_ySize: Cell::new(166),
             m_inventorySlots: menu,
@@ -345,13 +343,11 @@ fn mouseClicked(this: &Rc<GuiScreen>, mouseX: i32, mouseY: i32, button: i32)
     }
 }
 
-pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass {
     m_name: "GuiContainer",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         (GUI_SCREEN.initGui)(this);
         entity_player::fields(&player(this)).m_craftingInventory.set(Some(Rc::clone(&fields(this).m_inventorySlots)));
     },
@@ -359,8 +355,7 @@ pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass
     drawGuiContainerForegroundLayer: |_| {},
     mouseClicked,
     // rewrite: the mouse wheel reaches mod overlays, vanilla containers ignore it
-    mouseMovedOrUp: |this, mouseX, mouseY, _|
-    {
+    mouseMovedOrUp: |this, mouseX, mouseY, _| {
         let delta: i32 = Mouse::getEventDWheel();
         let (left, top): (i32, i32) = origin(this);
 
@@ -370,8 +365,7 @@ pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, character, key|
-    {
+    keyTyped: |this, character, key| {
         // rewrite: a mod overlay may take the key before the container sees it
         if crate::modded::overlayKey(this, character, key, hoveredStack(this))
         {
@@ -385,8 +379,7 @@ pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass
         }
     },
 
-    onGuiClosed: |this|
-    {
+    onGuiClosed: |this| {
         let mc: Rc<Minecraft> = this.mc();
         let Some(player) = mc.m_thePlayer.get()
         else
@@ -397,8 +390,7 @@ pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass
         mc.m_playerController.get().orNpe().closeMenu(fields(this).m_inventorySlots.m_windowId.get(), &player);
     },
     doesGuiPauseGame: |_| false,
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         (GUI_SCREEN.updateScreen)(this);
 
         let player: Rc<Entity> = player(this);
@@ -432,13 +424,11 @@ fn drawTitles(this: &GuiScreen, title: &str, titleX: i32)
 
 pub struct GuiChest;
 
-pub const GUI_CHEST: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_CHEST: GuiScreenClass = GuiScreenClass {
     m_name: "GuiChest",
     m_parent: Some(&GUI_CONTAINER),
     m_interfaces: &[],
-    drawGuiContainerForegroundLayer: |this|
-    {
+    drawGuiContainerForegroundLayer: |this| {
         let ContainerScreen::Chest { m_upperChestInventory: upper, m_lowerChestInventory: lower, .. } =
             &fields(this).m_screen
         else
@@ -451,8 +441,7 @@ pub const GUI_CHEST: GuiScreenClass = GuiScreenClass
         fontRenderer.drawString(&upper.getInvName(), 8, fields(this).m_ySize.get() - 96 + 2, 0x404040);
     },
 
-    drawGuiContainerBackgroundLayer: |this, _|
-    {
+    drawGuiContainerBackgroundLayer: |this, _| {
         let ContainerScreen::Chest { m_inventoryRows: rows, .. } = &fields(this).m_screen
         else
         {
@@ -481,8 +470,7 @@ impl GuiChest
         let menu: Rc<Container> = container_chest::create(Rc::clone(&playerInventory), Rc::clone(&inventory));
         let rows: i32 = inventory.getSizeInventory() / 9;
 
-        let screen: ContainerScreen = ContainerScreen::Chest
-        {
+        let screen: ContainerScreen = ContainerScreen::Chest {
             m_upperChestInventory: playerInventory,
             m_lowerChestInventory: inventory,
             m_inventoryRows: rows,
@@ -499,19 +487,16 @@ impl GuiChest
 
 pub struct GuiCrafting;
 
-pub const GUI_CRAFTING: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_CRAFTING: GuiScreenClass = GuiScreenClass {
     m_name: "GuiCrafting",
     m_parent: Some(&GUI_CONTAINER),
     m_interfaces: &[],
-    onGuiClosed: |this|
-    {
+    onGuiClosed: |this| {
         (GUI_CONTAINER.onGuiClosed)(this);
         fields(this).m_inventorySlots.onCraftGuiClosed(&this.mc().m_thePlayer.get().orNpe());
     },
 
-    drawGuiContainerForegroundLayer: |this|
-    {
+    drawGuiContainerForegroundLayer: |this| {
         let fontRenderer: Rc<FontRenderer> = this.fontRenderer();
         fontRenderer.drawString("Crafting", 28, 6, 0x404040);
         fontRenderer.drawString("Inventory", 8, fields(this).m_ySize.get() - 96 + 2, 0x404040);
@@ -534,14 +519,12 @@ impl GuiCrafting
 
 pub struct GuiFurnace;
 
-pub const GUI_FURNACE: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_FURNACE: GuiScreenClass = GuiScreenClass {
     m_name: "GuiFurnace",
     m_parent: Some(&GUI_CONTAINER),
     m_interfaces: &[],
     drawGuiContainerForegroundLayer: |this| drawTitles(this, "Furnace", 60),
-    drawGuiContainerBackgroundLayer: |this, _|
-    {
+    drawGuiContainerBackgroundLayer: |this, _| {
         drawBackgroundTexture(this, "/gui/furnace.png");
 
         let ContainerScreen::Furnace { m_furnaceInventory: furnace } = &fields(this).m_screen
@@ -576,8 +559,7 @@ impl GuiFurnace
 
 pub struct GuiDispenser;
 
-pub const GUI_DISPENSER: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_DISPENSER: GuiScreenClass = GuiScreenClass {
     m_name: "GuiDispenser",
     m_parent: Some(&GUI_CONTAINER),
     m_interfaces: &[],
@@ -648,15 +630,13 @@ fn drawInventoryBackground(this: &Rc<GuiScreen>, _tickDelta: f32)
     GL11::glDisable(32826);
 }
 
-pub const GUI_INVENTORY: GuiScreenClass = GuiScreenClass
-{
+pub const GUI_INVENTORY: GuiScreenClass = GuiScreenClass {
     m_name: "GuiInventory",
     m_parent: Some(&GUI_CONTAINER),
     m_interfaces: &[],
     initGui: |this| this.m_controlList.clear(),
     drawGuiContainerForegroundLayer: |this| this.fontRenderer().drawString("Crafting", 86, 16, 0x404040),
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         (GUI_CONTAINER.drawScreen)(this, mouseX, mouseY, tickDelta);
 
         // active effect boxes down the inventory left side as later versions show them
@@ -674,8 +654,7 @@ pub const GUI_INVENTORY: GuiScreenClass = GuiScreenClass
         }
     },
     drawGuiContainerBackgroundLayer: drawInventoryBackground,
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         let mc: Rc<Minecraft> = this.mc();
 
         if button.m_id.get() == 0

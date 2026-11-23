@@ -73,14 +73,12 @@ fn click(mc: &Minecraft, screen: &ModScreen, x: i32, y: i32, button: i32, origin
     }
 }
 
-const PLAIN: GuiScreenClass = GuiScreenClass
-{
+const PLAIN: GuiScreenClass = GuiScreenClass {
     m_name: "GuiModScreen",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
     initGui: |this| init(plainState(this), this.m_width.get(), this.m_height.get()),
-    drawScreen: |this, mouseX, mouseY, partial|
-    {
+    drawScreen: |this, mouseX, mouseY, partial| {
         let screen: &ModScreen = plainState(this);
         if !screen.m_screen.m_spec.transparent
         {
@@ -92,8 +90,7 @@ const PLAIN: GuiScreenClass = GuiScreenClass
         paint(&this.mc(), screen, origin, [mouseX, mouseY], partial);
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         let screen: &ModScreen = plainState(this);
         let spec = &screen.m_screen.m_spec;
         let origin: (i32, i32) = ((this.m_width.get() - spec.width) / 2, (this.m_height.get() - spec.height) / 2);
@@ -101,8 +98,7 @@ const PLAIN: GuiScreenClass = GuiScreenClass
     },
 
     // GuiScreen.mouseMovedOrUp passes button -1 for moves so only releases reach the guest
-    mouseMovedOrUp: |this, mouseX, mouseY, button|
-    {
+    mouseMovedOrUp: |this, mouseX, mouseY, button| {
         let screen: &ModScreen = plainState(this);
         let spec = &screen.m_screen.m_spec;
         let origin: (i32, i32) = ((this.m_width.get() - spec.width) / 2, (this.m_height.get() - spec.height) / 2);
@@ -113,38 +109,32 @@ const PLAIN: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         send(plainState(this), ScreenOp::Key { character: chr as u32, key });
         (GUI_SCREEN.keyTyped)(this, chr, key);
     },
 
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         send(plainState(this), ScreenOp::Tick);
     },
 
-    onGuiClosed: |this|
-    {
+    onGuiClosed: |this| {
         send(plainState(this), ScreenOp::Close);
     },
     doesGuiPauseGame: |_| false,
     ..GUI_SCREEN
 };
 
-const CONTAINER: GuiScreenClass = GuiScreenClass
-{
+const CONTAINER: GuiScreenClass = GuiScreenClass {
     m_name: "GuiModContainer",
     m_parent: Some(&GUI_CONTAINER),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         (GUI_CONTAINER.initGui)(this);
         init(&state(this), this.m_width.get(), this.m_height.get());
     },
 
-    drawGuiContainerBackgroundLayer: |this, partial|
-    {
+    drawGuiContainerBackgroundLayer: |this, partial| {
         let screen: Rc<ModScreen> = state(this);
         let mc: Rc<Minecraft> = this.mc();
         let origin: (i32, i32) = gui_container::origin(this);
@@ -164,34 +154,29 @@ const CONTAINER: GuiScreenClass = GuiScreenClass
         paint(&mc, &screen, origin, screen.m_mouse.get(), partial);
     },
 
-    drawScreen: |this, mouseX, mouseY, partial|
-    {
+    drawScreen: |this, mouseX, mouseY, partial| {
         state(this).m_mouse.set([mouseX, mouseY]);
         (GUI_CONTAINER.drawScreen)(this, mouseX, mouseY, partial);
     },
 
-    drawGuiContainerForegroundLayer: |this|
-    {
+    drawGuiContainerForegroundLayer: |this| {
         let screen: Rc<ModScreen> = state(this);
         this.fontRenderer().drawString(&screen.m_screen.m_spec.title, 8, 6, 0x404040);
     },
 
-    mouseClicked: |this, mouseX, mouseY, button|
-    {
+    mouseClicked: |this, mouseX, mouseY, button| {
         if !click(&this.mc(), &state(this), mouseX, mouseY, button, gui_container::origin(this))
         {
             (GUI_CONTAINER.mouseClicked)(this, mouseX, mouseY, button);
         }
     },
 
-    updateScreen: |this|
-    {
+    updateScreen: |this| {
         (GUI_CONTAINER.updateScreen)(this);
         send(&state(this), ScreenOp::Tick);
     },
 
-    onGuiClosed: |this|
-    {
+    onGuiClosed: |this| {
         send(&state(this), ScreenOp::Close);
         (GUI_CONTAINER.onGuiClosed)(this);
     },
@@ -202,8 +187,7 @@ pub(crate) fn plain(screen: Rc<ScreenType>, pos: Option<BlockPos>, data: Vec<u8>
 {
     GuiScreen::construct(
         &PLAIN,
-        Box::new(ModScreen
-        {
+        Box::new(ModScreen {
             m_screen: screen,
             m_pos: pos,
             m_data: data,
@@ -222,8 +206,7 @@ pub(crate) fn container(
 {
     let (width, height): (i32, i32) = (screen.m_spec.width, screen.m_spec.height);
 
-    let state: Rc<dyn std::any::Any> = Rc::new(ModScreen
-    {
+    let state: Rc<dyn std::any::Any> = Rc::new(ModScreen {
         m_screen: screen,
         m_pos: pos,
         m_data: data,

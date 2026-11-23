@@ -79,8 +79,7 @@ pub fn new(world: Option<Rc<World>>) -> Rc<Entity>
 {
     let entity: Rc<Entity> = Entity::alloc(
         &CLASS,
-        Box::new(MinecartFields
-        {
+        Box::new(MinecartFields {
             m_cargoItems: RefCell::new(Vec::new()),
             m_minecartCurrentDamage: Cell::new(0),
             m_minecartTimeSinceHit: Cell::new(0),
@@ -930,8 +929,7 @@ fn readEntityFromNBT(this: &Rc<Entity>, nbt: &NBTTagCompound)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityMinecart",
     m_parent: Some(&ENTITY),
     m_interfaces: &["IInventory"],
@@ -941,8 +939,7 @@ pub const CLASS: EntityClass = EntityClass
     getBoundingBox: |_| None,
     canBePushed: |_| true,
     getMountedYOffset: |this| this.m_height.get() as f64 * 0.0 - 0.3f32 as f64,
-    attackEntityFrom: |this, _source, amount|
-    {
+    attackEntityFrom: |this, _source, amount| {
         if this.world().m_multiplayerWorld.get() || this.m_isDead.get()
         {
             return true;
@@ -992,8 +989,7 @@ pub const CLASS: EntityClass = EntityClass
         true
     },
 
-    performHurtAnimation: |this|
-    {
+    performHurtAnimation: |this| {
         trace!("Animating hurt");
 
         let cart: &MinecartFields = fields(this);
@@ -1002,8 +998,7 @@ pub const CLASS: EntityClass = EntityClass
         cart.m_minecartCurrentDamage.set(cart.m_minecartCurrentDamage.get() + cart.m_minecartCurrentDamage.get() * 10);
     },
     canBeCollidedWith: |this| !this.m_isDead.get(),
-    setEntityDead: |this|
-    {
+    setEntityDead: |this| {
         dropCargo(this);
         (ENTITY.setEntityDead)(this);
     },

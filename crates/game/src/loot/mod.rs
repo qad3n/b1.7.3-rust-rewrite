@@ -45,8 +45,7 @@ pub struct LootRules
 }
 
 // what one roll knows about the drop, for the conditions and count rules of mods
-thread_local!
-{
+thread_local! {
     // the player whose dig is dropping a block, so block loot can ask about them and their tool
     static HARVESTER: RefCell<Option<Rc<Entity>>> = const { RefCell::new(None) };
 }
@@ -110,8 +109,7 @@ pub struct LootTable
     pub m_pools: Vec<LootPool>,
 }
 
-thread_local!
-{
+thread_local! {
     static BLOCKS: RefCell<HashMap<i32, Rc<LootTable>>> = RefCell::new(HashMap::new());
     static ENTITIES: RefCell<HashMap<String, Rc<LootTable>>> = RefCell::new(HashMap::new());
 }
@@ -187,8 +185,7 @@ fn rollPool(pool: &LootPool, random: &Random, context: &LootContext, stacks: &mu
     for _ in 0..between(random, pool.m_min, pool.m_max)
     {
         let mut pick: i32 = random.nextIntBounded(total);
-        let Some(entry) = allowed.iter().find(|entry|
-        {
+        let Some(entry) = allowed.iter().find(|entry| {
             pick -= entry.m_weight.max(0);
             pick < 0
         })

@@ -2,12 +2,10 @@ use crate::block::{Block, StepSound};
 use crate::item::{EnumToolMaterial, ITEM, Item, ItemClass};
 use std::rc::Rc;
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemHoe",
     m_parent: Some(&ITEM),
-    onItemUse: |_, stack, player, world, x, y, z, face|
-    {
+    onItemUse: |_, stack, player, world, x, y, z, face| {
         let n: i32 = world.getBlockId(x, y, z);
         let n2: i32 = world.getBlockId(x, y + 1, z);
         if face != 0 && n2 == 0 && n == Block::GRASS || n == Block::DIRT

@@ -48,8 +48,7 @@ impl Block
             );
         }
 
-        let block: Rc<Self> = Rc::new(Self
-        {
+        let block: Rc<Self> = Rc::new(Self {
             // mod blocks reuse a vanilla constructor with a class derived from it
             m_class: crate::hooks::blockClass(class),
             m_ext: ext,

@@ -76,8 +76,7 @@ fn getCollidingBoundingBoxes(
 {
     let i: i32 = world.getBlockMetadata(x, y, z);
 
-    let collide = |bounds: [f32; 6]|
-    {
+    let collide = |bounds: [f32; 6]| {
         this.setBlockBounds(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]);
         (BLOCK.getCollidingBoundingBoxes)(this, world, x, y, z, shape, collisions);
     };
@@ -165,8 +164,7 @@ fn onNeighborBlockChange(_this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z
 
 pub fn getFacing(metadata: i32) -> i32 { metadata & 7 }
 
-pub const CLASS: BlockClass = BlockClass
-{
+pub const CLASS: BlockClass = BlockClass {
     m_name: "BlockPistonExtension",
     m_parent: Some(&BLOCK),
     onBlockRemoval,

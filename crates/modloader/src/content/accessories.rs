@@ -27,8 +27,7 @@ struct Saved
     m_damage: i32,
 }
 
-thread_local!
-{
+thread_local! {
     // in registration order, which panels show them in
     static SLOTS: RefCell<Vec<Slot>> = const { RefCell::new(Vec::new()) };
 }
@@ -48,8 +47,7 @@ fn load(entity: &Entity) -> Vec<Saved>
         return Vec::new();
     }
 
-    let saved: Vec<Saved> = mod_protocol::wire::decode(&bytes).unwrap_or_else(|error|
-    {
+    let saved: Vec<Saved> = mod_protocol::wire::decode(&bytes).unwrap_or_else(|error| {
         crate::log::warn(
             crate::log::LOADER,
             &format!("accessories of entity {} unreadable: {error}", entity.m_entityId.get()),
@@ -74,17 +72,13 @@ fn store(entity: &Rc<Entity>, saved: &[Saved])
 pub fn worn(entity: &Entity) -> Vec<Worn>
 {
     let saved: Vec<Saved> = load(entity);
-    SLOTS.with(|slots|
-    {
-        crate::registry::with(|registries|
-        {
+    SLOTS.with(|slots| {
+        crate::registry::with(|registries| {
             slots
                 .borrow()
                 .iter()
-                .map(|slot|
-                {
-                    let stack: Option<StackData> = saved.iter().find(|row| row.m_slot == slot.m_id).and_then(|row|
-                    {
+                .map(|slot| {
+                    let stack: Option<StackData> = saved.iter().find(|row| row.m_slot == slot.m_id).and_then(|row| {
                         let id: i32 = registries.itemId(&row.m_item)?;
                         Some(StackData { id, count: row.m_count, damage: row.m_damage })
                     });

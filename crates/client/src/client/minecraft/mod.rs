@@ -10,8 +10,7 @@ use crate::client::{Canvas, Frame, MinecraftApplet, Session, ThreadDownloadResou
 use crate::controller::PlayerController;
 use crate::gui::{FontRenderer, GuiAchievement, GuiIngame, GuiScreen, LoadingScreenRenderer};
 use crate::model::ModelBiped;
-use crate::render::
-{
+use crate::render::{
     EffectRenderer, EntityRenderer, OpenGlCapsChecker, RenderEngine, RenderGlobal, TextureLavaFX, TexturePackList,
     TextureWaterFX,
 };
@@ -30,8 +29,7 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
-thread_local!
-{
+thread_local! {
     static THE_MINECRAFT: Field<Option<Rc<Minecraft>>> = Field::new(None);
     static FRAME_TIMES: RefCell<Vec<i64>> = RefCell::new(vec![0; 512]);
     static TICK_TIMES: RefCell<Vec<i64>> = RefCell::new(vec![0; 512]);
@@ -147,8 +145,7 @@ impl Minecraft
         fullscreen: bool,
     ) -> Rc<Self>
     {
-        let minecraft: Rc<Self> = Rc::new_cyclic(|this| Self
-        {
+        let minecraft: Rc<Self> = Rc::new_cyclic(|this| Self {
             m_playerController: Field::new(None),
             m_fullscreen: Cell::new(false),
             m_hasCrashed: Cell::new(false),

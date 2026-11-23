@@ -4,8 +4,7 @@ use game::entity::{DataWatcher, Entity, entity_arrow, entity_falling_sand, entit
 use game::item::ItemStack;
 use game::math::math_helper;
 use game::network::packet::Packet;
-use game::network::packets::
-{
+use game::network::packets::{
     Packet5PlayerInventory, Packet17Sleep, Packet20NamedEntitySpawn, Packet21PickupSpawn, Packet23VehicleSpawn,
     Packet24MobSpawn, Packet25EntityPainting, Packet28EntityVelocity, Packet29DestroyEntity, Packet31RelEntityMove,
     Packet32EntityLook, Packet33RelEntityMoveLook, Packet34EntityTeleport, Packet40EntityMetadata,
@@ -63,8 +62,7 @@ impl EntityTrackerEntry
 {
     pub fn new(entity: &Rc<Entity>, trackingRange: i32, updateInterval: i32, syncVelocity: bool) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_updateCounter: Cell::new(0),
             m_firstUpdateDone: Cell::new(false),
             m_sinceTeleport: Cell::new(0),

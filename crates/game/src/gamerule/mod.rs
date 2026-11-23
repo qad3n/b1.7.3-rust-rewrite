@@ -134,8 +134,7 @@ const VANILLA: [VanillaRow; 22] = [
     flag("minecraft:show_death_messages", Category::Chat, true),
 ];
 
-thread_local!
-{
+thread_local! {
     static TYPES: RefCell<Vec<RuleType>> = RefCell::new(
         VANILLA
             .iter()
@@ -256,8 +255,7 @@ pub fn register(kind: RuleType) -> Result<GameRule, String>
         return Err(format!("{} needs min <= default <= max", kind.m_name));
     }
 
-    Ok(TYPES.with(|types|
-    {
+    Ok(TYPES.with(|types| {
         let mut types: RefMut<Vec<RuleType>> = types.borrow_mut();
         match types.iter().position(|old| old.m_name == kind.m_name)
         {

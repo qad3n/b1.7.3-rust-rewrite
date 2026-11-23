@@ -52,8 +52,7 @@ impl WatchableData
             WatchedValue::Int(value) => WatchedData::Int(value),
             WatchedValue::Float(value) => WatchedData::Float(value),
             WatchedValue::String(value) => WatchedData::String(value),
-            WatchedValue::ItemStack(item) => WatchedData::ItemStack(PacketItemStack
-            {
+            WatchedValue::ItemStack(item) => WatchedData::ItemStack(PacketItemStack {
                 m_itemID: item.getItem().m_shiftedIndex,
                 m_stackSize: item.m_stackSize.get(),
                 m_itemDamage: item.getItemDamage(),
@@ -101,8 +100,7 @@ impl WatchableData
                     let b1: i8 = input.readByte()?;
                     let short2: i16 = input.readShort()?;
 
-                    Some(WatchedData::ItemStack(PacketItemStack
-                    {
+                    Some(WatchedData::ItemStack(PacketItemStack {
                         m_itemID: short1 as i32,
                         m_stackSize: b1 as i32,
                         m_itemDamage: short2 as i32,

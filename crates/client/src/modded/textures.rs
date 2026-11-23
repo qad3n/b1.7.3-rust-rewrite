@@ -6,8 +6,7 @@ use std::cell::{Cell, RefCell, RefMut};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
-thread_local!
-{
+thread_local! {
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     // a dynamic texture's GL name and the version last uploaded to it
     static UPLOADED: RefCell<HashMap<String, (i32, u32)>> = RefCell::new(HashMap::new());
@@ -29,8 +28,7 @@ pub fn bind(engine: &RenderEngine, texture: &str)
     };
     let (width, height): (i32, i32) = (dynamic.m_width as i32, dynamic.m_height as i32);
 
-    let id: i32 = UPLOADED.with(|uploaded|
-    {
+    let id: i32 = UPLOADED.with(|uploaded| {
         let mut uploaded: RefMut<HashMap<String, (i32, u32)>> = uploaded.borrow_mut();
         if !uploaded.contains_key(texture)
         {
@@ -54,8 +52,7 @@ pub fn bind(engine: &RenderEngine, texture: &str)
 // binds a mod texture's file through the engine's own cache
 pub fn bindFile(engine: &RenderEngine, texture: &str)
 {
-    let path: Rc<str> = PATHS.with(|paths|
-    {
+    let path: Rc<str> = PATHS.with(|paths| {
         if let Some(path) = paths.borrow().get(texture)
         {
             return Rc::clone(path);

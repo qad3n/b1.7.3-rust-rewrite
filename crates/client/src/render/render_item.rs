@@ -40,8 +40,7 @@ impl RenderItem
 
     pub(crate) fn createRender() -> Rc<Render>
     {
-        let itemExt: RenderItemExt = RenderItemExt
-        {
+        let itemExt: RenderItemExt = RenderItemExt {
             m_renderBlocks: RefCell::new(RenderBlocks::empty()),
             m_random: Random::new(),
             m_useCustomDisplayColor: Cell::new(true),
@@ -224,8 +223,7 @@ impl RenderItem
         let tessellator: Rc<Tessellator> = Tessellator::instance();
         tessellator.startDrawingQuads();
 
-        let vertex = |px: i32, py: i32, tu: i32, tv: i32|
-        {
+        let vertex = |px: i32, py: i32, tu: i32, tv: i32| {
             tessellator.addVertexWithUV(px as f64, py as f64, f, (tu as f32 * f2) as f64, (tv as f32 * f3) as f64);
         };
         vertex(x, y + height, u, v + height);

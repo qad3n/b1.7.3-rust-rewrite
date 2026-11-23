@@ -21,8 +21,7 @@ fn message(tile: &TileEntity) -> Option<TileData>
 {
     let ext: &crate::tiles::ModTileExt = tile.tryExt::<crate::tiles::ModTileExt>()?;
     let world: Rc<game::world::World> = tile.m_worldObj.get().filter(|_| ext.m_type.m_spec.sync)?;
-    Some(TileData
-    {
+    Some(TileData {
         world: crate::host::context::dimension(&world),
         pos: BlockPos::new(tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get()),
         data: ext.m_data.borrow().clone(),

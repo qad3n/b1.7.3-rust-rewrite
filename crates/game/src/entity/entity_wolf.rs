@@ -1,7 +1,6 @@
 use crate::attribute::{self, Attribute};
 use crate::damage::{DamageKind, DamageSource};
-use crate::entity::
-{
+use crate::entity::{
     Entity, EntityClass, EntityExt, WatchedValue, entity_animal, entity_arrow, entity_creature, entity_living,
     entity_player,
 };
@@ -567,20 +566,17 @@ fn handleHealthUpdate(this: &Rc<Entity>, kind: i8)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityWolf",
     m_parent: Some(&entity_animal::CLASS),
-    entityInit: |this|
-    {
+    entityInit: |this| {
         (entity_animal::CLASS.entityInit)(this);
         this.m_dataWatcher.addObject(16, WatchedValue::Byte(0));
         this.m_dataWatcher.addObject(17, WatchedValue::String(JString::from("")));
         this.m_dataWatcher.addObject(18, WatchedValue::Int(entity_living::fields(this).m_health.get()));
     },
     canTriggerWalking: |_| false,
-    getEntityTexture: |this|
-    {
+    getEntityTexture: |this| {
         if isWolfTamed(this)
         {
             return Some(JString::from("/mob/wolf_tame.png"));
@@ -593,16 +589,14 @@ pub const CLASS: EntityClass = EntityClass
         (entity_animal::CLASS.getEntityTexture)(this)
     },
 
-    writeEntityToNBT: |this, nbt|
-    {
+    writeEntityToNBT: |this, nbt| {
         (entity_animal::CLASS.writeEntityToNBT)(this, nbt);
         nbt.setBoolean("Angry", isWolfAngry(this));
         nbt.setBoolean("Sitting", isWolfSitting(this));
         nbt.setString("Owner", Some(getWolfOwner(this).unwrap_or_default()));
     },
 
-    readEntityFromNBT: |this, nbt|
-    {
+    readEntityFromNBT: |this, nbt| {
         (entity_animal::CLASS.readEntityFromNBT)(this, nbt);
         setWolfAngry(this, nbt.getBoolean("Angry"));
         setWolfSitting(this, nbt.getBoolean("Sitting"));
@@ -615,8 +609,7 @@ pub const CLASS: EntityClass = EntityClass
         }
     },
     canDespawn: |this| !isWolfTamed(this),
-    getLivingSound: |this|
-    {
+    getLivingSound: |this| {
         if isWolfAngry(this)
         {
             return Some("mob.wolf.growl".to_string());
@@ -642,8 +635,7 @@ pub const CLASS: EntityClass = EntityClass
     onLivingUpdate,
     onUpdate,
     getEyeHeight: |this| this.m_height.get() * 0.8,
-    verticleLookSpeed: |this|
-    {
+    verticleLookSpeed: |this| {
         if isWolfSitting(this)
         {
             return 20;
@@ -653,8 +645,7 @@ pub const CLASS: EntityClass = EntityClass
     },
     isMovementCeased: |this| isWolfSitting(this) || fields(this).m_shaking.get(),
     attackEntityFrom,
-    findPlayerToAttack: |this|
-    {
+    findPlayerToAttack: |this| {
         if isWolfAngry(this)
         {
             return this.world().getClosestPlayerToEntity(this, 16.0);

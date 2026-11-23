@@ -51,8 +51,7 @@ fn getStackInSlot(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
     itemStack
 }
 
-pub const CLASS: ContainerClass = ContainerClass
-{
+pub const CLASS: ContainerClass = ContainerClass {
     m_name: "ContainerChest",
     m_parent: Some(&CONTAINER),
     m_interfaces: &[],

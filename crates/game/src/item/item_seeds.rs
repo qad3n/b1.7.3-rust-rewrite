@@ -7,12 +7,10 @@ pub struct SeedsExt
     m_plantBlock: i32,
 }
 
-pub const CLASS: ItemClass = ItemClass
-{
+pub const CLASS: ItemClass = ItemClass {
     m_name: "ItemSeeds",
     m_parent: Some(&ITEM),
-    onItemUse: |this, stack, _, world, x, y, z, face|
-    {
+    onItemUse: |this, stack, _, world, x, y, z, face| {
         if face != 1
         {
             return false;

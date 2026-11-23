@@ -2,8 +2,7 @@ use crate::block::Block;
 use crate::world::{Chunk, IChunkProvider, World};
 use crate::worldgen::chunk_provider_generate::{chunk, chunkSeed, setFallInstantly};
 use crate::worldgen::terrain_pool::{self, Generated, TerrainKind, TerrainSource};
-use crate::worldgen::
-{
+use crate::worldgen::{
     MapGenBase, WorldGenFire, WorldGenFlowers, WorldGenGlowStone1, WorldGenGlowStone2, WorldGenHellLava,
     WorldGenerator, map_gen_caves_hell,
 };
@@ -87,8 +86,7 @@ impl Terrain
         let cave: Rc<MapGenBase> = map_gen_caves_hell::create();
         let hellRNG: Random = Random::withSeed(seed);
 
-        Self
-        {
+        Self {
             m_minLimitPerlinNoise: NoiseGeneratorOctaves::new(&hellRNG, 16),
             m_maxLimitPerlinNoise: NoiseGeneratorOctaves::new(&hellRNG, 16),
             m_perlinNoise1: NoiseGeneratorOctaves::new(&hellRNG, 8),

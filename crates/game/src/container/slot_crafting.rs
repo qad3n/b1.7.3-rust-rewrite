@@ -26,8 +26,7 @@ const CRAFT_ACHIEVEMENTS: [CraftAchievement; 8] = [
     CraftAchievement { m_itemID: || Item::hoeWood().m_shiftedIndex, m_achievement: AchievementList::buildHoe },
     CraftAchievement { m_itemID: || Item::bread().m_shiftedIndex, m_achievement: AchievementList::makeBread },
     CraftAchievement { m_itemID: || Item::cake().m_shiftedIndex, m_achievement: AchievementList::bakeCake },
-    CraftAchievement
-    {
+    CraftAchievement {
         m_itemID: || Item::pickaxeStone().m_shiftedIndex,
         m_achievement: AchievementList::buildBetterPickaxe,
     },
@@ -70,8 +69,7 @@ fn onPickupFromSlot(this: &Rc<Slot>, item: Option<Rc<ItemStack>>)
     }
 }
 
-pub const CLASS: SlotClass = SlotClass
-{
+pub const CLASS: SlotClass = SlotClass {
     m_name: "SlotCrafting",
     m_parent: Some(&SLOT),
     m_interfaces: &[],

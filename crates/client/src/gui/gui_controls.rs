@@ -26,13 +26,11 @@ fn addKeyButton(this: &GuiScreen, options: &GameSettings, i: i32, x: i32)
     this.m_controlList.add(button);
 }
 
-const CLASS: GuiScreenClass = GuiScreenClass
-{
+const CLASS: GuiScreenClass = GuiScreenClass {
     m_name: "GuiControls",
     m_parent: Some(&GUI_SCREEN),
     m_interfaces: &[],
-    initGui: |this|
-    {
+    initGui: |this| {
         let ext: &ControlsExt = fields(this);
         let stringTranslate: Rc<StringTranslate> = StringTranslate::getInstance();
         let n: i32 = getControlsListX(this);
@@ -53,8 +51,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         ext.m_screenTitle.set(stringTranslate.translateKey("controls.title"));
     },
 
-    actionPerformed: |this, button|
-    {
+    actionPerformed: |this, button| {
         let ext: &ControlsExt = fields(this);
         for i in 0..ext.m_options.m_keyBindings.len() as i32
         {
@@ -78,8 +75,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    keyTyped: |this, chr, key|
-    {
+    keyTyped: |this, chr, key| {
         let ext: &ControlsExt = fields(this);
         if ext.m_buttonId.get() >= 0
         {
@@ -96,8 +92,7 @@ const CLASS: GuiScreenClass = GuiScreenClass
         }
     },
 
-    drawScreen: |this, mouseX, mouseY, tickDelta|
-    {
+    drawScreen: |this, mouseX, mouseY, tickDelta| {
         let ext: &ControlsExt = fields(this);
 
         this.drawDefaultBackground();
@@ -129,8 +124,7 @@ impl GuiControls
 {
     pub fn new(parent: &Rc<GuiScreen>, options: &Rc<GameSettings>) -> Rc<GuiScreen>
     {
-        let ext: ControlsExt = ControlsExt
-        {
+        let ext: ControlsExt = ControlsExt {
             m_parentScreen: Rc::clone(parent),
             m_screenTitle: Field::new("Controls".to_string()),
             m_options: Rc::clone(options),

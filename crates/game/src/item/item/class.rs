@@ -5,8 +5,7 @@ use crate::network::packet::Packet;
 use crate::world::World;
 use std::rc::Rc;
 
-crate::vtable!
-{
+crate::vtable! {
     ItemClass for Item
     {
         fn canHarvestBlock(block: &Rc<Block>) -> bool;
@@ -37,8 +36,7 @@ crate::vtable!
     }
 }
 
-pub const ITEM: ItemClass = ItemClass
-{
+pub const ITEM: ItemClass = ItemClass {
     m_name: "Item",
     m_parent: None,
     m_interfaces: &[],

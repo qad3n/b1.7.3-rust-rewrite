@@ -36,8 +36,7 @@ impl TextureWatchFX
             error.printStackTrace();
         }
 
-        Self
-        {
+        Self {
             m_fx: fx,
             m_mc: Rc::clone(minecraft),
             m_watchIconImageData: RefCell::new(icon),

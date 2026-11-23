@@ -1,5 +1,4 @@
-use crate::worldgen::
-{
+use crate::worldgen::{
     BIOME_GEN_BASE, BiomeGenBase, BiomeGenBaseClass, SpawnListEntry, WorldGenBigTree, WorldGenForest, WorldGenTrees,
     WorldGenerator,
 };
@@ -27,8 +26,7 @@ fn getRandomWorldGenForTrees(_this: &Rc<BiomeGenBase>, random: &Random) -> Box<d
     Box::new(WorldGenTrees::new())
 }
 
-pub const BIOME_GEN_FOREST: BiomeGenBaseClass = BiomeGenBaseClass
-{
+pub const BIOME_GEN_FOREST: BiomeGenBaseClass = BiomeGenBaseClass {
     m_name: "BiomeGenForest",
     m_parent: Some(&BIOME_GEN_BASE),
     getRandomWorldGenForTrees,

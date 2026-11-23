@@ -53,8 +53,7 @@ fn hatchChickens(this: &Rc<Entity>)
     }
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityEgg",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],

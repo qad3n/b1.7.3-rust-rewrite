@@ -34,8 +34,7 @@ const CLICK_SOUND: &str = "random.click";
 // mod particles this close around the first person player's box are on its body, such as effect swirls
 const BODY_MARGIN: f64 = 0.5;
 
-thread_local!
-{
+thread_local! {
     // buttons the container overlays drew last frame, kept so a click can find them
     static OVERLAY_BUTTONS: RefCell<Vec<ButtonRect>> = const { RefCell::new(Vec::new()) };
 }
@@ -165,8 +164,7 @@ fn open(mc: &Rc<Minecraft>, request: OpenRequest)
     };
 
     let local: Option<Rc<dyn IInventory>> = (window == 0)
-        .then(||
-        {
+        .then(|| {
             mc.m_theWorld.get().zip(pos).and_then(|(world, pos)| modloader::containers::tileInventory(&world, pos))
         })
         .flatten();
@@ -188,8 +186,7 @@ pub fn install(mc: &Rc<Minecraft>)
 
     let weak: Weak<Minecraft> = Rc::downgrade(mc);
 
-    modloader::screens::setOpener(Box::new(move |request: OpenRequest|
-    {
+    modloader::screens::setOpener(Box::new(move |request: OpenRequest| {
         if let Some(mc) = weak.upgrade()
         {
             open(&mc, request);
@@ -198,8 +195,7 @@ pub fn install(mc: &Rc<Minecraft>)
 
     let weak: Weak<Minecraft> = Rc::downgrade(mc);
 
-    modloader::screens::setWorldDrawer(Box::new(move |partial: f32|
-    {
+    modloader::screens::setWorldDrawer(Box::new(move |partial: f32| {
         let Some(mc) = weak.upgrade()
         else
         {
@@ -272,8 +268,7 @@ pub fn localChat(mc: &Rc<Minecraft>, player: &Rc<Entity>, line: &str)
             Some(modloader::play::command(command, Some(player), true).unwrap_or_else(|| UNKNOWN_COMMAND.to_owned()))
         }
 
-        None => modloader::play::chat(player, line).map(|message|
-        {
+        None => modloader::play::chat(player, line).map(|message| {
             let name: String =
                 entity_player::fields(player).m_username.get().map(|name| name.to_string()).unwrap_or_default();
             format!("<{name}> {message}")
@@ -301,8 +296,7 @@ pub fn drawOverlays(screen: &Rc<crate::gui::GuiScreen>, origin: (i32, i32), size
 
     let mc: Rc<Minecraft> = screen.mc();
 
-    OVERLAY_BUTTONS.with(|buttons|
-    {
+    OVERLAY_BUTTONS.with(|buttons| {
         let mut rects: RefMut<'_, Vec<ButtonRect>> = buttons.borrow_mut();
         rects.clear();
 
@@ -501,8 +495,7 @@ fn devCommand(mc: &Minecraft, line: &str) -> String
             let held: Option<Rc<game::item::ItemStack>> =
                 mc.m_thePlayer.get().and_then(|player| entity_player::inventory(&player).getCurrentItem());
 
-            held.map_or("empty hand".to_owned(), |stack|
-            {
+            held.map_or("empty hand".to_owned(), |stack| {
                 format!(
                     "{} x{} components {:?}",
                     stack.m_itemID.get(),
@@ -518,8 +511,7 @@ fn devCommand(mc: &Minecraft, line: &str) -> String
             "used held item".to_owned()
         }
 
-        ["screen"] => mc.m_currentScreen.get().map_or("no screen".to_owned(), |screen|
-        {
+        ["screen"] => mc.m_currentScreen.get().map_or("no screen".to_owned(), |screen| {
             format!("{} {}x{}", screen.m_class.m_name, screen.m_width.get(), screen.m_height.get())
         }),
 

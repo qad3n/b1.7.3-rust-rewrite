@@ -38,8 +38,7 @@ impl ThreadDownloadImageData
         let target: Arc<Mutex<Option<BufferedImage>>> = Arc::clone(&downloaded);
         let url: String = url.to_owned();
         let started: std::io::Result<std::thread::JoinHandle<()>> =
-            jvm::thread::start(jvm::thread::nextName(), move ||
-            {
+            jvm::thread::start(jvm::thread::nextName(), move || {
                 let result: Result<Result<Option<BufferedImage>, Throwable>, Throwable> =
                     throwable::catchThrowable(&throwable::EXCEPTION, || download(&url, processor));
 
@@ -55,8 +54,7 @@ impl ThreadDownloadImageData
             jvm::io::fromStd(&error).printStackTrace();
         }
 
-        Self
-        {
+        Self {
             m_downloaded: downloaded,
             m_image: Field::new(None),
             m_referenceCount: Cell::new(1),

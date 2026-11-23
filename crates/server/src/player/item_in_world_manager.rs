@@ -30,8 +30,7 @@ impl ItemInWorldManager
 {
     pub fn new(world: &Rc<World>) -> Rc<Self>
     {
-        Rc::new(Self
-        {
+        Rc::new(Self {
             m_thisPlayer: Field::new(None),
             m_field_672_d: Cell::new(0.0),
             m_miningStartTime: Cell::new(0),

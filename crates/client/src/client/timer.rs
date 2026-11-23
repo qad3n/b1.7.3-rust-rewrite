@@ -18,8 +18,7 @@ impl Timer
 {
     pub fn new(tps: f32) -> Self
     {
-        Self
-        {
+        Self {
             m_ticksPerSecond: Cell::new(tps),
             m_lastHRTime: Cell::new(0.0),
             m_elapsedTicks: Cell::new(0),

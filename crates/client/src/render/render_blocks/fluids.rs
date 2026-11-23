@@ -210,8 +210,7 @@ impl RenderBlocks
         let world: &dyn IBlockAccess = &**world;
         let f5: f32 = block.getBlockBrightness(world, x, y, z);
 
-        let lit = |x: i32, y: i32, z: i32|
-        {
+        let lit = |x: i32, y: i32, z: i32| {
             let f6: f32 = block.getBlockBrightness(world, x, y, z);
             if f6 < f5 { f5 } else { f6 }
         };

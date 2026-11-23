@@ -27,8 +27,7 @@ fn alloc(world: Option<Rc<World>>) -> Rc<Entity>
 {
     let entity: Rc<Entity> = Entity::alloc(
         &CLASS,
-        Box::new(FireballFields
-        {
+        Box::new(FireballFields {
             m_throwable: ThrowableFields::new(),
             m_accelerationX: Cell::new(0.0),
             m_accelerationY: Cell::new(0.0),
@@ -148,8 +147,7 @@ fn onUpdate(this: &Rc<Entity>)
     this.setPosition(this.posX(), this.posY(), this.posZ());
 }
 
-pub const CLASS: EntityClass = EntityClass
-{
+pub const CLASS: EntityClass = EntityClass {
     m_name: "EntityFireball",
     m_parent: Some(&ENTITY),
     m_interfaces: &[],
@@ -160,8 +158,7 @@ pub const CLASS: EntityClass = EntityClass
     readEntityFromNBT: entity_snowball::readEntityFromNBT,
     canBeCollidedWith: |_| true,
     getCollisionBorderSize: |_| 1.0,
-    attackEntityFrom: |this, damage, _amount|
-    {
+    attackEntityFrom: |this, damage, _amount| {
         this.setBeenAttacked();
 
         let Some(source) = damage.m_attacker
