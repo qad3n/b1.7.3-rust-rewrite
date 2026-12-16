@@ -88,7 +88,13 @@ pub fn insert(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack>
     {
         Some(GuestReply::Int(left)) => left.clamp(0, stack.m_stackSize.get()),
         Some(_) => stack.m_stackSize.get(),
-        None => game::transfer::insert(world, pos.x, pos.y, pos.z, face, stack, simulate),
+        None =>
+        {
+            let tile: Option<Rc<TileEntity>> = modTile(world, pos);
+            game::transfer::insertWhere(world, [pos.x, pos.y, pos.z], face, stack, simulate, |slot| {
+                !output(tile.as_ref(), slot)
+            })
+        }
     }
 }
 
@@ -230,11 +236,34 @@ pub fn extractMatching(
     game::transfer::extractWhere(world, [pos.x, pos.y, pos.z], face, max, simulate, |stack| accepts(filter, stack))
 }
 
+// a slot a mod tile's screen of the same name marks as output, pipes and other mods put nothing there
+fn output(tile: Option<&Rc<TileEntity>>, slot: i32) -> bool
+{
+    tile.is_some_and(|tile| crate::screens::output(&tiles::ext(tile).m_type.m_id, slot))
+}
+
+// whether a slot takes a stack put in from outside, by the same rules as the loader's own inserts
+fn slotAccepts(world: &Rc<World>, pos: BlockPos, slot: i32, stack: &Rc<ItemStack>) -> bool
+{
+    let Some(inventory) = game::transfer::inventoryAt(world, pos.x, pos.y, pos.z)
+    else
+    {
+        return false;
+    };
+
+    let inside: bool = (0..inventory.getSizeInventory()).contains(&slot);
+    inside
+        && !output(modTile(world, pos).as_ref(), slot)
+        && game::transfer::accepts(world, pos.x, pos.y, pos.z, slot, stack)
+}
+
 fn capabilities(world: &Rc<World>, pos: BlockPos) -> i32
 {
-    let items: bool = game::transfer::inventoryAt(world, pos.x, pos.y, pos.z).is_some()
-        || handles(world, pos, TileMethod::InsertItem)
-        || handles(world, pos, TileMethod::ExtractItem);
+    let handler: bool =
+        [TileMethod::InsertItem, TileMethod::ExtractItem, TileMethod::InsertWhole, TileMethod::ExtractWhole]
+            .into_iter()
+            .any(|method| handles(world, pos, method));
+    let items: bool = handler || game::transfer::inventoryAt(world, pos.x, pos.y, pos.z).is_some();
     let mut bits: i32 = 0;
 
     if items
@@ -242,7 +271,7 @@ fn capabilities(world: &Rc<World>, pos: BlockPos) -> i32
         bits |= capability::ITEMS;
     }
 
-    if handles(world, pos, TileMethod::InsertItem) || handles(world, pos, TileMethod::ExtractItem)
+    if handler
     {
         bits |= capability::HANDLER;
     }
@@ -731,6 +760,13 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         HostCall::Entity(EntityRequest::EntitiesIn { world: dimension, min, max }) =>
         {
             ok(crate::host::area::check(min, max).and_then(|()| world(dimension)), |world| entitiesIn(&world, min, max))
+        }
+
+        HostCall::Inventory(InventoryRequest::SlotAccepts { world: dimension, pos, slot, stack }) =>
+        {
+            ok(world(dimension), |world| {
+                HostReply::Bool(stackFrom(&stack).is_some_and(|stack| slotAccepts(&world, pos, slot, &stack)))
+            })
         }
 
         HostCall::Inventory(InventoryRequest::InventorySize { world: dimension, pos }) =>

@@ -52,7 +52,7 @@ fn slots(world: &Rc<World>, x: i32, y: i32, z: i32, face: i32, inventory: &dyn I
     }
 }
 
-fn accepts(world: &Rc<World>, x: i32, y: i32, z: i32, slot: i32, stack: &Rc<ItemStack>) -> bool
+pub fn accepts(world: &Rc<World>, x: i32, y: i32, z: i32, slot: i32, stack: &Rc<ItemStack>) -> bool
 {
     if !furnaceAt(world, x, y, z)
     {
