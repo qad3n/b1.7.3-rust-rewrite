@@ -42,11 +42,6 @@ pub struct RecipeEntry
     pub m_spec: Option<RecipeSpec>,
 }
 
-pub struct FuelEntry
-{
-    pub m_ticks: i32,
-}
-
 pub struct PacketEntry
 {
     pub m_clientbound: bool,
@@ -81,7 +76,6 @@ pub struct Registries
     pub m_tileEntities: Registry<TileEntityEntry>,
     pub m_recipes: Registry<RecipeEntry>,
     pub m_smelting: Registry<RecipeEntry>,
-    pub m_fuel: Registry<FuelEntry>,
     pub m_packets: Registry<PacketEntry>,
     pub m_dimensions: Registry<DimensionEntry>,
     pub m_biomes: Registry<BiomeEntry>,
@@ -99,7 +93,6 @@ impl Registries
             m_tileEntities: Registry::new("tile_entity"),
             m_recipes: Registry::new("recipe"),
             m_smelting: Registry::new("smelting"),
-            m_fuel: Registry::new("fuel"),
             m_packets: Registry::new("packet"),
             m_dimensions: Registry::new("dimension"),
             m_biomes: Registry::new("biome"),
@@ -194,15 +187,6 @@ impl Registries
         {
             let name: String = format!("smelting/{}", self.outputName(input, 0));
             self.m_smelting.seed(Identifier::minecraft(&name), input, RecipeEntry { m_spec: None });
-        }
-
-        for (name, ticks) in [("stick", 100), ("coal", 1600), ("lava_bucket", 20000), ("sapling", 100)]
-        {
-            let id: Identifier = Identifier::minecraft(name);
-            if let Some(numeric) = self.m_items.numeric(&id)
-            {
-                self.m_fuel.seed(id, numeric, FuelEntry { m_ticks: ticks });
-            }
         }
     }
 

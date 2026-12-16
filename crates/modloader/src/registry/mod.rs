@@ -8,8 +8,8 @@ pub use report::report;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 pub use tables::{
-    BiomeEntry, BlockEntry, DimensionEntry, EntityEntry, FuelEntry, ItemEntry, PacketEntry, RecipeEntry, Registries,
-    SYNCED_ORDER, TileEntityEntry,
+    BiomeEntry, BlockEntry, DimensionEntry, EntityEntry, ItemEntry, PacketEntry, RecipeEntry, Registries, SYNCED_ORDER,
+    TileEntityEntry,
 };
 
 #[derive(Debug, thiserror::Error, Clone, PartialEq)]

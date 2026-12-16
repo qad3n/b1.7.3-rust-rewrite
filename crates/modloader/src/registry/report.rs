@@ -1,4 +1,4 @@
-use super::{BlockEntry, EntityEntry, FuelEntry, ItemEntry, RecipeEntry, Registries, Registry, Row, TileEntityEntry};
+use super::{BlockEntry, EntityEntry, ItemEntry, RecipeEntry, Registries, Registry, Row, TileEntityEntry};
 use crate::log;
 use mod_protocol::spec::{CreatureKind, DropSpec, IngredientSpec, RecipeSpec, SpawnSpec, StackSpec};
 use std::fmt::Display;
@@ -12,7 +12,6 @@ pub fn report(registries: &Registries, owner: &str)
     section(&registries.m_tileEntities, owner, tileEntity);
     section(&registries.m_recipes, owner, recipe);
     section(&registries.m_smelting, owner, recipe);
-    section(&registries.m_fuel, owner, fuel);
     section(&registries.m_dimensions, owner, |_| String::new());
     section(&registries.m_biomes, owner, |_| String::new());
 
@@ -256,5 +255,3 @@ fn ingredient(spec: &IngredientSpec) -> String
         (None, None) => String::new(),
     }
 }
-
-fn fuel(entry: &FuelEntry) -> String { format!(" burns {} ticks", entry.m_ticks) }
