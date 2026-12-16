@@ -24,7 +24,7 @@ pub mod ids
 {
     // the first 256 ids fit vanilla chunk bytes, the rest use the Add nibbles of 12-bit chunks
     pub const BLOCK_FIRST_FREE: i32 = 97;
-    pub const BLOCK_LIMIT: i32 = 4096;
+    pub const BLOCK_LIMIT: i32 = game::block::BLOCK_IDS as i32;
     pub const ITEM_FIRST: i32 = 4096;
     pub const ITEM_LIMIT: i32 = 32000;
     pub const ENTITY_FIRST: i32 = 1000;
@@ -59,7 +59,6 @@ thread_local! {
     static REMOVED_RECIPES: RefCell<BTreeSet<Identifier>> = const { RefCell::new(BTreeSet::new()) };
     // kept by name because a remap moves block ids, every rebuild binds them again
     static LOOKUPS: RefCell<Vec<(usize, Identifier, Identifier, Handle)>> = const { RefCell::new(Vec::new()) };
-    static BLOCK_LIMIT: std::cell::Cell<i32> = const { std::cell::Cell::new(ids::BLOCK_LIMIT) };
     static WORLDGEN: RefCell<Vec<(String, Identifier, mod_protocol::spec::WorldgenSpec)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -97,11 +96,6 @@ fn bindLookups()
         }
     }
 }
-
-// the chunk format decides how many block ids exist, Phase 3 raises it to 4096
-pub fn setBlockLimit(limit: i32) { BLOCK_LIMIT.with(|cell| cell.set(limit)); }
-
-pub fn blockLimit() -> i32 { BLOCK_LIMIT.with(std::cell::Cell::get) }
 
 // the first fresh id and the first id past the end of a numbered registry, None for one without numbers
 pub fn range(registry: &str) -> Option<(i32, i32)>
