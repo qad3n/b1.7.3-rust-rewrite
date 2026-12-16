@@ -31,6 +31,12 @@ pub fn handle(modIndex: usize, call: HostCall) -> HostReply
         return HostReply::Error(format!("unknown mod index {modIndex}"));
     };
 
+    // a frame still running after a nested call failed its mod must not keep changing the world
+    if let Some(reason) = runtime.failure()
+    {
+        return HostReply::Error(format!("mod {} is disabled: {reason}", runtime.id()));
+    }
+
     let phase: CallPhase = call.phase();
     if !open(phase)
     {
