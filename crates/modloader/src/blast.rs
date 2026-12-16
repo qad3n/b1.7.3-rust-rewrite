@@ -10,6 +10,15 @@ use std::rc::Rc;
 
 pub const BLAST: &str = "loader:blast";
 
+// a postcard BlockPos takes at most three five byte varints and the rest of a Blast fits the headroom so a list cut
+// to this stays under what a client takes and the cells left out still reach it as block changes
+mod cells
+{
+    const BYTES: usize = 15;
+    const HEADROOM: usize = 64;
+    pub const MAX: usize = (mod_protocol::wire::limits::CLIENTBOUND_MAX - HEADROOM) / BYTES;
+}
+
 // what Packet60Explosion carries, for an explosion the loader ran in place of World.newExplosion
 #[derive(Serialize, Deserialize)]
 pub struct Blast
@@ -80,9 +89,16 @@ fn announce(world: &Rc<World>, explosion: &Explosion, at: [f64; 3], power: f32)
         .iter()
         .map(|position| BlockPos::new(position.m_x, position.m_y, position.m_z))
         .collect();
-    let message: Blast = Blast { world: context::dimension(world), at, power, blocks };
-    let bytes: Vec<u8> = mod_protocol::wire::encode(&message);
-    crate::network::sendNear(&crate::network::loader::id(BLAST), world, at, crate::network::Reach::Sphere, &bytes);
+    let mut message: Blast = Blast { world: context::dimension(world), at, power, blocks };
+    let mut bytes: Vec<u8> = mod_protocol::wire::encode(&message);
+
+    if bytes.len() > mod_protocol::wire::limits::CLIENTBOUND_MAX
+    {
+        message.blocks.truncate(cells::MAX);
+        bytes = mod_protocol::wire::encode(&message);
+    }
+
+    crate::network::reach::sphere(&crate::network::loader::id(BLAST), world, at, &bytes);
 }
 
 // NetClientHandler.handleExplosion: the client clears the blocks it was told and plays the sound and particles

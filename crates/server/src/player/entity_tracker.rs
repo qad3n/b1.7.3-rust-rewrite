@@ -209,6 +209,26 @@ impl EntityTracker
         }
     }
 
+    // rewrite: the players sendPacketToTrackedPlayersAndTrackedEntity reaches for mod data of the entity
+    pub fn trackers(&self, entity: &Entity) -> Vec<Rc<Entity>>
+    {
+        let entry: Option<Rc<EntityTrackerEntry>> =
+            self.m_trackedEntityHashTable.borrow().lookup(entity.m_entityId.get());
+        let mut players: Vec<Rc<Entity>> =
+            entry.map_or_else(Vec::new, |entry| entry.m_trackedPlayers.with(JHashSet::items));
+
+        // a player not tracked yet still hears about itself
+        if entity.instanceOf("EntityPlayerMP")
+            && let Some(own) = entity.m_worldObj.get().and_then(|world| {
+                world.m_playerEntities.toVec().into_iter().find(|player| std::ptr::eq(&**player, entity))
+            })
+        {
+            players.push(own);
+        }
+
+        players
+    }
+
     pub fn removeTrackedPlayerSymmetric(&self, player: &Rc<Entity>)
     {
         for entitytrackerentry in self.entries()

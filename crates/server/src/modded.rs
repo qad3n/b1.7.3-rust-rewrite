@@ -56,6 +56,17 @@ impl modloader::netplay::Platform for ServerPlatform
 
     fn syncCursor(&self, player: &Rc<Entity>) { entity_player_mp::updateHeldItem(player); }
 
+    fn watchers(&self, world: &game::world::World, x: i32, z: i32) -> Option<Vec<Rc<Entity>>>
+    {
+        Some(world_server::watchers(world, x, z))
+    }
+
+    fn trackers(&self, entity: &Entity) -> Option<Vec<Rc<Entity>>>
+    {
+        let world: Rc<game::world::World> = entity.m_worldObj.get()?;
+        Some(world_server::trackers(&world, entity))
+    }
+
     fn isOp(&self, player: &Rc<Entity>) -> bool
     {
         entity_player_mp::mcServer(player).configManager().isOp(entity_player::fields(player).m_username.get().as_ref())

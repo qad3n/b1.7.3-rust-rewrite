@@ -1,5 +1,6 @@
 use crate::screens::{OpenRequest, ScreenType};
 use game::entity::Entity;
+use game::world::World;
 use mod_protocol::Identifier;
 use mod_protocol::abi::BlockPos;
 use std::cell::RefCell;
@@ -28,6 +29,12 @@ pub trait Platform
     // ServerConfigurationManager.isOp on a server, a single player world has no operators to check
     fn isOp(&self, _player: &Rc<Entity>) -> bool { true }
 
+    // the players a dedicated server sent a chunk to and none where no player manager tracks chunks
+    fn watchers(&self, _world: &World, _x: i32, _z: i32) -> Option<Vec<Rc<Entity>>> { None }
+
+    // the players a dedicated server tracks an entity for and the entity itself when it is a player
+    fn trackers(&self, _entity: &Entity) -> Option<Vec<Rc<Entity>>> { None }
+
     // a multiplayer client adds server spawned mod entities under the server's entity id
     fn addClientEntity(&self, _id: i32, _entity: Rc<Entity>) -> Result<(), String>
     {
@@ -46,6 +53,10 @@ fn platform() -> Result<Rc<dyn Platform>, String>
 {
     PLATFORM.with(|slot| slot.borrow().clone()).ok_or_else(|| "the game binary installed no loader platform".to_owned())
 }
+
+pub fn watchers(world: &World, x: i32, z: i32) -> Option<Vec<Rc<Entity>>> { platform().ok()?.watchers(world, x, z) }
+
+pub fn trackers(entity: &Entity) -> Option<Vec<Rc<Entity>>> { platform().ok()?.trackers(entity) }
 
 pub fn canSend(player: i32, channel: &Identifier) -> bool
 {

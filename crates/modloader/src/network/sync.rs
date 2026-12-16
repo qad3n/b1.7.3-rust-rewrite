@@ -41,8 +41,7 @@ pub fn tileChanged(tile: &Rc<TileEntity>)
         return;
     };
 
-    let pos: [f64; 3] = [message.pos.x as f64, message.pos.y as f64, message.pos.z as f64];
-    super::sendNear(&tileChannel(), &world, pos, super::Reach::Column, &mod_protocol::wire::encode(&message));
+    super::reach::tile(&tileChannel(), &world, message.pos, &mod_protocol::wire::encode(&message));
 }
 
 // a player who starts seeing a chunk gets the data of its synced mod tiles, which before only followed changes

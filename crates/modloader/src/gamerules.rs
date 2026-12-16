@@ -87,7 +87,7 @@ pub fn changed(name: &str, value: &str)
     }
 
     let message: RuleSync = RuleSync { rules: vec![(name.to_owned(), value.to_owned())] };
-    crate::network::broadcast(&crate::network::loader::id(GAMERULES), &mod_protocol::wire::encode(&message));
+    crate::network::reach::all(&crate::network::loader::id(GAMERULES), &mod_protocol::wire::encode(&message));
 }
 
 // a player's client gets every rule on login, respawn and dimension change

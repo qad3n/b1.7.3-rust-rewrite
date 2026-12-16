@@ -730,13 +730,14 @@ pub fn publishSynced(entity: &Rc<Entity>, owner: &str, bytes: Vec<u8>)
 {
     setSynced(entity, owner, bytes.clone());
 
-    if let Some(world) = entity.m_worldObj.get()
+    if !crate::side::isServer()
     {
-        let message =
-            crate::network::loader::EntitySynced { id: entity.m_entityId.get(), owner: owner.to_owned(), data: bytes };
-        let pos: [f64; 3] = [entity.m_posX.get(), entity.m_posY.get(), entity.m_posZ.get()];
-        crate::network::loader::broadcastNear(crate::network::loader::ENTITY_SYNCED, &world, pos, &message);
+        return;
     }
+
+    let message: EntitySynced = EntitySynced { id: entity.m_entityId.get(), owner: owner.to_owned(), data: bytes };
+    let channel: Identifier = crate::network::loader::id(crate::network::loader::ENTITY_SYNCED);
+    crate::network::reach::entity(&channel, entity, &mod_protocol::wire::encode(&message));
 }
 
 pub fn stashSynced(id: i32, owner: String, bytes: Vec<u8>)
@@ -1099,7 +1100,8 @@ pub fn tracking(entity: &Entity) -> Option<(i32, i32, bool)>
     Some((
         spec.tracking_range.unwrap_or(tracking::RANGE),
         spec.update_frequency.unwrap_or(tracking::FREQUENCY),
-        spec.send_velocity.unwrap_or(true),
+        // vanilla tracks mobs without velocity since a client walks remote mobs to their positions
+        spec.send_velocity.unwrap_or(!entity.instanceOf("EntityLiving")),
     ))
 }
 
@@ -1169,11 +1171,11 @@ fn sendMovingBlock(entity: &Rc<Entity>, player: &Rc<Entity>)
 // a server write to what a moving block draws reaches the players near it, as one set right after its spawn
 pub fn syncMovingBlock(entity: &Entity)
 {
-    let Some(world) = entity.m_worldObj.get().filter(|world| !world.m_multiplayerWorld.get())
-    else
+    let owned: bool = entity.m_worldObj.get().is_some_and(|world| !world.m_multiplayerWorld.get());
+    if !owned
     {
         return;
-    };
+    }
 
     let Some(message) = movingMessage(entity)
     else
@@ -1182,14 +1184,7 @@ pub fn syncMovingBlock(entity: &Entity)
     };
 
     let channel: Identifier = crate::network::loader::id(crate::network::loader::MOVING_BLOCK);
-    let pos: [f64; 3] = [entity.posX(), entity.posY(), entity.posZ()];
-    crate::network::sendNear(
-        &channel,
-        &world,
-        pos,
-        crate::network::Reach::Sphere,
-        &mod_protocol::wire::encode(&message),
-    );
+    crate::network::reach::entity(&channel, entity, &mod_protocol::wire::encode(&message));
 }
 
 // the synced bytes of any entity, players included, for a player who just started seeing it

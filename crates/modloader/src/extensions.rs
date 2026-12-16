@@ -89,8 +89,7 @@ fn send(channel: &Identifier, target: Target, data: Vec<u8>) -> Result<(), Strin
         {
             if let Some(world) = context::world(dimension)
             {
-                let center: [f64; 3] = [pos.x as f64, pos.y as f64, pos.z as f64];
-                network::sendNear(channel, &world, center, network::Reach::Column, &data);
+                network::reach::tile(channel, &world, pos, &data);
             }
         }
     }

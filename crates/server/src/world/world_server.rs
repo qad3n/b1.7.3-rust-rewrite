@@ -175,6 +175,18 @@ fn addWeatherEffect(this: &Rc<World>, entity: Rc<Entity>) -> bool
     false
 }
 
+// rewrite: the players who hold a chunk of this world for mod data that belongs to it
+pub fn watchers(this: &World, chunkX: i32, chunkZ: i32) -> Vec<Rc<Entity>>
+{
+    mcServer(this).configManager().getPlayerManager(this.worldProvider().m_worldType.get()).watchers(chunkX, chunkZ)
+}
+
+// rewrite: the players who see an entity of this world for mod data that belongs to it
+pub fn trackers(this: &World, entity: &Entity) -> Vec<Rc<Entity>>
+{
+    mcServer(this).getEntityTracker(this.worldProvider().m_worldType.get()).trackers(entity)
+}
+
 fn doEntityEvent(this: &Rc<World>, entity: &Rc<Entity>, event: i8)
 {
     let packet38entitystatus: Packet38EntityStatus = Packet38EntityStatus::new(entity.m_entityId.get(), event);

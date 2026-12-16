@@ -233,6 +233,14 @@ impl PlayerManager
         }
     }
 
+    // rewrite: the players a Packet53 for this chunk reaches for mod data that belongs to it
+    pub fn watchers(&self, chunkX: i32, chunkZ: i32) -> Vec<Rc<Entity>>
+    {
+        self.getPlayerInstance(chunkX, chunkZ, false).map_or_else(Vec::new, |instance| {
+            instance.m_players.toVec().into_iter().filter(|player| instance.sentTo(player)).collect()
+        })
+    }
+
     pub fn getMaxTrackingDistance(&self) -> i32 { self.m_playerViewRadius * 16 - 16 }
 }
 
@@ -402,15 +410,18 @@ impl PlayerInstance
         }
     }
 
+    fn sentTo(&self, player: &Entity) -> bool
+    {
+        entity_player_mp::fields(player).m_allLoadedChunks.with(|set| set.contains(&self.m_currentChunk))
+    }
+
     pub fn sendPacketToPlayersInInstance(&self, packet: Box<dyn Packet>)
     {
         let mut i: i32 = 0;
         while i < self.m_players.size()
         {
             let entityplayermp: Rc<Entity> = self.m_players.get(i);
-            if entity_player_mp::fields(&entityplayermp)
-                .m_allLoadedChunks
-                .with(|set| set.contains(&self.m_currentChunk))
+            if self.sentTo(&entityplayermp)
             {
                 entity_player_mp::netServerHandler(&entityplayermp).sendPacket(packet.clonePacket());
             }

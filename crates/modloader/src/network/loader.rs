@@ -462,7 +462,7 @@ pub fn broadcastNear<T: Serialize>(channel: &str, world: &Rc<game::world::World>
         return;
     }
 
-    super::sendNear(&id(channel), world, pos, super::Reach::Sphere, &wire::encode(message));
+    super::reach::sphere(&id(channel), world, pos, &wire::encode(message));
 }
 
 // the client let go of the use key, the server's copy of the player lets go too

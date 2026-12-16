@@ -11,8 +11,6 @@ use std::rc::Rc;
 
 pub const ATTACHED: &str = "loader:attached";
 
-const CHUNK: i32 = 16;
-
 struct Declared
 {
     m_owner: String,
@@ -269,8 +267,6 @@ fn encode(holder: Holder, name: Identifier, data: Option<Vec<u8>>) -> Vec<u8>
     mod_protocol::wire::encode(&AttachmentChange { holder, name, data })
 }
 
-fn middle(x: i32, z: i32) -> [f64; 3] { [f64::from(x * CHUNK + CHUNK / 2), 0.0, f64::from(z * CHUNK + CHUNK / 2)] }
-
 // once a server tick: every synced value that changed goes, as it stands now, to the players who can see its holder
 pub fn flush()
 {
@@ -314,10 +310,7 @@ pub fn flush()
             {
                 if let Some(world) = context::world(world)
                 {
-                    let at: [f64; 3] = [f64::from(pos.x), f64::from(pos.y), f64::from(pos.z)];
-                    crate::network::behindChunks(|| {
-                        crate::network::sendNear(&channel(), &world, at, crate::network::Reach::Column, &bytes);
-                    });
+                    crate::network::behindChunks(|| crate::network::reach::tile(&channel(), &world, pos, &bytes));
                 }
             }
 
@@ -325,29 +318,19 @@ pub fn flush()
             {
                 if let Some(world) = context::world(world)
                 {
-                    crate::network::behindChunks(|| {
-                        crate::network::sendNear(
-                            &channel(),
-                            &world,
-                            middle(x, z),
-                            crate::network::Reach::Column,
-                            &bytes,
-                        );
-                    });
+                    crate::network::behindChunks(|| crate::network::reach::chunk(&channel(), &world, x, z, &bytes));
                 }
             }
 
             Holder::Entity { world, id } =>
             {
                 if let Some(entity) = context::entityIn(world, id)
-                    && let Some(world) = entity.m_worldObj.get()
                 {
-                    let at: [f64; 3] = [entity.m_posX.get(), entity.m_posY.get(), entity.m_posZ.get()];
-                    crate::network::sendNear(&channel(), &world, at, crate::network::Reach::Sphere, &bytes);
+                    crate::network::reach::entity(&channel(), &entity, &bytes);
                 }
             }
 
-            Holder::World => crate::network::broadcast(&channel(), &bytes),
+            Holder::World => crate::network::reach::all(&channel(), &bytes),
         }
     }
 }

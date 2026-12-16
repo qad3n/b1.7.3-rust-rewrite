@@ -864,7 +864,8 @@ pub fn serverReceive(player: &Rc<game::entity::Entity>, channel: u32, body: &[u8
     let target: Identifier = CONNECTIONS.with(|connections| {
         let mut connections: RefMut<HashMap<i32, Connection>> = connections.borrow_mut();
         let connection: &mut Connection = connections.get_mut(&id).ok_or("mod payload from a vanilla connection")?;
-        connection.m_budget += body.len();
+        // a small deflated frame can inflate to the frame cap so the larger side is what costs
+        connection.m_budget += body.len().max(frame.m_data.len());
         if connection.m_budget > limits::SERVERBOUND_BUDGET_PER_TICK
         {
             return Err("too much mod traffic".to_owned());
