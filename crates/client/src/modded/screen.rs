@@ -5,6 +5,7 @@ use crate::gui::{GUI_SCREEN, GuiContainer, GuiScreen, GuiScreenClass};
 use crate::render::RenderEngine;
 use game::container::Container;
 use jvm::throwable::OrNpe;
+use lwjgl::input::Keyboard;
 use lwjgl::opengl::GL11;
 use modloader::mod_protocol::abi::{BlockPos, DrawList, ScreenOp};
 use modloader::screens::{self, ScreenType};
@@ -38,6 +39,12 @@ fn state(this: &GuiScreen) -> Rc<ModScreen>
 fn plainState(this: &GuiScreen) -> &ModScreen { this.ext::<ModScreen>() }
 
 fn send(screen: &ModScreen, op: ScreenOp) -> Option<DrawList> { screens::call(&screen.m_screen, op) }
+
+// escape always closes as in beta, any other key the screen kept never reaches the vanilla keys
+fn kept(screen: &ModScreen, character: u16, key: i32) -> bool
+{
+    screens::key(&screen.m_screen, u32::from(character), key) && key != Keyboard::KEY_ESCAPE
+}
 
 fn init(screen: &ModScreen, width: i32, height: i32)
 {
@@ -110,8 +117,10 @@ const PLAIN: GuiScreenClass = GuiScreenClass {
     },
 
     keyTyped: |this, chr, key| {
-        send(plainState(this), ScreenOp::Key { character: chr as u32, key });
-        (GUI_SCREEN.keyTyped)(this, chr, key);
+        if !kept(plainState(this), chr, key)
+        {
+            (GUI_SCREEN.keyTyped)(this, chr, key);
+        }
     },
 
     updateScreen: |this| {
@@ -168,6 +177,13 @@ const CONTAINER: GuiScreenClass = GuiScreenClass {
         if !click(&this.mc(), &state(this), mouseX, mouseY, button, gui_container::origin(this))
         {
             (GUI_CONTAINER.mouseClicked)(this, mouseX, mouseY, button);
+        }
+    },
+
+    keyTyped: |this, chr, key| {
+        if !kept(&state(this), chr, key)
+        {
+            (GUI_CONTAINER.keyTyped)(this, chr, key);
         }
     },
 

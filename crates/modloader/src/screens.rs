@@ -292,6 +292,19 @@ pub fn call(screen: &ScreenType, op: ScreenOp) -> Option<DrawList>
     }
 }
 
+// true when the screen kept the key, an older guest answers anything else and the vanilla keys run as before
+pub fn key(screen: &ScreenType, character: u32, key: i32) -> bool
+{
+    let Some(runtime) = state::modAt(screen.m_mod)
+    else
+    {
+        return false;
+    };
+
+    let call: GuestCall = GuestCall::Screen { handler: screen.m_handler, op: ScreenOp::Key { character, key } };
+    matches!(runtime.call(&call), Some(GuestReply::Captured))
+}
+
 pub fn drawHuds(partial: f32, width: i32, height: i32) -> Vec<DrawList>
 {
     let huds: Vec<(usize, Handle)> = SCREENS.with(|screens| screens.borrow().m_huds.clone());
