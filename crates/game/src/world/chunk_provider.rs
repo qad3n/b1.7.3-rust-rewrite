@@ -134,27 +134,33 @@ impl IChunkProvider for ChunkProvider
             return chunk;
         }
 
-        let chunk: Rc<Chunk> = match self.loadChunkFromFile(chunkX, chunkZ)
+        let (chunk, generated): (Rc<Chunk>, bool) = match self.loadChunkFromFile(chunkX, chunkZ)
         {
             Some(chunk) =>
             {
                 trace!("Chunk {chunkX},{chunkZ} loaded from disk");
-                chunk
+                (chunk, false)
             }
 
             None => match &self.m_chunkProvider
             {
-                None => Rc::clone(&self.m_empty),
+                None => (Rc::clone(&self.m_empty), false),
 
                 Some(generator) =>
                 {
                     trace!("Chunk {chunkX},{chunkZ} generated");
-                    generator.provideChunk(chunkX, chunkZ)
+                    (generator.provideChunk(chunkX, chunkZ), true)
                 }
             },
         };
         self.m_chunkMap.update(|map| map.put(key, Rc::clone(&chunk)));
         self.m_chunkList.add(Rc::clone(&chunk));
+
+        // rewrite: mods observe a generated chunk once it is stored so reading it does not generate it again
+        if generated
+        {
+            crate::hooks::fire(crate::hooks::GameEvent::ChunkGenerate { world: &self.m_world, x: chunkX, z: chunkZ });
+        }
         chunk.populateBlockLight();
         chunk.onChunkLoad();
 

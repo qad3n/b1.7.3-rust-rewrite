@@ -196,28 +196,38 @@ impl IChunkProvider for ChunkProviderLoadOrGenerate
                 self.saveExtraChunkData(&old);
             }
 
-            let chunk: Rc<Chunk> = match self.loadChunkFromStorage(chunkX, chunkZ)
+            let (chunk, generated): (Rc<Chunk>, bool) = match self.loadChunkFromStorage(chunkX, chunkZ)
             {
                 Some(chunk) =>
                 {
                     trace!("Chunk {chunkX},{chunkZ} loaded from disk");
-                    chunk
+                    (chunk, false)
                 }
 
                 None => match self.m_chunkProvider.get()
                 {
-                    None => self.m_blankChunk.get().orNpe(),
+                    None => (self.m_blankChunk.get().orNpe(), false),
 
                     Some(generator) =>
                     {
                         let chunk: Rc<Chunk> = generator.provideChunk(chunkX, chunkZ);
                         chunk.fill();
                         trace!("Chunk {chunkX},{chunkZ} generated");
-                        chunk
+                        (chunk, true)
                     }
                 },
             };
             self.setSlot(k, Some(Rc::clone(&chunk)));
+
+            // rewrite: mods observe a generated chunk once it is stored so reading it does not generate it again
+            if generated
+            {
+                crate::hooks::fire(crate::hooks::GameEvent::ChunkGenerate {
+                    world: &self.world(),
+                    x: chunkX,
+                    z: chunkZ,
+                });
+            }
             chunk.populateBlockLight();
             chunk.onChunkLoad();
 

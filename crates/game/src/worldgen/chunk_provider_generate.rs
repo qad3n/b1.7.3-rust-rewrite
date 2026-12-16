@@ -794,8 +794,6 @@ impl IChunkProvider for ChunkProviderGenerate
         };
         let chunk: Rc<Chunk> = Chunk::withBlocks(world, blocks, chunkX, chunkZ);
         chunk.populateHeightMap();
-        // mods observe generated chunks
-        crate::hooks::fire(crate::hooks::GameEvent::ChunkGenerate { world, x: chunkX, z: chunkZ });
         chunk
     }
 
