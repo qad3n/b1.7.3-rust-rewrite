@@ -1,4 +1,4 @@
-use super::ANY_DAMAGE;
+use super::vanilla::{DUNGEON_LOOT, DUNGEON_PICKS, Drop, MOBS};
 use crate::content;
 use crate::registry::{BlockEntry, EntityEntry, Registries, Row, UNASSIGNED};
 use game::block::Block;
@@ -15,90 +15,6 @@ const SAMPLES: i32 = 1000;
 const METAS: i32 = 16;
 const DUNGEON: &str = "dungeon";
 const CHEST: &str = "chest";
-// WorldGenDungeons.generate makes 8 picks for each chest
-const DUNGEON_PICKS: i32 = 8;
-// pickCheckLootItem rolls one of 11 outcomes per pick
-const PICK: f32 = 1.0 / 11.0;
-
-mod note
-{
-    pub const BURNING: &str = "When it dies burning";
-    pub const SKELETON: &str = "When a skeleton's arrow kills it";
-    pub const SMALLEST: &str = "Only the smallest size";
-    pub const UNSHEARED: &str = "Only unsheared, in its color";
-}
-
-// a drop beta rolls in code, written out as the viewer shows it
-struct Drop
-{
-    m_item: &'static str,
-    m_damage: i32,
-    m_min: i32,
-    m_max: i32,
-    m_chance: f32,
-    m_note: Option<&'static str>,
-}
-
-impl Drop
-{
-    // EntityLiving.dropFewItems drops nextInt(3) of getDropItemId
-    const fn few(item: &'static str) -> Self { Self::new(item, 0, 2, 1.0) }
-
-    const fn new(item: &'static str, min: i32, max: i32, chance: f32) -> Self
-    {
-        Self { m_item: item, m_damage: 0, m_min: min, m_max: max, m_chance: chance, m_note: None }
-    }
-
-    const fn damage(self, damage: i32) -> Self { Self { m_damage: damage, ..self } }
-
-    const fn note(self, note: &'static str) -> Self { Self { m_note: Some(note), ..self } }
-}
-
-struct Mob
-{
-    m_key: &'static str,
-    m_drops: &'static [Drop],
-}
-
-// getDropItemId and the dropFewItems overrides of every vanilla mob that drops anything
-const MOBS: [Mob; 12] = [
-    Mob {
-        m_key: "Creeper",
-        m_drops: &[
-            Drop::few("gunpowder"),
-            Drop::new("record_13", 1, 1, 0.5).note(note::SKELETON),
-            Drop::new("record_cat", 1, 1, 0.5).note(note::SKELETON),
-        ],
-    },
-    Mob { m_key: "Skeleton", m_drops: &[Drop::few("arrow"), Drop::few("bone")] },
-    Mob { m_key: "Spider", m_drops: &[Drop::few("string")] },
-    Mob { m_key: "Zombie", m_drops: &[Drop::few("feather")] },
-    Mob { m_key: "Slime", m_drops: &[Drop::few("slime_ball").note(note::SMALLEST)] },
-    Mob { m_key: "Ghast", m_drops: &[Drop::few("gunpowder")] },
-    Mob { m_key: "PigZombie", m_drops: &[Drop::few("cooked_porkchop")] },
-    Mob { m_key: "Pig", m_drops: &[Drop::few("porkchop"), Drop::few("cooked_porkchop").note(note::BURNING)] },
-    Mob { m_key: "Sheep", m_drops: &[Drop::new("wool", 1, 1, 1.0).damage(ANY_DAMAGE).note(note::UNSHEARED)] },
-    Mob { m_key: "Cow", m_drops: &[Drop::few("leather")] },
-    Mob { m_key: "Chicken", m_drops: &[Drop::few("feather")] },
-    Mob { m_key: "Squid", m_drops: &[Drop::new("dye", 1, 3, 1.0)] },
-];
-
-// WorldGenDungeons.pickCheckLootItem, the chance of each outcome in one pick
-const DUNGEON_LOOT: [Drop; 12] = [
-    Drop::new("saddle", 1, 1, PICK),
-    Drop::new("iron_ingot", 1, 4, PICK),
-    Drop::new("bread", 1, 1, PICK),
-    Drop::new("wheat", 1, 4, PICK),
-    Drop::new("gunpowder", 1, 4, PICK),
-    Drop::new("string", 1, 4, PICK),
-    Drop::new("bucket", 1, 1, PICK),
-    Drop::new("golden_apple", 1, 1, PICK / 100.0),
-    Drop::new("redstone", 1, 4, PICK / 2.0),
-    Drop::new("record_13", 1, 1, PICK / 20.0),
-    Drop::new("record_cat", 1, 1, PICK / 20.0),
-    Drop::new("dye", 1, 1, PICK).damage(3),
-];
-
 #[derive(Clone, Copy)]
 struct Tally
 {

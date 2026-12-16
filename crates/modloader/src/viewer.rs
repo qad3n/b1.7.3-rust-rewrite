@@ -7,77 +7,13 @@ use game::locale::StatCollector;
 use mod_protocol::Identifier;
 use mod_protocol::abi::{RecipeShape, RecipeView, StackData};
 use std::rc::Rc;
+use vanilla::{HIDDEN, VANILLA_MOBS, VARIANTS, Variants};
 
 pub mod loot;
 pub mod machines;
-
-// block items nobody holds: flowing liquids, fire, technical blocks and the blocks a separate item places
-const HIDDEN: [&str; 22] = [
-    "flowing_water",
-    "flowing_lava",
-    "bed_block",
-    "piston_head",
-    "piston_extension",
-    "double_stone_slab",
-    "fire",
-    "redstone_wire",
-    "wheat_block",
-    "lit_furnace",
-    "standing_sign",
-    "wooden_door_block",
-    "wall_sign",
-    "iron_door_block",
-    "lit_redstone_ore",
-    "unlit_redstone_torch",
-    "reeds_block",
-    "portal",
-    "cake_block",
-    "unpowered_repeater",
-    "powered_repeater",
-    "locked_chest",
-];
-
-struct Variants
-{
-    m_name: &'static str,
-    m_count: i32,
-    // one name per damage where beta shares one name or has no lang line, empty where vanilla names each damage
-    m_labels: &'static [&'static str],
-}
-
-// vanilla items whose damage values are distinct items or whose name beta never translated
-const VARIANTS: [Variants; 9] = [
-    Variants { m_name: "sapling", m_count: 3, m_labels: &["Oak Sapling", "Spruce Sapling", "Birch Sapling"] },
-    Variants { m_name: "log", m_count: 3, m_labels: &["Oak Wood", "Spruce Wood", "Birch Wood"] },
-    Variants { m_name: "leaves", m_count: 3, m_labels: &["Oak Leaves", "Spruce Leaves", "Birch Leaves"] },
-    Variants { m_name: "tallgrass", m_count: 3, m_labels: &["Shrub", "Tall Grass", "Fern"] },
-    Variants { m_name: "deadbush", m_count: 1, m_labels: &["Dead Bush"] },
-    Variants { m_name: "wool", m_count: 16, m_labels: &[] },
-    Variants { m_name: "stone_slab", m_count: 4, m_labels: &[] },
-    Variants { m_name: "coal", m_count: 2, m_labels: &[] },
-    Variants { m_name: "dye", m_count: 16, m_labels: &[] },
-];
+mod vanilla;
 
 const ANY_DAMAGE: i32 = -1;
-
-// the vanilla spawner keys of living entities, the rest of EntityList are projectiles, drops and vehicles
-const VANILLA_MOBS: [&str; 15] = [
-    "Monster",
-    "Creeper",
-    "Skeleton",
-    "Spider",
-    "Giant",
-    "Zombie",
-    "Slime",
-    "Ghast",
-    "PigZombie",
-    "Pig",
-    "Sheep",
-    "Cow",
-    "Chicken",
-    "Squid",
-    "Wolf",
-];
 
 fn variants(id: &Identifier) -> Option<&'static Variants>
 {
