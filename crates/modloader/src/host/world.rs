@@ -461,6 +461,18 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             entity(dimension, id).and_then(|entity| crate::content::accessories::set(&entity, &slot, stack.as_ref())),
         ),
 
+        HostCall::Entity(EntityRequest::AccessoryWhole { world: dimension, entity: id, slot }) =>
+        {
+            let worn: Result<Option<mod_protocol::abi::WholeStack>, String> =
+                entity(dimension, id).and_then(|entity| crate::content::accessories::wornWhole(&entity, &slot));
+            ok(worn, HostReply::Whole)
+        }
+
+        HostCall::Entity(EntityRequest::SetAccessoryWhole { world: dimension, entity: id, slot, whole }) =>
+        {
+            unit(entity(dimension, id).and_then(|entity| crate::content::accessories::setWhole(&entity, &slot, whole)))
+        }
+
         HostCall::Player(PlayerRequest::SwapAccessory { player: id, slot }) =>
         {
             ok(player(id).and_then(|player| crate::content::accessories::swap(&player, &slot)), HostReply::Bool)
@@ -785,6 +797,16 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         HostCall::World(WorldRequest::Difficulty { world: dimension }) =>
         {
             ok(world(dimension).and_then(|world| difficulty(&world)), HostReply::Int)
+        }
+
+        HostCall::World(WorldRequest::Blocks { world: dimension, min, max }) =>
+        {
+            ok(world(dimension).and_then(|world| super::blocks::read(&world, min, max)), HostReply::Blocks)
+        }
+
+        HostCall::World(WorldRequest::BlocksAt { world: dimension, positions }) =>
+        {
+            ok(world(dimension).and_then(|world| super::blocks::readAt(&world, &positions)), HostReply::Blocks)
         }
 
         HostCall::World(WorldRequest::HasTile { world: dimension, pos }) => ok(world(dimension), |world| {

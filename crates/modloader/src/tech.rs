@@ -77,6 +77,11 @@ fn handles(world: &World, pos: BlockPos, method: TileMethod) -> bool
 // World::insertItem, a mod tile's own hook first, its slots or a vanilla inventory otherwise
 pub fn insert(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack>, simulate: bool) -> i32
 {
+    if let Some(left) = insertWhole(world, pos, face, stack, simulate)
+    {
+        return left;
+    }
+
     let offered: StackData = stackData(stack);
 
     match ask(world, pos, TileMethod::InsertItem, |ctx| TileCall::InsertItem { ctx, face, stack: offered, simulate })
@@ -87,14 +92,88 @@ pub fn insert(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack>
     }
 }
 
+// a tile that writes insertWhole is offered the stack with its components, none falls back to InsertItem
+fn insertWhole(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack>, simulate: bool) -> Option<i32>
+{
+    if !handles(world, pos, TileMethod::InsertWhole)
+    {
+        return None;
+    }
+
+    let whole: WholeStack = match whole::toWhole(stack, stack.m_stackSize.get())
+    {
+        Ok(whole) => whole,
+        Err(error) =>
+        {
+            crate::log::warn(crate::log::LOADER, &format!("insertWhole at {pos:?} falls back to insertItem: {error}"));
+            return None;
+        }
+    };
+
+    let size: i32 = stack.m_stackSize.get();
+    let left: i32 =
+        match ask(world, pos, TileMethod::InsertWhole, |ctx| TileCall::InsertWhole { ctx, face, whole, simulate })
+        {
+            Some(GuestReply::Int(left)) => left.clamp(0, size),
+            _ => size,
+        };
+    Some(left)
+}
+
+// a player taking from a screen's output slot, the owner pays or refuses first, only the authority asks
+pub fn takeOutput(tile: &Rc<TileEntity>, slot: i32, count: i32, player: &Rc<Entity>) -> bool
+{
+    let Some(world) = tile.m_worldObj.get()
+    else
+    {
+        return true;
+    };
+
+    if !crate::side::isAuthority(&world) || !tiles::wants(tile, TileMethod::TakeOutput)
+    {
+        return true;
+    }
+
+    let [x, y, z]: [i32; 3] = [tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get()];
+    let ctx: BlockCtx = blockCtx(&world, world.getBlockId(x, y, z), x, y, z);
+    let call: TileCall = TileCall::TakeOutput { ctx, slot, count, player: player.m_entityId.get() };
+    !matches!(tiles::callTile(tile, call), Some(GuestReply::Bool(false)))
+}
+
 pub fn extract(world: &Rc<World>, pos: BlockPos, face: i32, max: i32, simulate: bool) -> Option<Rc<ItemStack>>
 {
+    if handles(world, pos, TileMethod::ExtractWhole)
+    {
+        return extractWhole(world, pos, face, max, simulate);
+    }
+
     match ask(world, pos, TileMethod::ExtractItem, |ctx| TileCall::ExtractItem { ctx, face, max, simulate })
     {
         Some(GuestReply::Stack(taken)) => taken.as_ref().and_then(stackFrom),
         Some(_) => None,
         None => game::transfer::extract(world, pos.x, pos.y, pos.z, face, max, simulate),
     }
+}
+
+// a whole stack the tile keeps in its own data, handed out with its components
+fn extractWhole(world: &Rc<World>, pos: BlockPos, face: i32, max: i32, simulate: bool) -> Option<Rc<ItemStack>>
+{
+    let reply: Option<GuestReply> =
+        ask(world, pos, TileMethod::ExtractWhole, |ctx| TileCall::ExtractWhole { ctx, face, max, simulate });
+    let Some(GuestReply::Whole(Some(whole))) = reply
+    else
+    {
+        return None;
+    };
+
+    if whole.count <= 0
+    {
+        return None;
+    }
+
+    whole::fromWhole(&whole)
+        .inspect_err(|error| crate::log::warn(crate::log::LOADER, &format!("extractWhole at {pos:?}: {error}")))
+        .ok()
 }
 
 // whether a filter takes a stack, by name, tag or the fluid it holds
@@ -129,7 +208,8 @@ pub fn extractMatching(
     simulate: bool,
 ) -> Option<Rc<ItemStack>>
 {
-    if handles(world, pos, TileMethod::ExtractItem)
+    let own: bool = handles(world, pos, TileMethod::ExtractItem) || handles(world, pos, TileMethod::ExtractWhole);
+    if own
     {
         let offered: Rc<ItemStack> = extract(world, pos, face, max, true)?;
         if !accepts(filter, &offered)

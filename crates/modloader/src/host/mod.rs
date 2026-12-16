@@ -1,3 +1,4 @@
+mod blocks;
 pub mod context;
 mod mirror;
 mod register;
