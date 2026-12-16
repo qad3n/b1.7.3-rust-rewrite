@@ -44,7 +44,7 @@ const FACE_STEP: [[i32; 3]; 6] = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], 
 // the sprites a mod block's behavior lays over its open faces, drawn after the block itself
 pub fn renderOverlays(renderer: &mut RenderBlocks, block: &Rc<Block>, x: i32, y: i32, z: i32) -> bool
 {
-    if !modloader::behavior::overlays(block.m_blockID)
+    if !modloader::play::active() || !modloader::behavior::overlays(block.m_blockID)
     {
         return false;
     }
@@ -99,6 +99,11 @@ pub fn renderOverlays(renderer: &mut RenderBlocks, block: &Rc<Block>, x: i32, y:
 // a moving block's model pieces as bounds in block units and the sprite each one overrides with, -1 for its faces
 pub fn movingShapes(blockId: i32, meta: i32) -> Vec<([f32; 6], i32)>
 {
+    if !modloader::play::active()
+    {
+        return Vec::new();
+    }
+
     modloader::content::blocks::metaCuboids(blockId, meta)
         .into_iter()
         .map(|cuboid| {

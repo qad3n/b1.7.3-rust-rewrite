@@ -370,20 +370,8 @@ fn poseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
     }
 }
 
-thread_local! {
-    static MODELS: RefCell<Vec<(Rc<Render>, Rc<ModModel>)>> = const { RefCell::new(Vec::new()) };
-}
-
-fn modelOf(render: &Render) -> Option<Rc<ModModel>>
-{
-    MODELS.with(|models| {
-        models
-            .borrow()
-            .iter()
-            .find(|(owner, _)| std::ptr::eq(Rc::as_ptr(owner), render))
-            .map(|(_, model)| Rc::clone(model))
-    })
-}
+// a mod render keeps its model in its own ext so a frame finds it without a search
+fn modelOf(render: &Render) -> Option<Rc<ModModel>> { Some(Rc::clone(render.ext::<Rc<ModModel>>())) }
 
 const RENDER_MOD: RenderClass = RenderClass {
     m_name: "RenderModEntity",
@@ -480,15 +468,14 @@ pub fn rendererFor(className: &str) -> Option<Rc<Render>>
 
     let render: Rc<Render> = if modloader::entities::isLivingClass(className)
     {
-        render_living::create(&RENDER_MOD, Rc::clone(&model) as Rc<dyn ModelBase>, spec.shadow, Box::new(()))
+        render_living::create(&RENDER_MOD, Rc::clone(&model) as Rc<dyn ModelBase>, spec.shadow, Box::new(model))
     }
     else
     {
-        let render: Rc<Render> = Render::alloc(&RENDER_MOD_OBJECT, None, Box::new(()));
+        let render: Rc<Render> = Render::alloc(&RENDER_MOD_OBJECT, None, Box::new(model));
         render.m_shadowSize.set(spec.shadow);
         render
     };
-    MODELS.with(|models| models.borrow_mut().push((Rc::clone(&render), model)));
     Some(render)
 }
 

@@ -21,6 +21,8 @@ const MODEL_SCALE: f32 = 0.0625;
 const LABEL_SCALE: f32 = 0.016666668;
 const LABEL_SHADOW_COLOR: i32 = 553648127;
 const BLOCK_ITEM_LIMIT: i32 = 256;
+// the untinted armor color, as armorColor gives vanilla pieces
+const WHITE: u32 = 0xFFFFFF;
 const HELMET_SLOT: i32 = 3;
 
 struct PlayerRenderExt
@@ -60,8 +62,17 @@ fn shouldRenderPass(this: &Rc<Render>, entity: &Rc<Entity>, layer: i32, _tickDel
 
     let renderIndex: i32 = item_armor::fields(&item).m_renderIndex;
 
-    // mod armor names its own texture sheets
-    match modloader::content::armorTexture(item.m_shiftedIndex, layer)
+    // mod armor names its own texture sheets, with no mods nothing is looked up
+    let modded: bool = modloader::play::active();
+    let texture: Option<String> = if modded
+    {
+        modloader::content::armorTexture(item.m_shiftedIndex, layer)
+    }
+    else
+    {
+        None
+    };
+    match texture
     {
         Some(path) => this.loadTexture(&path),
         None => this.loadTexture(&format!(
@@ -71,7 +82,14 @@ fn shouldRenderPass(this: &Rc<Render>, entity: &Rc<Entity>, layer: i32, _tickDel
         )),
     }
     // rewrite: mod armor may tint a shared sheet, every other piece draws white
-    let tint: u32 = modloader::content::armorColor(item.m_shiftedIndex);
+    let tint: u32 = if modded
+    {
+        modloader::content::armorColor(item.m_shiftedIndex)
+    }
+    else
+    {
+        WHITE
+    };
     GL11::glColor3f(
         (tint >> 16 & 0xFF) as f32 / 255.0,
         (tint >> 8 & 0xFF) as f32 / 255.0,

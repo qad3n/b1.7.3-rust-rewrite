@@ -179,8 +179,15 @@ impl RenderBlocks
         let n: i32 = block.getRenderType();
 
         block.setBlockBoundsBasedOnState(&*self.world(), x, y, z);
-        // rewrite: a mod block may turn the sprites of its faces where it stands
-        let turns: Option<[i32; 6]> = modloader::behavior::faceRotations(block, &*self.world(), x, y, z);
+        // rewrite: a mod block may turn the sprites of its faces where it stands, with no mods nothing is looked up
+        let turns: Option<[i32; 6]> = if modloader::play::active()
+        {
+            modloader::behavior::faceRotations(block, &*self.world(), x, y, z)
+        }
+        else
+        {
+            None
+        };
         if let Some(turns) = turns
         {
             self.setFaceRotations(turns);
