@@ -7,7 +7,7 @@ kind = "component"
 side = "both"
 cancellable = false
 result = true
-fires_in = "World::isBlockSolidOnSide via Block.getIsBlockSolid"
+fires_in = "World::isBlockSolidOnSide via Block.getIsBlockSolid and LoaderHooks::component"
 
 [[hook]]
 name = "replaceable"
@@ -16,7 +16,7 @@ kind = "component"
 side = "both"
 cancellable = false
 result = true
-fires_in = "World::canBlockBePlacedAt"
+fires_in = "World::canBlockBePlacedAt via LoaderHooks::component"
 
 [[hook]]
 name = "burning"
@@ -61,7 +61,7 @@ kind = "component"
 side = "both"
 cancellable = false
 result = true
-fires_in = "BlockRedstoneWire::isPowerProviderOrWire"
+fires_in = "BlockRedstoneWire::isPowerProviderOrWire via LoaderHooks::component"
 
 [[hook]]
 name = "tool"
@@ -70,7 +70,7 @@ kind = "component"
 side = "both"
 cancellable = false
 result = true
-fires_in = "Block::blockStrength and EntityPlayer::canHarvestBlock"
+fires_in = "Block::blockStrength and EntityPlayer::canHarvestBlock via LoaderHooks::strVsBlock and LoaderHooks::canHarvest"
 
 [[hook]]
 name = "explosion_resistance"
@@ -88,7 +88,7 @@ kind = "component"
 side = "both"
 cancellable = false
 result = true
-fires_in = "TileEntityFurnace::getItemBurnTime"
+fires_in = "TileEntityFurnace::getItemBurnTime via LoaderHooks::fuel"
 
 [[hook]]
 name = "flammability"
@@ -268,7 +268,7 @@ kind = "event"
 side = "both"
 cancellable = false
 result = false
-fires_in = "ChunkProviderGenerate::populate"
+fires_in = "ChunkProviderGenerate::populate and ChunkProviderHell::populate via LoaderHooks::populate"
 
 [[hook]]
 name = "block_place"
@@ -718,7 +718,7 @@ kind = "storage"
 side = "both"
 cancellable = false
 result = true
-fires_in = "ChunkLoader::storeChunkInCompound and loadChunkIntoWorldFromCompound via block_palette, LoaderHooks::blockName and blockByName"
+fires_in = "ChunkLoader::storeChunkInCompound and loadChunkIntoWorldFromCompound via block_palette, LoaderHooks::blockName and LoaderHooks::blockByName"
 
 [[hook]]
 name = "item_name"
@@ -727,7 +727,7 @@ kind = "storage"
 side = "both"
 cancellable = false
 result = true
-fires_in = "ItemStack::writeToNBT and readFromNBT, LoaderHooks::itemName and itemByName"
+fires_in = "ItemStack::writeToNBT and readFromNBT, LoaderHooks::itemName, LoaderHooks::itemByName and LoaderHooks::savesNames"
 
 [[hook]]
 name = "stack_components"
@@ -754,7 +754,7 @@ kind = "storage"
 side = "server"
 cancellable = false
 result = false
-fires_in = "WorldGenDungeons::generate once a dungeon is built"
+fires_in = "WorldGenDungeons::generate once a dungeon is built via LoaderHooks::structure"
 
 [[hook]]
 name = "loot_condition"
@@ -763,7 +763,7 @@ kind = "component"
 side = "server"
 cancellable = false
 result = true
-fires_in = "loot::roll for pool entries that name a mod loot condition"
+fires_in = "loot::roll for pool entries that name a mod loot condition via LoaderHooks::lootCondition"
 
 [[hook]]
 name = "loot_count"
@@ -772,7 +772,7 @@ kind = "component"
 side = "server"
 cancellable = false
 result = true
-fires_in = "loot::roll for pool entries that name a mod count rule"
+fires_in = "loot::roll for pool entries that name a mod count rule via LoaderHooks::lootCount"
 
 [[hook]]
 name = "output_take"
@@ -791,3 +791,147 @@ side = "both"
 cancellable = false
 result = true
 fires_in = "Item::getIconIndex for items whose behavior answers iconStack"
+
+[[hook]]
+name = "custom"
+version = 1
+kind = "event"
+side = "both"
+cancellable = false
+result = true
+fires_in = "events::postCustom, a mod's own event posted to every listener of its id"
+
+[[hook]]
+name = "mount_seat"
+version = 1
+kind = "component"
+side = "both"
+cancellable = false
+result = true
+fires_in = "Entity riding seat via LoaderHooks::seat, a mod mount's own rider height"
+
+[[hook]]
+name = "translate"
+version = 1
+kind = "component"
+side = "both"
+cancellable = false
+result = true
+fires_in = "StringTranslate::lookup via LoaderHooks::translate, mod lang lines before beta's"
+
+[[hook]]
+name = "tile_entity_create"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = true
+fires_in = "TileEntity::createAndLoadEntity via LoaderHooks::createTileEntity for mod tile ids"
+
+[[hook]]
+name = "dimension_provider"
+version = 1
+kind = "component"
+side = "both"
+cancellable = false
+result = true
+fires_in = "WorldProvider::getProviderForDimension via LoaderHooks::worldProvider for mod dimensions"
+
+[[hook]]
+name = "entity_create"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = true
+fires_in = "EntityList::createEntityFromNBT and createEntityInWorld, SpawnerAnimals::performSpawning via LoaderHooks::createEntity"
+
+[[hook]]
+name = "entity_key"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = true
+fires_in = "EntityList::getEntityID and getEntityString via LoaderHooks::entityKey for mod entities"
+
+[[hook]]
+name = "entity_data"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = false
+fires_in = "Entity::writeToNBT and readFromNBT via LoaderHooks::writeEntityData and LoaderHooks::readEntityData"
+
+[[hook]]
+name = "spawn_list"
+version = 1
+kind = "component"
+side = "server"
+cancellable = false
+result = true
+fires_in = "SpawnerAnimals::performSpawning via LoaderHooks::ownsSpawns and LoaderHooks::spawnList, a mod dimension's or biome's creatures"
+
+[[hook]]
+name = "leaf_decay_stride"
+version = 1
+kind = "component"
+side = "both"
+cancellable = false
+result = true
+fires_in = "BlockLeaves decayStride via LoaderHooks::leafDecayStride, how far mod leaves reach for logs"
+
+[[hook]]
+name = "rename"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = true
+fires_in = "GameRules::load, Attributes::read, Effects::read and Progress::read via LoaderHooks::rename for names a mod renamed"
+
+[[hook]]
+name = "rule_changed"
+version = 1
+kind = "component"
+side = "server"
+cancellable = false
+result = false
+fires_in = "GameRules::set via LoaderHooks::ruleChanged, a server passes the value on to modded clients"
+
+[[hook]]
+name = "stat_changed"
+version = 1
+kind = "component"
+side = "server"
+cancellable = false
+result = false
+fires_in = "ContentStat::count via LoaderHooks::statChanged, a server passes the player's progress on"
+
+[[hook]]
+name = "damage_tag"
+version = 1
+kind = "component"
+side = "both"
+cancellable = false
+result = true
+fires_in = "damage::bypassesArmor and the other damage type tag checks via LoaderHooks::damageTagged"
+
+[[hook]]
+name = "overworld_biome"
+version = 1
+kind = "component"
+side = "server"
+cancellable = false
+result = true
+fires_in = "ChunkProviderGenerate::prefetched and WorldChunkManager::loadBlockGeneratorData via LoaderHooks::overworldBiomes and LoaderHooks::overworldBiome"
+
+[[hook]]
+name = "screen_key"
+version = 1
+kind = "component"
+side = "client"
+cancellable = false
+result = true
+fires_in = "GuiModScreen::keyTyped and GuiModContainer::keyTyped, a mod screen that keeps a key stops the vanilla keys except escape, api 2.7"
