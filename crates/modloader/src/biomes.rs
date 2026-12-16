@@ -345,6 +345,7 @@ pub fn setBiome(world: &Rc<World>, x: i32, z: i32, biome: Identifier) -> Result<
 pub fn turn(dimension: Identifier, x: i32, z: i32, biome: Identifier)
 {
     OVERRIDES.with(|overrides| overrides.borrow_mut().insert((dimension.clone(), x, z), biome));
+    crate::persist::changed();
 
     let sources: Vec<Rc<Source>> =
         SOURCES.with(|sources| sources.borrow().values().filter(|source| source.m_id == dimension).cloned().collect());

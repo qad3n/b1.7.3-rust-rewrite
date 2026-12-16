@@ -2,7 +2,7 @@ use game::world::{ISaveHandler, World};
 use mod_protocol::wire;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -16,6 +16,8 @@ thread_local! {
     static WORLD_DATA: RefCell<BTreeMap<String, Vec<u8>>> = const { RefCell::new(BTreeMap::new()) };
     // files a newer loader wrote, left as they are and never saved over while this process runs
     static NEWER: RefCell<BTreeSet<PathBuf>> = const { RefCell::new(BTreeSet::new()) };
+    // world data structure starts or turned columns changed since the global files were last written
+    static CHANGED: Cell<bool> = const { Cell::new(false) };
 }
 
 // the world folder is the parent of its data folder, which the save handler already knows
@@ -174,10 +176,20 @@ pub fn loadWorld(world: &World)
     WORLD_DATA.with(|data| *data.borrow_mut() = loaded);
     crate::structures::load(world);
     crate::biomes::load(world);
+    CHANGED.set(false);
 }
 
-pub fn saveWorld(world: &World)
+pub fn changed() { CHANGED.set(true); }
+
+// every dimension of a save shares these files so an autosave writes them once a cycle and only after a change
+pub fn saveWorld(world: &World, full: bool)
 {
+    let changed: bool = CHANGED.replace(false);
+    if !full && !changed
+    {
+        return;
+    }
+
     let saved: std::io::Result<()> = WORLD_DATA.with(|data| save(world, WORLD_DATA_FILE, &*data.borrow()));
     if let Err(error) = saved
     {
@@ -198,6 +210,7 @@ pub fn worldData(modId: &str, name: &str) -> Vec<u8>
 pub fn setWorldData(modId: &str, name: &str, bytes: Vec<u8>)
 {
     WORLD_DATA.with(|data| data.borrow_mut().insert(key(modId, name), bytes));
+    changed();
 }
 
 pub fn playerKey(modId: &str, name: &str) -> String { key(modId, name) }
@@ -215,6 +228,7 @@ pub fn setWorldValue(name: &str, bytes: Option<Vec<u8>>)
             None => data.remove(name),
         };
     });
+    changed();
 }
 
 pub fn worldValues() -> Vec<(String, Vec<u8>)>

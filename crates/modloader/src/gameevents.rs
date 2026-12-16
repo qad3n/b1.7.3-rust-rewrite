@@ -81,12 +81,12 @@ fn kindOf(event: &GameEvent<'_>) -> EventKind
 // true cancels the game action, mutable fields of the event carry listener changes back
 pub fn fire(event: GameEvent<'_>) -> bool
 {
-    if let GameEvent::WorldSave { world } = &event
+    if let GameEvent::WorldSave { world, full } = &event
     {
         // a vanilla world open after a modded one in the same game gets no loader folder
         if crate::side::isAuthority(world) && crate::play::active()
         {
-            crate::persist::saveWorld(world);
+            crate::persist::saveWorld(world, *full);
         }
     }
 
@@ -128,7 +128,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
 
     match event
     {
-        GameEvent::WorldSave { world } =>
+        GameEvent::WorldSave { world, .. } =>
         {
             post(Some(world), kind, EventData::World { world: dimension(world) }).canceled
         }

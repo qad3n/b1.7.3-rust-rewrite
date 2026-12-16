@@ -13,7 +13,7 @@ pub enum GameEvent<'a>
 {
     WorldSave
     {
-        world: &'a Rc<World>
+        world: &'a Rc<World>, full: bool
     },
 
     ChunkLoad

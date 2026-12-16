@@ -235,6 +235,7 @@ fn add(owner: Option<usize>, world: &World, start: StructureStart) -> Result<(),
 
         built.warnOverlaps(numeric, &start);
         built.insert(numeric, start);
+        crate::persist::changed();
     });
 
     Ok(())
