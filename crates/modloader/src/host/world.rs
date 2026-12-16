@@ -30,6 +30,17 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
     context::world(dimension).ok_or_else(|| format!("dimension {dimension} is not loaded"))
 }
 
+// a mirroring client forces hard on its own world so it answers the value the server sent
+fn difficulty(world: &World) -> Result<i32, String>
+{
+    if !world.m_multiplayerWorld.get()
+    {
+        return Ok(world.m_difficultySetting.get());
+    }
+
+    loader::serverDifficulty().ok_or_else(|| "the server has not sent its difficulty".to_owned())
+}
+
 fn entity(dimension: i32, id: i32) -> Result<Rc<Entity>, String>
 {
     context::entityIn(dimension, id).ok_or_else(|| format!("no entity {id} in dimension {dimension}"))
@@ -566,6 +577,12 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
                 HostReply::Float(game::entity::entity_player::getCurrentPlayerStrVsBlock(&player, &block))
             },
         ),
+        HostCall::Player(PlayerRequest::ToolSpeed { player: id, block }) => ok(
+            player(id).and_then(|player| {
+                game::block::Block::byId(block).map(|block| (player, block)).ok_or(format!("no block {block}"))
+            }),
+            |(player, block)| HostReply::Float(entity_player::inventory(&player).getStrVsBlock(&block)),
+        ),
         HostCall::Worldgen(WorldgenRequest::SetBiome { world: dimension, x, z, biome }) =>
         {
             unit(world(dimension).and_then(|world| crate::biomes::setBiome(&world, x, z, biome)))
@@ -766,6 +783,15 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
                 world.playNoteAt(pos.x, pos.y, pos.z, kind, data);
             }))
         }
+
+        HostCall::World(WorldRequest::Difficulty { world: dimension }) =>
+        {
+            ok(world(dimension).and_then(|world| difficulty(&world)), HostReply::Int)
+        }
+
+        HostCall::World(WorldRequest::HasTile { world: dimension, pos }) => ok(world(dimension), |world| {
+            HostReply::Bool(game::block::Block::isBlockContainer(world.getBlockId(pos.x, pos.y, pos.z)))
+        }),
 
         HostCall::Stored(StoredRequest::EntityValue { world: dimension, id, key, saved }) =>
         {

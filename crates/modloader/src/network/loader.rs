@@ -24,6 +24,7 @@ pub const STOP_USING: &str = "loader:stop_using";
 pub const ATTRIBUTES: &str = "loader:attributes";
 pub const EFFECTS: &str = "loader:effects";
 pub const PROGRESS: &str = "loader:progress";
+pub const DIFFICULTY: &str = "loader:difficulty";
 
 #[derive(Serialize, Deserialize)]
 pub struct EntitySynced
@@ -80,6 +81,13 @@ pub struct ProgressSync
 pub struct Tick
 {
     pub tick: i32,
+}
+
+// the server's difficulty, which a client cannot read from its own world because it forces hard there
+#[derive(Serialize, Deserialize)]
+pub struct Difficulty
+{
+    pub value: i32,
 }
 
 // one column a mod turned to another biome, sent as it turns and to every client that joins
@@ -173,6 +181,7 @@ pub(crate) fn clientHandler<T: for<'de> Deserialize<'de> + 'static>(apply: fn(T)
 
 thread_local! {
     static SERVER_TICK: std::cell::Cell<i32> = const { std::cell::Cell::new(0) };
+    static SERVER_DIFFICULTY: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
     // spawns that reached a client still joining its world, replayed once the world is there
     static PENDING_SPAWNS: std::cell::RefCell<Vec<SpawnEntity>> = const { std::cell::RefCell::new(Vec::new()) };
 }
@@ -390,6 +399,24 @@ fn blockEvent(message: BlockEvent)
 
 fn tick(message: Tick) { game::entity::remote::setServerTick(Some(message.tick)); }
 
+fn difficulty(message: Difficulty) { SERVER_DIFFICULTY.with(|cell| cell.set(Some(message.value))); }
+
+// what the server sent this client, none before it did or on a server without the channel
+pub fn serverDifficulty() -> Option<i32> { SERVER_DIFFICULTY.with(std::cell::Cell::get) }
+
+pub fn clearDifficulty() { SERVER_DIFFICULTY.with(|cell| cell.set(None)); }
+
+pub fn sendDifficulty(player: &Rc<Entity>)
+{
+    let Some(world) = player.m_worldObj.get().filter(|_| crate::side::isServer())
+    else
+    {
+        return;
+    };
+
+    send(DIFFICULTY, player, &Difficulty { value: world.m_difficultySetting.get() });
+}
+
 pub fn sendTick()
 {
     let tick: i32 = SERVER_TICK.with(|cell| {
@@ -409,7 +436,7 @@ pub fn sendTick()
 // channels the loader itself owns, registered before mods so every modded peer has them
 pub fn register()
 {
-    let channels: [(&str, Handler); 19] = [
+    let channels: [(&str, Handler); 20] = [
         (SPAWN_ENTITY, clientHandler(spawnEntity)),
         (super::sync::TILE_DATA, clientHandler(tileData)),
         (OPEN_SCREEN, clientHandler(openScreen)),
@@ -419,6 +446,7 @@ pub fn register()
         (BLOCK_EVENT, clientHandler(blockEvent)),
         (ENTITY_SYNCED, clientHandler(entitySynced)),
         (TICK, clientHandler(tick)),
+        (DIFFICULTY, clientHandler(difficulty)),
         (MOVING_BLOCK, clientHandler(movingBlock)),
         (BIOME, clientHandler(biomeColumn)),
         (ATTRIBUTES, clientHandler(crate::attributes::received)),

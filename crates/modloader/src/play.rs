@@ -256,6 +256,7 @@ pub fn resync(player: &Rc<Entity>)
     crate::content::progress::syncOwn(player);
     crate::attach::playerSight(player);
     crate::gamerules::syncAll(player);
+    crate::network::loader::sendDifficulty(player);
 }
 
 pub fn dimensionChanged(player: &Rc<Entity>, from: i32, to: i32)

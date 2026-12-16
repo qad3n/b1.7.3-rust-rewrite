@@ -447,6 +447,7 @@ pub fn loginPacket(mut packet: game::network::packets::Packet1Login) -> game::ne
 pub fn clientConnected(raw: RawSender)
 {
     game::entity::remote::setServerTick(None);
+    network::loader::clearDifficulty();
 
     if !state::hasMods()
     {
@@ -509,6 +510,7 @@ pub fn clientKicked(reason: &str)
 pub fn clientDisconnected()
 {
     game::entity::remote::setServerTick(None);
+    network::loader::clearDifficulty();
 
     if !state::hasMods()
     {

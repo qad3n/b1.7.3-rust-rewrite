@@ -198,7 +198,22 @@ pub const PASSIVE_MONSTER: EntityClass = EntityClass {
     ..game::entity::entity_mob::CLASS
 };
 
-pub const ENTITY_TEMPLATES: [EntityTemplate; 20] = [
+// EntityMob that stays on peaceful, for bosses and guards whose mod decides what peaceful means for them
+pub const LASTING_MONSTER: EntityClass = EntityClass {
+    m_name: "EntityModLastingMob",
+    m_parent: Some(&game::entity::entity_mob::CLASS),
+    onUpdate: entity_creature::CLASS.onUpdate,
+    ..game::entity::entity_mob::CLASS
+};
+
+pub const LASTING_NEUTRAL_MONSTER: EntityClass = EntityClass {
+    m_name: "EntityModLastingNeutralMob",
+    m_parent: Some(&NEUTRAL_MONSTER),
+    onUpdate: entity_creature::CLASS.onUpdate,
+    ..NEUTRAL_MONSTER
+};
+
+pub const ENTITY_TEMPLATES: [EntityTemplate; 22] = [
     EntityTemplate { m_name: "projectile", m_class: &PROJECTILE, m_create: game::entity::entity_snowball::new },
     // EntityArrow itself: flies, sticks in blocks, drawn by RenderArrow and picked up when a player shot it
     EntityTemplate {
@@ -282,6 +297,12 @@ pub const ENTITY_TEMPLATES: [EntityTemplate; 20] = [
     },
     // a lit block falling and bouncing as primed TNT does until the mod sets it off
     EntityTemplate { m_name: "primed_block", m_class: &PRIMED_BLOCK, m_create: createMovingBlock },
+    EntityTemplate { m_name: "lasting_monster", m_class: &LASTING_MONSTER, m_create: game::entity::entity_mob::new },
+    EntityTemplate {
+        m_name: "lasting_neutral_monster",
+        m_class: &LASTING_NEUTRAL_MONSTER,
+        m_create: game::entity::entity_mob::new,
+    },
 ];
 
 pub struct EntityType
