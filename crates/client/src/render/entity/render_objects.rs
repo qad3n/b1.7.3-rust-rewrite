@@ -344,16 +344,22 @@ pub const RENDER_FALLING_SAND: RenderClass = RenderClass {
     m_name: "RenderFallingSand",
     m_parent: Some(&RENDER),
     doRender: |this, entity, d, d2, d3, _, _| {
+        // a mod moving block can be drawn before its block arrives, beta never spawns falling sand without one
+        let Some(block) = Block::byId(entity_falling_sand::fields(entity).m_blockID.get())
+        else
+        {
+            return;
+        };
+
         GL11::glPushMatrix();
         GL11::glTranslatef(d as f32, d2 as f32, d3 as f32);
         this.loadTexture("/terrain.png");
 
-        let block: Option<Rc<Block>> = Block::byId(entity_falling_sand::fields(entity).m_blockID.get());
         let world: Rc<game::world::World> = entity_falling_sand::getWorld(entity).orNpe();
 
         GL11::glDisable(GL11::GL_LIGHTING);
         blockRenderer(this).renderBlockFallingSand(
-            &block.orNpe(),
+            &block,
             &world,
             math_helper::floor_double(entity.posX()),
             math_helper::floor_double(entity.posY()),
