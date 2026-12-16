@@ -41,7 +41,34 @@ pub fn tileChanged(tile: &Rc<TileEntity>)
         return;
     };
 
-    super::reach::tile(&tileChannel(), &world, message.pos, &mod_protocol::wire::encode(&message));
+    let bytes: Vec<u8> = mod_protocol::wire::encode(&message);
+    if !crate::tiles::screenSynced(tile)
+    {
+        super::reach::tile(&tileChannel(), &world, message.pos, &bytes);
+        return;
+    }
+
+    for player in world.m_playerEntities.toVec()
+    {
+        if crate::containers::viewing(&player, tile)
+        {
+            super::sendToPlayer(&tileChannel(), &player, bytes.clone());
+        }
+    }
+}
+
+// a player opening a screen synced tile's screen gets its data as it stands, changes follow while it stays open
+pub fn opened(player: &Rc<game::entity::Entity>, tile: &TileEntity)
+{
+    if !crate::tiles::screenSynced(tile) || !crate::side::isServer()
+    {
+        return;
+    }
+
+    if let Some(message) = message(tile)
+    {
+        super::sendToPlayer(&tileChannel(), player, mod_protocol::wire::encode(&message));
+    }
 }
 
 // a player who starts seeing a chunk gets the data of its synced mod tiles, which before only followed changes

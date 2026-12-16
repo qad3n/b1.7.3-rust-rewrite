@@ -735,6 +735,11 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         {
             unit(tiles::setStackLimit(runtime.m_index, &tile, limit))
         }
+
+        HostCall::Content(ContentRequest::TileScreenSync { tile }) =>
+        {
+            unit(tiles::setScreenSynced(runtime.m_index, &tile))
+        }
         other => crate::extensions::handle(runtime, other),
     }
 }

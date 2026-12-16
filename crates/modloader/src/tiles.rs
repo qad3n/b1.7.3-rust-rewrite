@@ -29,6 +29,8 @@ pub struct TileType
     m_class: OnceCell<&'static TileEntityClass>,
     // IInventory.getInventoryStackLimit, api 1.33 lets the owner lower it
     m_stackLimit: Cell<i32>,
+    // api 2.4, changed data goes only to players with the tile's screen open
+    m_screenSynced: Cell<bool>,
 }
 
 pub struct ModTileExt
@@ -68,11 +70,30 @@ pub fn define(id: Identifier, owner: usize, spec: TileEntitySpec)
         m_spec: spec,
         m_class: OnceCell::new(),
         m_stackLimit: Cell::new(STACK_LIMIT),
+        m_screenSynced: Cell::new(false),
     });
     TYPES.with(|types| types.borrow_mut().insert(id, tileType));
 }
 
-pub fn setStackLimit(modIndex: usize, id: &Identifier, limit: i32) -> Result<(), String>
+pub fn setScreenSynced(modIndex: usize, id: &Identifier) -> Result<(), String>
+{
+    let tileType: Rc<TileType> = owned(modIndex, id)?;
+    if !tileType.m_spec.sync
+    {
+        return Err(format!("tile entity {id} is not synced, so it has no data to send to a screen"));
+    }
+
+    tileType.m_screenSynced.set(true);
+    Ok(())
+}
+
+pub fn screenSynced(tile: &TileEntity) -> bool
+{
+    tile.tryExt::<ModTileExt>().is_some_and(|ext| ext.m_type.m_screenSynced.get())
+}
+
+// a registered tile type that belongs to the asking mod
+fn owned(modIndex: usize, id: &Identifier) -> Result<Rc<TileType>, String>
 {
     let tileType: Rc<TileType> = TYPES
         .with(|types| types.borrow().get(id).cloned())
@@ -82,6 +103,12 @@ pub fn setStackLimit(modIndex: usize, id: &Identifier, limit: i32) -> Result<(),
         return Err(format!("tile entity {id} belongs to another mod"));
     }
 
+    Ok(tileType)
+}
+
+pub fn setStackLimit(modIndex: usize, id: &Identifier, limit: i32) -> Result<(), String>
+{
+    let tileType: Rc<TileType> = owned(modIndex, id)?;
     if limit < 1
     {
         return Err(format!("tile entity {id} needs a stack limit of at least 1, not {limit}"));

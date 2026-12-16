@@ -68,7 +68,28 @@ pub fn openScreen(player: i32, screen: &Identifier, pos: Option<BlockPos>, data:
     let screenType: Rc<ScreenType> =
         crate::screens::byId(screen).ok_or_else(|| format!("screen {screen} is not registered"))?;
     let player: Rc<Entity> = crate::host::worldPlayer(player)?;
+    warnSlotless(&player, &screenType, pos);
     platform()?.openScreen(&player, OpenRequest { m_screen: screenType, m_pos: pos, m_data: data, m_window: 0 })
+}
+
+// a block-less window keeps no container on the server, so a screen synced tile behind it sends it no changes
+fn warnSlotless(player: &Entity, screen: &ScreenType, pos: Option<BlockPos>)
+{
+    let Some(pos) = pos.filter(|_| screen.m_spec.slots.is_empty())
+    else
+    {
+        return;
+    };
+
+    let synced: bool =
+        crate::containers::tile(&player.world(), pos).is_some_and(|tile| crate::tiles::screenSynced(&tile));
+    if synced
+    {
+        crate::log::warn(
+            crate::log::LOADER,
+            &format!("screen {} has no slots so the screen synced tile at {pos:?} sends it no changes", screen.m_id),
+        );
+    }
 }
 
 // a guest asks from inside a world tick or a block callback, so the move waits for the end of the tick

@@ -127,6 +127,8 @@ pub struct ModContainer
     pub m_craft: Option<i32>,
     // weak because the player holds the container
     m_player: Weak<Entity>,
+    // the tile the screen was opened on, none for a block-less screen and a client mirror
+    m_tile: Option<Rc<TileEntity>>,
 }
 
 // a slot a screen marked as output, it takes no items and asks the tile before a player takes any
@@ -301,6 +303,7 @@ pub fn create(
             m_scratch: scratch,
             m_craft: craft.map(|_| ownSlots),
             m_player: Rc::downgrade(player),
+            m_tile: tile.clone(),
         })
     });
 
@@ -347,7 +350,23 @@ pub fn create(
         }
     }
 
+    if let Some(tile) = &tile
+    {
+        crate::network::sync::opened(player, tile);
+    }
     this
+}
+
+// whether the player's open window is a mod screen on this tile
+pub fn viewing(player: &Entity, tile: &Rc<TileEntity>) -> bool
+{
+    let Some(open) = entity_player::fields(player).m_craftingInventory.get()
+    else
+    {
+        return false;
+    };
+
+    open.m_class.m_name == MOD_CONTAINER.m_name && ext(&open).m_tile.as_ref().is_some_and(|held| Rc::ptr_eq(held, tile))
 }
 
 // the client side of a server opened container mirrors the slot count with a plain inventory
