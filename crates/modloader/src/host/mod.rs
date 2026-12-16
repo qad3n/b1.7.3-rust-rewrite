@@ -1,10 +1,11 @@
 pub mod context;
+mod mirror;
 mod register;
 mod world;
 
-use crate::state;
+use crate::state::{self, Phase};
 use mod_protocol::abi::{HostCall, HostReply};
-use mod_protocol::rules::CallSide;
+use mod_protocol::rules::{CallPhase, CallSide};
 use std::rc::Rc;
 
 pub fn ok<T>(result: Result<T, String>, wrap: impl FnOnce(T) -> HostReply) -> HostReply
@@ -27,7 +28,14 @@ pub fn handle(modIndex: usize, call: HostCall) -> HostReply
         return HostReply::Error(format!("unknown mod index {modIndex}"));
     };
 
-    if call.side() == CallSide::Authority && context::mirroring()
+    let phase: CallPhase = call.phase();
+    if !open(phase)
+    {
+        return HostReply::Error(late(&call, phase));
+    }
+
+    let mirrored: bool = (call.side() == CallSide::Authority || mirror::refused(&call)) && context::mirroring();
+    if mirrored
     {
         return HostReply::Error(refusal(&call));
     }
@@ -39,15 +47,50 @@ pub fn handle(modIndex: usize, call: HostCall) -> HostReply
     }
 }
 
-// the call's name is the first word of its debug form
-fn refusal(call: &HostCall) -> String
+fn open(phase: CallPhase) -> bool
+{
+    match phase
+    {
+        CallPhase::Any => true,
+        CallPhase::Register => state::phase() == Phase::Register,
+        CallPhase::Loading => matches!(state::phase(), Phase::Register | Phase::Frozen),
+    }
+}
+
+// the call's name is the request variant, the second word of its debug form
+fn name(call: &HostCall) -> String
 {
     let debug: String = format!("{call:?}");
-    let name: &str = debug.split(|character: char| !character.is_ascii_alphanumeric()).next().unwrap_or("this call");
+    let word: Option<&str> =
+        debug.split(|character: char| !character.is_ascii_alphanumeric()).filter(|word| !word.is_empty()).nth(1);
+    word.unwrap_or("this call").to_owned()
+}
 
+fn late(call: &HostCall, phase: CallPhase) -> String
+{
+    let window: &str = match phase
+    {
+        CallPhase::Register => "while mods register",
+        CallPhase::Any | CallPhase::Loading => "while mods load",
+    };
+
+    let stage: &str = match state::phase()
+    {
+        Phase::Bootstrap => "starting",
+        Phase::Register => "registering",
+        Phase::Frozen => "setting up",
+        Phase::Running => "running",
+    };
+
+    format!("{} only runs {window}, the loader is now {stage}", name(call))
+}
+
+fn refusal(call: &HostCall) -> String
+{
     format!(
-        "{name} changes the world and only runs where the world is owned: this client mirrors a server's world, \
-         so send a payload to the server and make the change there"
+        "{} changes the world and only runs where the world is owned: this client mirrors a server's world, \
+         so send a payload to the server and make the change there",
+        name(call)
     )
 }
 
