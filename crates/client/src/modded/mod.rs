@@ -21,6 +21,7 @@ use game::entity::{Entity, entity_player};
 use game::inventory::{IInventory, InventoryPlayer};
 use game::item::ItemStack;
 use game::math::AxisAlignedBB;
+use game::tileentity::TileEntity;
 use jvm::throwable::OrNpe;
 use lwjgl::opengl::GL11;
 pub use menu::{MODS_BUTTON, addModsButton, drawModCount, modsScreen, startScreen};
@@ -163,15 +164,12 @@ fn open(mc: &Rc<Minecraft>, request: OpenRequest)
         return;
     };
 
-    let local: Option<Rc<dyn IInventory>> = (window == 0)
-        .then(|| {
-            mc.m_theWorld.get().zip(pos).and_then(|(world, pos)| modloader::containers::tileInventory(&world, pos))
-        })
+    let local: Option<Rc<TileEntity>> = (window == 0)
+        .then(|| mc.m_theWorld.get().zip(pos).and_then(|(world, pos)| modloader::containers::tile(&world, pos)))
         .flatten();
-    let inventory: Rc<dyn IInventory> = local.unwrap_or_else(|| modloader::containers::scratchInventory(&screenType));
     let playerInventory: Rc<dyn IInventory> = entity_player::inventory(&player);
     let menu: Rc<Container> =
-        modloader::containers::create(&screenType, &player, playerInventory, inventory, pos.is_none());
+        modloader::containers::create(&screenType, &player, playerInventory, local, pos.is_none());
     mc.displayGuiScreen(Some(screen::container(screenType, Rc::clone(&menu), pos, data)));
 
     if window != 0
@@ -321,14 +319,14 @@ pub fn overlayClicked(mc: &Minecraft, x: i32, y: i32, button: i32)
 fn clickSound(mc: &Minecraft) { mc.m_sndManager.get().orNpe().playSoundFX(CLICK_SOUND, 1.0, 1.0); }
 
 // lines mods add under the item name of a slot tooltip
-pub fn tooltipLines(stack: &ItemStack) -> Vec<String>
+pub fn tooltipLines(stack: &Rc<ItemStack>) -> Vec<String>
 {
     if !modloader::play::active()
     {
         return Vec::new();
     }
 
-    modloader::screens::tooltipLines(&modloader::host::context::stackData(stack))
+    modloader::screens::tooltipLines(stack)
 }
 
 // a key typed on a vanilla container screen reaches mod overlays first, with the stack in the slot under the mouse

@@ -276,6 +276,12 @@ impl Container
                         {
                             (itemstack3.m_stackSize.get() + 1) / 2
                         };
+                        // a refused take answers nothing so the server resends the window the client predicted
+                        if !slot1.canTakeStack(player, l)
+                        {
+                            return None;
+                        }
+
                         let itemstack2: Option<Rc<ItemStack>> = slot1.decrStackSize(l);
                         inventoryplayer.setItemStack(itemstack2);
 
@@ -295,7 +301,10 @@ impl Container
                         }
                         else
                         {
-                            Self::pickUpOntoHeld(&slot1, &inventoryplayer, &itemstack3, &itemstack4);
+                            if !Self::pickUpOntoHeld(&slot1, &inventoryplayer, &itemstack3, &itemstack4, player)
+                            {
+                                return None;
+                            }
                         }
                     }
                 }
@@ -362,7 +371,8 @@ impl Container
         inventoryplayer: &InventoryPlayer,
         itemstack3: &Rc<ItemStack>,
         itemstack4: &Rc<ItemStack>,
-    )
+        player: &Rc<Entity>,
+    ) -> bool
     {
         if itemstack3.m_itemID.get() == itemstack4.m_itemID.get()
             && itemstack4.getMaxStackSize() > 1
@@ -370,19 +380,29 @@ impl Container
             && itemstack3.sameComponents(itemstack4)
         {
             let j1: i32 = itemstack3.m_stackSize.get();
-            if j1 > 0 && j1.wrapping_add(itemstack4.m_stackSize.get()) <= itemstack4.getMaxStackSize()
+            let fits: bool = j1 > 0 && j1.wrapping_add(itemstack4.m_stackSize.get()) <= itemstack4.getMaxStackSize();
+            if !fits
             {
-                itemstack4.m_stackSize.set(itemstack4.m_stackSize.get().wrapping_add(j1));
-                itemstack3.splitStack(j1);
-
-                if itemstack3.m_stackSize.get() == 0
-                {
-                    slot1.putStack(None);
-                }
-
-                slot1.onPickupFromSlot(inventoryplayer.getItemStack());
+                return true;
             }
+
+            // false when the slot refused so the click answers nothing
+            if !slot1.canTakeStack(player, j1)
+            {
+                return false;
+            }
+
+            itemstack4.m_stackSize.set(itemstack4.m_stackSize.get().wrapping_add(j1));
+            itemstack3.splitStack(j1);
+
+            if itemstack3.m_stackSize.get() == 0
+            {
+                slot1.putStack(None);
+            }
+
+            slot1.onPickupFromSlot(inventoryplayer.getItemStack());
         }
+        true
     }
 
     pub fn getCanCraft(&self, player: &Rc<Entity>) -> bool

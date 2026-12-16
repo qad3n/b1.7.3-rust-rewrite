@@ -1,14 +1,15 @@
 use crate::screens::ScreenType;
-use game::container::slot::Slot;
+use game::container::slot::{SLOT, Slot, SlotClass};
 use game::container::{CONTAINER, Container, ContainerClass};
 use game::crafting::{CraftingGrid, CraftingManager};
 use game::entity::{Entity, entity_player};
 use game::inventory::IInventory;
 use game::item::ItemStack;
+use game::tileentity::TileEntity;
 use mod_protocol::Identifier;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 const PLAYER_ROWS: i32 = 3;
 const ROW_SLOTS: i32 = 9;
@@ -124,6 +125,77 @@ pub struct ModContainer
     pub m_scratch: bool,
     // the crafting result slot's index, after the mod slots
     pub m_craft: Option<i32>,
+    // weak because the player holds the container
+    m_player: Weak<Entity>,
+}
+
+// a slot a screen marked as output, it takes no items and asks the tile before a player takes any
+struct OutputSlot
+{
+    m_tile: Option<Rc<TileEntity>>,
+    m_index: i32,
+}
+
+const OUTPUT_SLOT: SlotClass = SlotClass {
+    m_name: "ModOutputSlot",
+    m_parent: Some(&SLOT),
+    m_interfaces: &[],
+    isItemValid: |_, _| false,
+    canTakeStack: takeOutput,
+    ..SLOT
+};
+
+fn takeOutput(this: &Rc<Slot>, player: &Rc<Entity>, count: i32) -> bool
+{
+    let output: &OutputSlot = this.ext::<OutputSlot>();
+    output.m_tile.as_ref().is_none_or(|tile| crate::tech::takeOutput(tile, output.m_index, count, player))
+}
+
+// how many of the stack moveItem can put in the slots from..to, joining equal stacks and then one empty slot
+fn room(this: &Container, stack: &ItemStack, from: i32, to: i32) -> i32
+{
+    let size: i32 = stack.m_stackSize.get();
+    let mut room: i32 = 0;
+
+    for i in from..to
+    {
+        let Some(held) = this.m_slots.get(i).getStack()
+        else
+        {
+            return size;
+        };
+
+        let joins: bool = stack.isStackable()
+            && held.m_itemID.get() == stack.m_itemID.get()
+            && (!stack.getHasSubtypes() || stack.getItemDamage() == held.getItemDamage())
+            && stack.sameComponents(&held);
+        if joins
+        {
+            room += (stack.getMaxStackSize() - held.m_stackSize.get()).max(0);
+        }
+    }
+    room.min(size)
+}
+
+// shift click into the mod slots skips slots that take nothing, outputs and the crafting result
+fn moveIn(this: &Container, stack: &Rc<ItemStack>, modSlots: i32)
+{
+    let mut start: i32 = 0;
+
+    for i in 0..=modSlots
+    {
+        let open: bool = i < modSlots && this.m_slots.get(i).isItemValid(stack);
+        if open
+        {
+            continue;
+        }
+
+        if start < i
+        {
+            this.moveItem(stack, start, i, false);
+        }
+        start = i + 1;
+    }
 }
 
 pub fn ext(container: &Container) -> &ModContainer { container.ext::<ModContainer>() }
@@ -151,11 +223,19 @@ fn transfer(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
 
     if slot < modSlots
     {
+        let count: i32 = room(this, &stack, modSlots, this.m_slots.size());
+        let player: Option<Rc<Entity>> = ext(this).m_player.upgrade();
+        let refused: bool = count > 0 && player.is_some_and(|player| !target.canTakeStack(&player, count));
+        if refused
+        {
+            return None;
+        }
+
         this.moveItem(&stack, modSlots, this.m_slots.size(), true);
     }
     else
     {
-        this.moveItem(&stack, 0, modSlots, false);
+        moveIn(this, &stack, modSlots);
     }
 
     if stack.m_stackSize.get() == 0
@@ -200,10 +280,15 @@ pub fn create(
     screen: &Rc<ScreenType>,
     player: &Rc<Entity>,
     playerInventory: Rc<dyn IInventory>,
-    inventory: Rc<dyn IInventory>,
+    tile: Option<Rc<TileEntity>>,
     scratch: bool,
 ) -> Rc<Container>
 {
+    let inventory: Rc<dyn IInventory> = match &tile
+    {
+        Some(tile) => Rc::clone(tile) as Rc<dyn IInventory>,
+        None => scratchInventory(screen),
+    };
     let craft: Option<CraftSlot> = CRAFT_SLOTS.with(|slots| slots.borrow().get(&screen.m_id).copied());
     let ownSlots: i32 = screen.m_spec.slots.len() as i32;
     let modSlots: i32 = ownSlots + i32::from(craft.is_some());
@@ -215,12 +300,22 @@ pub fn create(
             m_modSlots: modSlots,
             m_scratch: scratch,
             m_craft: craft.map(|_| ownSlots),
+            m_player: Rc::downgrade(player),
         })
     });
 
     for slot in &screen.m_spec.slots
     {
-        this.addSlot(Slot::new(Rc::clone(&inventory), slot.index, slot.x, slot.y));
+        let added: Rc<Slot> = if slot.output
+        {
+            let output: OutputSlot = OutputSlot { m_tile: tile.clone(), m_index: slot.index };
+            Slot::construct(&OUTPUT_SLOT, Box::new(output), Rc::clone(&inventory), slot.index, slot.x, slot.y)
+        }
+        else
+        {
+            Slot::new(Rc::clone(&inventory), slot.index, slot.x, slot.y)
+        };
+        this.addSlot(added);
     }
 
     if let Some(craft) = craft
@@ -262,7 +357,7 @@ pub fn slotCount(screen: &ScreenType) -> i32
 }
 
 // a block-less container screen's slots, held only while it is open
-pub fn scratchInventory(screen: &ScreenType) -> Rc<dyn IInventory>
+fn scratchInventory(screen: &ScreenType) -> Rc<dyn IInventory>
 {
     Rc::new(game::inventory::InventoryBasic::new(
         jvm::string::JString::from(screen.m_spec.title.as_str()),
@@ -270,11 +365,10 @@ pub fn scratchInventory(screen: &ScreenType) -> Rc<dyn IInventory>
     ))
 }
 
-pub fn tileInventory(world: &game::world::World, pos: mod_protocol::abi::BlockPos) -> Option<Rc<dyn IInventory>>
+pub fn tile(world: &game::world::World, pos: mod_protocol::abi::BlockPos) -> Option<Rc<TileEntity>>
 {
-    let tile: Rc<game::tileentity::TileEntity> = world.getBlockTileEntity(pos.x, pos.y, pos.z)?;
+    let tile: Rc<TileEntity> = world.getBlockTileEntity(pos.x, pos.y, pos.z)?;
     tile.tryExt::<crate::tiles::ModTileExt>()?;
 
-    let inventory: Rc<dyn IInventory> = tile;
-    Some(inventory)
+    Some(tile)
 }

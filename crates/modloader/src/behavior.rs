@@ -233,7 +233,20 @@ type Place = (i32, bool, i32, i32, i32);
 thread_local! {
     // connection masks answered this tick by place, models and collision ask many times a tick
     static CONNECTIONS: RefCell<HashMap<Place, u8>> = RefCell::new(HashMap::new());
+    // the stack a name, icon or tooltip call is about, StackRef::Hooked reads it
+    static HOOKED: RefCell<Option<Rc<ItemStack>>> = const { RefCell::new(None) };
 }
+
+// runs a guest call with StackRef::Hooked naming the stack, the previous one comes back after for nested calls
+pub fn asking<T>(stack: &Rc<ItemStack>, run: impl FnOnce() -> T) -> T
+{
+    let previous: Option<Rc<ItemStack>> = HOOKED.with(|hooked| hooked.replace(Some(Rc::clone(stack))));
+    let result: T = run();
+    HOOKED.with(|hooked| hooked.replace(previous));
+    result
+}
+
+pub fn hooked() -> Option<Rc<ItemStack>> { HOOKED.with(|hooked| hooked.borrow().clone()) }
 
 // every tick starts with fresh answers, so neighbours that changed show next tick at the latest
 pub fn clearConnections() { CONNECTIONS.with(|cache| cache.borrow_mut().clear()); }
@@ -560,7 +573,7 @@ fn stackName(this: &Rc<Item>, stack: &Rc<ItemStack>) -> Option<String>
 {
     const PREFIX: &str = "loader.stack_name.";
 
-    match callItem(this, None, ItemCall::Name { stack: stackData(stack) })
+    match asking(stack, || callItem(this, None, ItemCall::Name { stack: stackData(stack) }))
     {
         Some(GuestReply::Lines(lines)) if !lines.is_empty() =>
         {
@@ -578,6 +591,15 @@ fn icon(this: &Rc<Item>, damage: i32) -> i32
 {
     asInt(callItem(this, None, ItemCall::Icon { damage }))
         .unwrap_or_else(|| (itemParent(this).getIconFromDamage)(this, damage))
+}
+
+fn iconStack(this: &Rc<Item>, stack: &Rc<ItemStack>) -> i32
+{
+    match asking(stack, || callItem(this, None, ItemCall::IconStack { stack: stackData(stack) }))
+    {
+        Some(GuestReply::Int(icon)) if icon >= 0 => icon,
+        _ => (itemParent(this).getIconIndex)(this, stack),
+    }
 }
 
 fn strVsBlock(this: &Rc<Item>, stack: &Rc<ItemStack>, block: &Rc<Block>) -> f32
@@ -699,6 +721,7 @@ pub fn patchItem(class: &mut ItemClass, behavior: &Behavior<ItemMethod>)
             ItemMethod::UseFinish => class.onItemUseFinish = useFinish,
             ItemMethod::UseIcon => class.getUseIcon = useIcon,
             ItemMethod::Name => class.getItemNameIS = stackName,
+            ItemMethod::IconStack => class.getIconIndex = iconStack,
         }
     }
 }

@@ -70,6 +70,20 @@ fn accepts(world: &Rc<World>, x: i32, y: i32, z: i32, slot: i32, stack: &Rc<Item
 // puts as much of the stack in as fits, joining equal stacks first, and gives back how many are left over
 pub fn insert(world: &Rc<World>, x: i32, y: i32, z: i32, face: i32, stack: &Rc<ItemStack>, simulate: bool) -> i32
 {
+    insertWhere(world, [x, y, z], face, stack, simulate, |_| true)
+}
+
+// insert limited to the slots open says take items, as an output slot takes none
+pub fn insertWhere(
+    world: &Rc<World>,
+    pos: [i32; 3],
+    face: i32,
+    stack: &Rc<ItemStack>,
+    simulate: bool,
+    open: impl Fn(i32) -> bool,
+) -> i32
+{
+    let [x, y, z] = pos;
     let Some(inventory) = inventoryAt(world, x, y, z)
     else
     {
@@ -79,7 +93,7 @@ pub fn insert(world: &Rc<World>, x: i32, y: i32, z: i32, face: i32, stack: &Rc<I
     let limit: i32 = stack.getMaxStackSize().min(inventory.getInventoryStackLimit());
     let targets: Vec<i32> = slots(world, x, y, z, face, &*inventory)
         .into_iter()
-        .filter(|slot| accepts(world, x, y, z, *slot, stack))
+        .filter(|slot| open(*slot) && accepts(world, x, y, z, *slot, stack))
         .collect();
     let mut left: i32 = stack.m_stackSize.get();
 

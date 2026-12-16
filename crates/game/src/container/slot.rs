@@ -1,3 +1,4 @@
+use crate::entity::Entity;
 use crate::inventory::IInventory;
 use crate::item::ItemStack;
 use std::any::Any;
@@ -10,6 +11,8 @@ crate::vtable! {
         fn getSlotStackLimit() -> i32;
         fn isItemValid(item: &Rc<ItemStack>) -> bool;
         fn onPickupFromSlot(item: Option<Rc<ItemStack>>);
+        // rewrite: asked before a click takes count items out, as later versions' Slot.canTakeStack
+        fn canTakeStack(player: &Rc<Entity>, count: i32) -> bool;
     }
 }
 
@@ -20,6 +23,7 @@ pub const SLOT: SlotClass = SlotClass {
     getSlotStackLimit: |this| this.m_inventory.getInventoryStackLimit(),
     isItemValid: |_, _| true,
     onPickupFromSlot: |this, _| this.onSlotChanged(),
+    canTakeStack: |_, _, _| true,
 };
 
 pub struct Slot

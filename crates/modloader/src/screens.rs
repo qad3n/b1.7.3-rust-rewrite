@@ -1,5 +1,6 @@
 use crate::state;
 use crate::state::ModRuntime;
+use game::item::ItemStack;
 use mod_protocol::Identifier;
 use mod_protocol::abi::{
     BlockPos, DrawList, GuestCall, GuestReply, Handle, OverlayOp, ScreenOp, ScreenSpec, StackData,
@@ -55,6 +56,18 @@ pub fn register(modIndex: usize, id: Identifier, spec: ScreenSpec, handler: Hand
 pub fn byId(id: &Identifier) -> Option<Rc<ScreenType>>
 {
     SCREENS.with(|screens| screens.borrow().m_types.get(id).cloned())
+}
+
+// a slot a screen of the same name marks as output, pipes and other mods put nothing there
+pub fn output(id: &Identifier, slot: i32) -> bool
+{
+    SCREENS.with(|screens| {
+        screens
+            .borrow()
+            .m_types
+            .get(id)
+            .is_some_and(|screen| screen.m_spec.slots.iter().any(|spec| spec.output && spec.index == slot))
+    })
 }
 
 // screen numeric ids are their index in sorted identifier order, the same on every side with the same mods
@@ -121,15 +134,16 @@ pub fn drawWorld(partial: f32)
 }
 
 // lines every tooltip handler adds under the item name, in mod load order
-pub fn tooltipLines(stack: &StackData) -> Vec<String>
+pub fn tooltipLines(stack: &Rc<ItemStack>) -> Vec<String>
 {
     let handlers: Vec<(usize, Handle)> = SCREENS.with(|screens| screens.borrow().m_tooltips.clone());
+    let data: StackData = crate::host::context::stackData(stack);
     let mut lines: Vec<String> = Vec::new();
 
     for (owner, handler) in handlers
     {
-        let reply: Option<GuestReply> =
-            state::modAt(owner).and_then(|runtime| runtime.call(&GuestCall::Tooltip { handler, stack: stack.clone() }));
+        let call: GuestCall = GuestCall::Tooltip { handler, stack: data.clone() };
+        let reply: Option<GuestReply> = crate::behavior::asking(stack, || state::modAt(owner)?.call(&call));
 
         if let Some(GuestReply::Lines(added)) = reply
         {

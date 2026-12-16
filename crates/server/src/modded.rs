@@ -5,6 +5,7 @@ use crate::world::{ChunkProviderServer, world_server};
 use game::container::Container;
 use game::entity::{Entity, entity_player};
 use game::inventory::IInventory;
+use game::tileentity::TileEntity;
 use modloader::network::loader;
 use modloader::screens::OpenRequest;
 use std::path::Path;
@@ -27,15 +28,16 @@ impl modloader::netplay::Platform for ServerPlatform
         {
             let world: Rc<game::world::World> = player.m_worldObj.get().ok_or("the player is in no world")?;
 
-            let inventory: Rc<dyn IInventory> = match request.m_pos
+            let tile: Option<Rc<TileEntity>> = match request.m_pos
             {
-                Some(pos) => modloader::containers::tileInventory(&world, pos)
-                    .ok_or("no mod tile entity inventory at that position")?,
-                None => modloader::containers::scratchInventory(&request.m_screen),
+                Some(pos) => Some(
+                    modloader::containers::tile(&world, pos).ok_or("no mod tile entity inventory at that position")?,
+                ),
+                None => None,
             };
             let playerInventory: Rc<dyn IInventory> = entity_player::inventory(player);
             let scratch: bool = request.m_pos.is_none();
-            container = Some(modloader::containers::create(&request.m_screen, player, playerInventory, inventory, scratch));
+            container = Some(modloader::containers::create(&request.m_screen, player, playerInventory, tile, scratch));
         }
 
         // the client makes the window from the screen message so it must arrive before the slot packets

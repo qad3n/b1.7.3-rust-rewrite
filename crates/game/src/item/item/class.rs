@@ -12,6 +12,8 @@ crate::vtable! {
         fn getColorFromDamage(metadata: i32) -> i32;
         fn getDamageVsEntity(target: Option<&Rc<Entity>>) -> i32;
         fn getIconFromDamage(metadata: i32) -> i32;
+        // rewrite: a class entry so a mod item can pick its icon from the whole stack
+        fn getIconIndex(stack: &Rc<ItemStack>) -> i32;
         fn getItemName() -> Option<String>;
         fn getItemNameIS(stack: &Rc<ItemStack>) -> Option<String>;
         fn getItemUseAction(stack: &Rc<ItemStack>) -> i32;
@@ -44,6 +46,7 @@ pub const ITEM: ItemClass = ItemClass {
     getColorFromDamage: |_, _| 0xFFFFFF,
     getDamageVsEntity: |_, _| 1,
     getIconFromDamage: |this, _| this.m_iconIndex.get(),
+    getIconIndex: |this, stack| this.getIconFromDamage(stack.getItemDamage()),
     getItemName: |this| this.m_itemName.get(),
     getItemNameIS: |this, _| this.m_itemName.get(),
     // rewrite: 1.7's item in use, no beta item is ever held in use so vanilla never reaches these

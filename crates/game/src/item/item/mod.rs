@@ -2,7 +2,6 @@ mod class;
 mod registry;
 mod tool_material;
 
-use crate::item::ItemStack;
 use crate::locale::StatCollector;
 pub use class::{ITEM, ItemClass};
 use jvm::field::Field;
@@ -74,8 +73,6 @@ impl Item
         self.m_iconIndex.set(u + v * 16);
         self
     }
-
-    pub fn getIconIndex(self: &Rc<Self>, stack: &Rc<ItemStack>) -> i32 { self.getIconFromDamage(stack.getItemDamage()) }
 
     pub fn getItemStackLimit(&self) -> i32 { self.m_maxStackSize.get() }
 

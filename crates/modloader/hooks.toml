@@ -773,3 +773,21 @@ side = "server"
 cancellable = false
 result = true
 fires_in = "loot::roll for pool entries that name a mod count rule"
+
+[[hook]]
+name = "output_take"
+version = 1
+kind = "component"
+side = "both"
+cancellable = true
+result = true
+fires_in = "Container::onClickSlot and the mod container shift click via Slot.canTakeStack, asked on the authority for mod screen output slots"
+
+[[hook]]
+name = "item_icon_stack"
+version = 1
+kind = "component"
+side = "both"
+cancellable = false
+result = true
+fires_in = "Item::getIconIndex for items whose behavior answers iconStack"
