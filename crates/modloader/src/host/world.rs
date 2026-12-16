@@ -253,9 +253,19 @@ fn entityField(entity: &Rc<Entity>, field: EntityField) -> HostReply
             HostReply::Float(entity.m_riddenByEntity.get().map_or(-1, |other| other.m_entityId.get()) as f32)
         }
 
-        EntityField::MoveForward => HostReply::Float(living(entity).map_or(0.0, |fields| fields.m_moveForward.get())),
-        EntityField::MoveStrafe => HostReply::Float(living(entity).map_or(0.0, |fields| fields.m_moveStrafing.get())),
-        EntityField::Jumping => HostReply::Bool(living(entity).is_some_and(|fields| fields.m_isJumping.get())),
+        // a server reads a remote player's input from what its client sent
+        EntityField::MoveForward => HostReply::Float(
+            crate::movement::input(entity)
+                .map_or_else(|| living(entity).map_or(0.0, |fields| fields.m_moveForward.get()), |input| input.forward),
+        ),
+        EntityField::MoveStrafe => HostReply::Float(
+            crate::movement::input(entity)
+                .map_or_else(|| living(entity).map_or(0.0, |fields| fields.m_moveStrafing.get()), |input| input.strafe),
+        ),
+        EntityField::Jumping => HostReply::Bool(
+            crate::movement::input(entity)
+                .map_or_else(|| living(entity).is_some_and(|fields| fields.m_isJumping.get()), |input| input.jumping),
+        ),
         EntityField::Yaw => HostReply::Float(entity.m_rotationYaw.get()),
         EntityField::Pitch => HostReply::Float(entity.m_rotationPitch.get()),
 

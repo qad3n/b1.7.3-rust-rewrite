@@ -87,6 +87,8 @@ pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
         if previous.m_multiplayerWorld.get()
         {
             crate::entities::reset();
+            // the server forgets a player's input when its client makes a new player object
+            crate::movement::reset();
         }
     }
 
@@ -179,6 +181,7 @@ pub fn clientTick()
     {
         crate::behavior::clearConnections();
         crate::network::loader::flushPendingSpawns();
+        crate::movement::send();
         events::post(EventKind::ClientTick, EventData::Empty);
     }
 }
@@ -303,6 +306,7 @@ pub fn loggedOut(player: &Rc<Entity>)
     if active()
     {
         crate::entities::release(player);
+        crate::movement::forget(player);
     }
 }
 
@@ -314,6 +318,9 @@ pub fn resync(player: &Rc<Entity>)
     {
         return;
     }
+
+    // the new player object holds nothing until its client sends input again
+    crate::movement::forget(player);
 
     crate::attributes::syncOwn(player);
     crate::content::effects::syncOwn(player);

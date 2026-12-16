@@ -302,6 +302,12 @@ pub fn onUpdateEntity(this: &Rc<Entity>, syncChunks: bool)
                 16,
                 &worldserver,
             )));
+            // rewrite: attachments and synced mod tile data follow a chunk the player sees for the first time
+            modloader::network::attachments::chunkSent(
+                this,
+                chunkcoordintpair.m_chunkXPos,
+                chunkcoordintpair.m_chunkZPos,
+            );
 
             let list: Vec<Rc<TileEntity>> = world_server::getTileEntityList(
                 &worldserver,

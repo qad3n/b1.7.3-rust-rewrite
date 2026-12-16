@@ -25,6 +25,7 @@ pub const ATTRIBUTES: &str = "loader:attributes";
 pub const EFFECTS: &str = "loader:effects";
 pub const PROGRESS: &str = "loader:progress";
 pub const DIFFICULTY: &str = "loader:difficulty";
+pub const INPUT: &str = "loader:input";
 
 #[derive(Serialize, Deserialize)]
 pub struct EntitySynced
@@ -476,6 +477,14 @@ pub fn register()
         m_version: "1".to_owned(),
         m_direction: ChannelDirection::ToServer,
         m_onServer: Some(Rc::new(|player: &Rc<Entity>, _: &[u8]| game::entity::entity_player::stopUsingItem(player))),
+        m_onClient: None,
+    });
+
+    super::registerChannel(Channel {
+        m_id: id(INPUT),
+        m_version: "1".to_owned(),
+        m_direction: ChannelDirection::ToServer,
+        m_onServer: Some(Rc::new(crate::movement::received)),
         m_onClient: None,
     });
 

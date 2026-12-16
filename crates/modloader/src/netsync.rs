@@ -536,6 +536,7 @@ pub fn clientDisconnected()
     crate::attach::reset();
     crate::entities::reset();
     crate::biomes::reset();
+    crate::movement::reset();
     crate::content::served::restore();
 
     if let Some(local) = local
