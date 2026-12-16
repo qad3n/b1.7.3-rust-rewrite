@@ -101,8 +101,8 @@ fn dispatch(key: Key, mut envelope: EventEnvelope) -> EventEnvelope
             continue;
         }
 
-        let result: Option<i32> = envelope.result.or(changed.result);
-        envelope = EventEnvelope { result, ..changed };
+        // the reply carries the result the listener was given unless it set one so the last writer wins as cancel does
+        envelope = changed;
     }
 
     envelope
