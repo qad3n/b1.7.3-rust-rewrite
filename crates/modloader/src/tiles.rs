@@ -186,6 +186,27 @@ pub fn pose(tile: &Rc<TileEntity>, partial: f32) -> Option<mod_protocol::abi::Po
     }
 }
 
+// a tile that writes a pose but got none draws nothing, its parts would sample whatever texture is bound
+pub fn unposed(tile: &TileEntity) -> bool
+{
+    thread_local! {
+        static WARNED: RefCell<std::collections::HashSet<&'static str>> = RefCell::new(std::collections::HashSet::new());
+    }
+
+    let posed: bool = tile.tryExt::<ModTileExt>().is_some() && wants(tile, TileMethod::Pose);
+    if !posed
+    {
+        return false;
+    }
+
+    let class: &'static str = tile.m_class.m_name;
+    if WARNED.with(|warned| warned.borrow_mut().insert(class))
+    {
+        crate::log::warn(crate::log::LOADER, &format!("tile {class} got no pose and is not drawn"));
+    }
+    true
+}
+
 pub(crate) fn wants(tile: &TileEntity, method: TileMethod) -> bool
 {
     ext(tile).m_type.m_spec.behavior.as_ref().is_some_and(|behavior| behavior.methods.contains(&method))

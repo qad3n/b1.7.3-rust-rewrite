@@ -549,7 +549,12 @@ impl crate::render::tile::TileEntitySpecialRenderer for ModTileRenderer
             return;
         };
 
-        let pose: Pose = modloader::tiles::pose(tile, tickDelta).unwrap_or_default();
+        let pose: Pose = match modloader::tiles::pose(tile, tickDelta)
+        {
+            Some(pose) => pose,
+            None if modloader::tiles::unposed(tile) => return,
+            None => Pose::default(),
+        };
 
         let light: f32 = tile.m_worldObj.get().map_or(1.0, |world| {
             world.getLightBrightness(tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get())
