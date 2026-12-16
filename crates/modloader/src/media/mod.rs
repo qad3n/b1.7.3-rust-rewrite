@@ -25,6 +25,12 @@ pub fn register() { transfer::register(); }
 // the side that owns the world sends the chunks clients asked for
 pub fn tick() { transfer::sendChunks(); }
 
+// the world closed, the client left its server or the game quits
+pub fn reset()
+{
+    import::reset();
+}
+
 pub fn handle(call: MediaRequest) -> HostReply
 {
     match call
@@ -41,6 +47,7 @@ pub fn handle(call: MediaRequest) -> HostReply
             unit(world.ok_or_else(|| "no such world".to_owned()).and_then(|world| playSong(&world, pos, song)))
         }
         MediaRequest::InsertHeld { world, pos, player } => unit(insertHeld(world, pos, player)),
+        MediaRequest::Cancel { job } => HostReply::Bool(import::cancel(job)),
     }
 }
 
@@ -64,11 +71,6 @@ fn importSong(text: String, limit: MediaLimit) -> Result<i32, String>
     if text.is_empty()
     {
         return Err("give a link or a song name".to_owned());
-    }
-
-    if page::isLink(&text)
-    {
-        page::check(&text)?;
     }
 
     let world: Rc<World> = context::world(0).ok_or("no world is loaded")?;

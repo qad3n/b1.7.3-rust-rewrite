@@ -96,6 +96,7 @@ pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
     else
     {
         crate::network::setLocalPlayer(None);
+        crate::media::reset();
         return;
     };
     worldLoaded(world);
@@ -262,9 +263,15 @@ pub fn chat(player: &Rc<Entity>, message: &str) -> Option<String>
 
 pub fn lifecycle(kind: EventKind)
 {
-    if active()
+    if !active()
     {
-        events::post(kind, EventData::Empty);
+        return;
+    }
+
+    events::post(kind, EventData::Empty);
+    if kind == EventKind::ServerStopping
+    {
+        crate::media::reset();
     }
 }
 
@@ -410,7 +417,11 @@ pub fn reloadAssets()
     crate::content::recipes::bump();
 }
 
-pub fn shutdown() { crate::lifecycle::shutdown(); }
+pub fn shutdown()
+{
+    crate::lifecycle::shutdown();
+    crate::media::reset();
+}
 
 pub fn hud(partial: f32, width: i32, height: i32) -> Vec<mod_protocol::abi::DrawList>
 {
