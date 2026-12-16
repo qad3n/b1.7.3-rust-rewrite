@@ -85,6 +85,7 @@ impl Source
                     }
                 })
                 .filter(|name| name.starts_with(prefix) && !name.ends_with('/'))
+                .filter(|name| contained(path, name))
                 .collect(),
             Self::Folder(root) =>
             {
@@ -96,6 +97,17 @@ impl Source
         names.sort();
         names
     }
+}
+
+// an archive name that climbs out with dot dots or starts at a root would land outside the folder it is unpacked to
+fn contained(path: &Path, name: &str) -> bool
+{
+    let plain: bool = Path::new(name).components().all(|part| matches!(part, std::path::Component::Normal(_)));
+    if !plain
+    {
+        warning!("Skipped the entry {name} in {}, it points outside the archive", path.display());
+    }
+    plain
 }
 
 fn collect(root: &Path, directory: &Path, found: &mut Vec<String>)
