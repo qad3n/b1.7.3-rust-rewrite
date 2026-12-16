@@ -11,6 +11,34 @@ use jvm::throwable::{NUMBER_FORMAT, OrNpe};
 use jvm::{info, severe};
 use std::rc::Rc;
 
+// every name the console handler and the in game handler answer, a mod command never takes one as its plain name
+pub const COMMANDS: [&str; 24] = [
+    "help",
+    "?",
+    "list",
+    "stop",
+    "save-all",
+    "save-off",
+    "save-on",
+    "op",
+    "deop",
+    "auth",
+    "ban-ip",
+    "pardon-ip",
+    "ban",
+    "pardon",
+    "kick",
+    "tp",
+    "give",
+    "time",
+    "say",
+    "tell",
+    "whitelist",
+    "gamerule",
+    "me",
+    "kill",
+];
+
 fn split(text: &JString) -> Vec<JString>
 {
     game::port::text::splitUnits(text.chars(), b' ' as u16).into_iter().map(JString::fromUtf16).collect()

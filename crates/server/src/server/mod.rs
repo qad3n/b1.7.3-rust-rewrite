@@ -7,7 +7,7 @@ mod server_auth;
 mod server_command;
 mod server_configuration_manager;
 
-pub use console_command_handler::ConsoleCommandHandler;
+pub use console_command_handler::{COMMANDS, ConsoleCommandHandler};
 pub use console_log_manager::{ConsoleLogFormatter, ConsoleLogManager};
 pub use i_command_listener::ICommandListener;
 pub use minecraft_server::MinecraftServer;

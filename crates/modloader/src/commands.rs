@@ -2,7 +2,7 @@ use crate::state;
 use crate::state::ModRuntime;
 use mod_protocol::abi::{GuestCall, GuestReply, Handle, Permission, Sender};
 use std::cell::{RefCell, RefMut};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::str::SplitWhitespace;
 
@@ -17,29 +17,14 @@ pub struct Command
 
 thread_local! {
     static COMMANDS: RefCell<BTreeMap<String, Command>> = const { RefCell::new(BTreeMap::new()) };
+    // the vanilla command names of a dedicated server, single player has none
+    static RESERVED: RefCell<BTreeSet<String>> = const { RefCell::new(BTreeSet::new()) };
 }
 
-// vanilla server commands keep their names, a mod command may not shadow them
-const VANILLA: [&str; 18] = [
-    "list",
-    "stop",
-    "save-all",
-    "save-off",
-    "save-on",
-    "op",
-    "deop",
-    "ban-ip",
-    "pardon-ip",
-    "ban",
-    "pardon",
-    "kick",
-    "tp",
-    "give",
-    "tell",
-    "time",
-    "say",
-    "gamerule",
-];
+pub fn reserve(names: &[&str])
+{
+    RESERVED.with(|reserved| reserved.borrow_mut().extend(names.iter().map(|name| (*name).to_owned())));
+}
 
 // every command answers to /<modid>:<name>, the plain /<name> goes to the first mod in load order that asks for it
 pub fn register(
@@ -63,8 +48,7 @@ pub fn register(
 
         commands.insert(qualified.clone(), command.clone());
 
-        // only a server has vanilla commands, single player runs mod commands on the client
-        if VANILLA.contains(&name) && !crate::side::isClient()
+        if RESERVED.with(|reserved| reserved.borrow().contains(name))
         {
             crate::log::warn(&owner, &format!("/{name} is a vanilla command, use /{qualified}"));
         }

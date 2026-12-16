@@ -91,6 +91,7 @@ pub fn start(propertyManager: &PropertyManager)
     }
 
     modloader::netplay::install(Rc::new(ServerPlatform));
+    modloader::commands::reserve(&crate::server::COMMANDS);
     modloader::bootstrap(Path::new("."));
     modloader::netsync::setStrictMods(propertyManager.getBooleanProperty(properties::STRICT_MODS, false));
     modloader::netsync::logServerMods();
