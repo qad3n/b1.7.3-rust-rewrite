@@ -49,8 +49,29 @@ struct Sprite
 struct Animation
 {
     m_frames: Vec<Vec<i32>>,
-    m_order: Vec<usize>,
-    m_frameTime: u32,
+    // frame index and the ticks it shows, in play order
+    m_steps: Vec<(usize, u32)>,
+    m_length: u32,
+}
+
+impl Animation
+{
+    // the frame whose step starts at this tick of the loop, none while a step is still showing
+    fn due(&self, ticks: u32) -> Option<usize>
+    {
+        let position: u32 = ticks % self.m_length;
+        let mut start: u32 = 0;
+        for (frame, length) in &self.m_steps
+        {
+            if start == position
+            {
+                return Some(*frame);
+            }
+
+            start += length;
+        }
+        None
+    }
 }
 
 // a frame of an animated sprite due on the sheet, its pixels already scaled to the sheet tile
@@ -213,31 +234,6 @@ pub fn texturePath(id: &Identifier) -> String { format!("assets/{}/textures/{}.p
 
 pub fn metaPath(id: &Identifier) -> String { format!("{}.mcmeta", texturePath(id)) }
 
-// the two .mcmeta fields an animation needs, frametime and a frames list of plain indices
-fn parseMeta(text: &str) -> (u32, Vec<usize>)
-{
-    let number = |key: &str| -> Option<u32> {
-        let rest: &str = &text[text.find(key)? + key.len()..];
-        let digits: String = rest
-            .trim_start_matches(|c: char| c == '"' || c == ':' || c.is_whitespace())
-            .chars()
-            .take_while(char::is_ascii_digit)
-            .collect();
-        digits.parse().ok()
-    };
-    let frameTime: u32 = number("\"frametime\"").unwrap_or(1).max(1);
-    let order: Vec<usize> = text
-        .find("\"frames\"")
-        .and_then(|start| {
-            let rest: &str = &text[start..];
-            let open: usize = rest.find('[')?;
-            let close: usize = rest.find(']')?;
-            Some(rest[open + 1..close].split(',').filter_map(|value| value.trim().parse().ok()).collect())
-        })
-        .unwrap_or_default();
-    (frameTime, order)
-}
-
 fn decode(bytes: &[u8], meta: Option<&str>) -> Result<Sprite, String>
 {
     let mut decoder: png::Decoder<&[u8]> = png::Decoder::new(bytes);
@@ -273,15 +269,15 @@ fn decode(bytes: &[u8], meta: Option<&str>) -> Result<Sprite, String>
     let first: Vec<i32> = frames[0].clone();
 
     let animation: Option<Animation> = (frames.len() > 1).then(|| {
-        let (frameTime, mut order): (u32, Vec<usize>) = meta.map(parseMeta).unwrap_or((1, Vec::new()));
-        order.retain(|frame| *frame < frames.len());
-
-        if order.is_empty()
+        // frame lists hold plain indices or index and time objects, parsed as the texture packs parse them
+        let mut steps: Vec<(usize, u32)> = game::resources::timeline(meta.map(str::as_bytes), frames.len());
+        if steps.is_empty()
         {
-            order = (0..frames.len()).collect();
+            steps = (0..frames.len()).map(|frame| (frame, 1)).collect();
         }
 
-        Animation { m_frames: frames, m_order: order, m_frameTime: frameTime }
+        let length: u32 = steps.iter().map(|(_, ticks)| ticks).sum();
+        Animation { m_frames: frames, m_steps: steps, m_length: length }
     });
     Ok(Sprite { m_size: info.width, m_argb: first, m_animation: animation })
 }
@@ -522,18 +518,18 @@ pub fn animate(atlas: Atlas) -> Vec<AnimatedTile>
             {
                 continue;
             };
-            if !ticks.is_multiple_of(animation.m_frameTime)
+            let Some(index) = animation.due(ticks)
+            else
             {
                 continue;
-            }
+            };
             let Some(slot) = state.m_slots.get(&(*sheet, id.clone()))
             else
             {
                 continue;
             };
 
-            let step: usize = (ticks / animation.m_frameTime) as usize % animation.m_order.len();
-            let frame: &[i32] = &animation.m_frames[animation.m_order[step]];
+            let frame: &[i32] = &animation.m_frames[index];
 
             due.push(AnimatedTile {
                 m_x: (slot % SHEET_TILES) * tile,

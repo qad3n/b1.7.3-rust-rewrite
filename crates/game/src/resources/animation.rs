@@ -89,6 +89,12 @@ fn steps(meta: Option<&[u8]>, frames: usize) -> Vec<Step>
         .collect()
 }
 
+// the frame and ticks of each step an .mcmeta lists, for sheets the loader builds from mod sprites
+pub fn timeline(meta: Option<&[u8]>, frames: usize) -> Vec<(usize, u32)>
+{
+    steps(meta, frames).into_iter().map(|step| (step.m_frame, step.m_ticks)).collect()
+}
+
 // one frame of a strip as rgba bytes at the target size
 fn frame(strip: &BufferedImage, index: i32, size: i32) -> Vec<u8>
 {

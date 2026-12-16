@@ -8,7 +8,7 @@ mod source;
 mod sprites;
 mod stack;
 
-pub use animation::{Frame, animate, painted};
+pub use animation::{Frame, animate, painted, timeline};
 pub use export::export;
 use jvm::image::BufferedImage;
 pub use location::{Location, MINECRAFT};
