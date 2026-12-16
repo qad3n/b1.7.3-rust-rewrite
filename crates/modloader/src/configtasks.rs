@@ -69,10 +69,10 @@ pub fn receive(id: &Identifier, data: Vec<u8>) -> Result<(), String>
 {
     let (modIndex, handler) = find(id).ok_or_else(|| format!("no configuration task {id} here"))?;
     let runtime = crate::state::modAt(modIndex).ok_or_else(|| format!("{} is not loaded", id.namespace()))?;
-    match runtime.call(&GuestCall::ConfigTaskData { handler, data })
+    match runtime.reply(&GuestCall::ConfigTaskData { handler, data })
     {
-        Some(GuestReply::Unit) => Ok(()),
-        Some(GuestReply::Error(reason)) => Err(reason),
+        Some(Ok(GuestReply::Unit)) => Ok(()),
+        Some(Err(reason)) => Err(reason),
         other => Err(format!("configuration task {id} answered {other:?}")),
     }
 }

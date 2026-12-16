@@ -116,14 +116,15 @@ pub fn execute(line: &str, sender: Sender) -> Option<String>
 
     let args: Vec<String> = parts.map(str::to_owned).collect();
     let runtime: Rc<ModRuntime> = state::modAt(command.m_mod)?;
-    match runtime.call(&GuestCall::Command { handler: command.m_handler, sender, args })
+    match runtime.reply(&GuestCall::Command { handler: command.m_handler, sender, args })
     {
-        Some(GuestReply::Bytes(text)) =>
+        Some(Ok(GuestReply::Bytes(text))) =>
         {
             Some(String::from_utf8_lossy(&text).into_owned()).filter(|text| !text.is_empty())
         }
 
-        Some(_) => Some(String::new()),
+        Some(Ok(_)) => Some(String::new()),
+        Some(Err(reason)) => Some(format!("\u{a7}c{reason}")),
         None => Some(format!("\u{a7}cUsage: /{name} {}", command.m_usage)),
     }
 }

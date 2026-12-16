@@ -68,6 +68,21 @@ impl ModRuntime
 
     pub fn call(&self, call: &GuestCall) -> Option<GuestReply>
     {
+        match self.reply(call)?
+        {
+            Ok(reply) => Some(reply),
+
+            Err(reason) =>
+            {
+                crate::log::warn(self.id(), &reason);
+                None
+            }
+        }
+    }
+
+    // as call but an error the guest answered comes back as its text, for callers that show it
+    pub fn reply(&self, call: &GuestCall) -> Option<Result<GuestReply, String>>
+    {
         if !self.isActive()
         {
             return None;
@@ -76,13 +91,8 @@ impl ModRuntime
         let instance: &ModInstance = self.m_instance.as_ref()?;
         match instance.call(call)
         {
-            Ok(GuestReply::Error(reason)) =>
-            {
-                crate::log::warn(self.id(), &reason);
-                None
-            }
-
-            Ok(reply) => Some(reply),
+            Ok(GuestReply::Error(reason)) => Some(Err(reason)),
+            Ok(reply) => Some(Ok(reply)),
 
             Err(reason) =>
             {
