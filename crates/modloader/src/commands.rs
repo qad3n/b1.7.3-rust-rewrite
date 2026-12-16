@@ -71,6 +71,14 @@ pub fn names() -> Vec<(String, String)>
     })
 }
 
+// each command with the mod that registered it
+pub fn owned() -> Vec<(String, String)>
+{
+    COMMANDS.with(|commands| {
+        commands.borrow().iter().map(|(name, command)| (name.clone(), state::modId(command.m_mod))).collect()
+    })
+}
+
 fn allowed(command: &Command, sender: &Sender) -> bool
 {
     match command.m_permission

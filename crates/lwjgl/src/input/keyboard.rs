@@ -463,6 +463,18 @@ impl Keyboard
 
     pub fn areRepeatEventsEnabled() -> bool { STATE.with(|state| state.borrow().m_repeatEnabled) }
 
+    // a key held from outside the window system, only the state isKeyDown reads
+    pub fn hold(key: i32, down: bool)
+    {
+        STATE.with(|state| {
+            let mut state: RefMut<KeyboardState> = state.borrow_mut();
+            if let Some(held) = usize::try_from(key).ok().and_then(|index| state.m_keyDown.get_mut(index))
+            {
+                *held = down;
+            }
+        });
+    }
+
     pub fn isKeyDown(key: i32) -> bool
     {
         STATE.with(|state| state.borrow().m_keyDown.get(key as usize).copied().unwrap_or(false))

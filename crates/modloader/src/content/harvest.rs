@@ -26,6 +26,17 @@ fn taggedSpeed(block: &Rc<Block>, stack: &Rc<ItemStack>) -> Option<f32>
     super::itemData(item.m_shiftedIndex).and_then(|data| data.m_tool.as_ref().map(|tool| tool.speed))
 }
 
+// the class that mines a block best, from its tool component or else its mineable tag
+pub fn toolClass(block: &Rc<Block>) -> Option<ToolClass>
+{
+    if let Some(tool) = toolFor(block)
+    {
+        return Some(tool.class);
+    }
+
+    MINEABLE.iter().find(|(_, tag)| game::tags::has(*tag, block.m_blockID)).map(|(class, _)| *class)
+}
+
 // a modify change wins over the block's own spec
 fn toolFor(block: &Rc<Block>) -> Option<ToolSpec>
 {

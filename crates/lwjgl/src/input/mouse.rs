@@ -247,6 +247,32 @@ impl Mouse
         STATE.with(|state| state.borrow().m_buttons.get(button as usize).copied().unwrap_or(false))
     }
 
+    // a button change from outside the window system, kept and queued as a real press is
+    pub fn inject(button: i32, pressed: bool)
+    {
+        STATE.with(|state| {
+            let mut state: RefMut<MouseState> = state.borrow_mut();
+            let Some(held) = usize::try_from(button).ok().and_then(|index| state.m_buttons.get_mut(index))
+            else
+            {
+                return;
+            };
+
+            *held = pressed;
+            queue(&mut state, button, pressed, 0, 0, 0);
+        });
+    }
+
+    // a cursor position from outside the window system, in window pixels with y up as getY reads it
+    pub fn place(x: i32, y: i32)
+    {
+        STATE.with(|state| {
+            let mut state: RefMut<MouseState> = state.borrow_mut();
+            state.m_x = x;
+            state.m_y = y;
+        });
+    }
+
     pub fn getButtonCount() -> i32 { BUTTONS.len() as i32 }
 
     pub fn isGrabbed() -> bool { STATE.with(|state| state.borrow().m_grabbed) }

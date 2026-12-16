@@ -143,6 +143,8 @@ impl GuiScreen
 
     pub fn ext<T: 'static>(&self) -> &T { self.m_ext.downcast_ref::<T>().expect("screen ext matches its class") }
 
+    pub fn tryExt<T: 'static>(&self) -> Option<&T> { self.m_ext.downcast_ref::<T>() }
+
     pub fn rc(&self) -> Rc<Self> { self.m_this.upgrade().orNpe() }
 
     pub fn mc(&self) -> Rc<Minecraft> { self.m_mc.get().orNpe() }

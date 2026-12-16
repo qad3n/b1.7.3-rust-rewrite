@@ -76,6 +76,8 @@ pub fn numeric(id: &Identifier) -> Option<i32>
     SCREENS.with(|screens| screens.borrow().m_types.keys().position(|key| key == id).map(|index| index as i32))
 }
 
+pub fn ids() -> Vec<Identifier> { SCREENS.with(|screens| screens.borrow().m_types.keys().cloned().collect()) }
+
 pub fn byNumeric(numeric: i32) -> Option<Rc<ScreenType>>
 {
     SCREENS.with(|screens| screens.borrow().m_types.values().nth(numeric.max(0) as usize).cloned())

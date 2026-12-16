@@ -1,5 +1,6 @@
 pub mod achievements;
 mod config_menu;
+mod devinput;
 mod draw;
 pub mod entity_model;
 pub mod keys;
@@ -384,13 +385,18 @@ fn devToolsEnabled() -> bool
 
 // with B173_DEVSHOT set, a devcmd.request file in the game folder runs test lines on the main thread and answers in
 // devcmd.done: world <save> [seed], quit, set <x> <y> <z> <id>, hold <item> [count], held, use, look <yaw> <pitch>, screen,
-// click <x> <y> [button] in gui coordinates, type <text>, key <lwjgl code>, close, menu, inventory, chat <text>, and /<mod command>
+// click <x> <y> [button] in gui coordinates, type <text>, key <lwjgl code>, close, menu, inventory, chat <text>,
+// aim <x> <y> <z> [face], aimentity <id>, target, attack, mine <ticks>, usefor <ticks>, release, slot <0-8>, drop,
+// widgets, shift on|off, hover <x> <y>, and /<mod command>
 pub fn devCommands(mc: &Minecraft)
 {
     if !devToolsEnabled()
     {
         return;
     }
+
+    devinput::tick(mc);
+
     let Some(dir) = Minecraft::minecraftDir()
     else
     {
@@ -623,6 +629,8 @@ fn devCommand(mc: &Minecraft, line: &str) -> String
             mc.displayGuiScreen(Some(GuiInventory::new(&player)));
             "opened the inventory".to_owned()
         }
+
+        _ if let Some(answer) = devinput::run(mc, &words) => answer,
 
         _ => match line.strip_prefix('/')
         {

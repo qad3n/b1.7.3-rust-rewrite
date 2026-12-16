@@ -8,10 +8,12 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
+mod probes;
+
 // console and op tools for checking ported content without a client: generate terrain, map it, read columns
 pub const COMMAND: &str = "loader";
 const TEMPLATE_FOLDER: &str = "texturepacks/vanilla_template";
-const USAGE: &str = "loader gen <dim> <chunkX> <chunkZ> <radius> | map <dim> <chunkX> <chunkZ> <radius> <file.png> | column <dim> <x> <z> | tp <player> <dim> <x> <y> <z> [yaw pitch] | fill <dim> <x1> <y1> <z1> <x2> <y2> <z2> <block[key=value,...]> | use <player> <item> <x> <y> <z> <face> | entities <dim> | summon <dim> <entity> <x> <y> <z> | slot <dim> <x> <y> <z> <slot> <item|air> [count] [damage] | tile <dim> <x> <y> <z> | slice <dim> <x|z> <at> <from> <to> <file.png> | interact <player> <entity> | close <player> | container <player> <slot> | spawns <dim> <monster|creature|water> <x> <y> <z> | structures <dim> | structure <dim> <x> <y> <z> | locate <dim> <structure> <x> <z> [radius] | texturepack export [folder] | features";
+const USAGE: &str = "loader gen <dim> <chunkX> <chunkZ> <radius> | map <dim> <chunkX> <chunkZ> <radius> <file.png> | column <dim> <x> <z> | tp <player> <dim> <x> <y> <z> [yaw pitch] | fill <dim> <x1> <y1> <z1> <x2> <y2> <z2> <block[key=value,...]> | use <player> <item> <x> <y> <z> <face> | entities <dim> | summon <dim> <entity> <x> <y> <z> | slot <dim> <x> <y> <z> <slot> <item|air> [count] [damage] | tile <dim> <x> <y> <z> | slice <dim> <x|z> <at> <from> <to> <file.png> | interact <player> <entity> | close <player> | container <player> <slot> | spawns <dim> <monster|creature|water> <x> <y> <z> | structures <dim> | structure <dim> <x> <y> <z> | locate <dim> <structure> <x> <z> [radius] | texturepack export [folder] | features | rows <kind> [mod] | states <block> | mods | give <player> <item|air> <slot> [count] [damage] | tick <dim> <x> <y> <z> <update|neighbour|display> | drops <dim> <x> <y> <z> <radius> [all] | hurt <dim> <entity> <amount> [player] | entity <dim> <entity> | recipes | assets | tool <block> | item <item> | tag <kind> <tag> | heal <player> | inventory <player>";
 
 mod map
 {
@@ -559,6 +561,17 @@ fn run(args: &[String]) -> Result<String, String>
         "features" => return Ok(crate::content::features::summary()),
 
         "container" => return openSlot(args),
+        "rows" => return probes::rows(args),
+        "states" => return probes::states(args),
+        "mods" => return Ok(probes::mods()),
+        "give" => return probes::give(args),
+        "recipes" => return Ok(probes::recipes()),
+        "assets" => return Ok(probes::assets()),
+        "tool" => return probes::tool(args),
+        "item" => return probes::item(args),
+        "tag" => return probes::tag(args),
+        "heal" => return probes::heal(args),
+        "inventory" => return probes::inventory(args),
 
         "close" =>
         {
@@ -603,6 +616,10 @@ fn run(args: &[String]) -> Result<String, String>
         "structures" => Ok(crate::structures::summary()),
         "structure" => Ok(structureAt(&world, args)?),
         "locate" => locate(&world, args),
+        "tick" => probes::tick(&world, args),
+        "drops" => probes::drops(&world, args),
+        "hurt" => probes::hurt(&world, args),
+        "entity" => probes::entity(&world, args),
 
         "summon" =>
         {
