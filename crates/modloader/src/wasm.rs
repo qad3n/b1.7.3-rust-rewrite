@@ -25,6 +25,10 @@ mod budget
     pub const DEPTH: usize = 8;
     // linear memory one mod may grow to
     pub const MEMORY_LIMIT: usize = 256 << 20;
+    // function table entries one mod may grow to, the largest port starts at about a thousand
+    pub const TABLE_LIMIT: usize = 1 << 16;
+    // a mod is one module instance in its own store
+    pub const INSTANCES: usize = 1;
 }
 
 // epochs since the engine started, read on every switch between mod and host so it has to be cheaper than a clock
@@ -83,7 +87,11 @@ impl HostState
     {
         Self {
             m_mod: modIndex,
-            m_limits: StoreLimitsBuilder::new().memory_size(budget::MEMORY_LIMIT).build(),
+            m_limits: StoreLimitsBuilder::new()
+                .memory_size(budget::MEMORY_LIMIT)
+                .table_elements(budget::TABLE_LIMIT)
+                .instances(budget::INSTANCES)
+                .build(),
             m_entries: Vec::with_capacity(budget::DEPTH),
             m_slow: HashSet::new(),
         }
