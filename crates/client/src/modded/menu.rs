@@ -243,7 +243,7 @@ fn modEntry(runtime: Rc<ModRuntime>, problems: &mut Vec<Problem>) -> Entry
 
     let manifest: &Manifest = &runtime.m_manifest;
 
-    let status: Status = match (runtime.isActive() && runtime.m_instance.is_some(), own.is_empty(), manifest.kind)
+    let status: Status = match (runtime.isActive(), own.is_empty(), manifest.kind)
     {
         (false, _, _) => Status::Failed,
         (true, true, ModKind::Mod) => Status::Loaded,
