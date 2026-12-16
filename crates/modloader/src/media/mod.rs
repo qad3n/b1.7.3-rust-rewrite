@@ -2,7 +2,7 @@ mod encode;
 pub mod import;
 pub mod page;
 mod tool;
-mod transfer;
+pub mod transfer;
 
 use crate::host::{context, unit};
 use game::block::{Block, block_juke_box};
@@ -29,6 +29,7 @@ pub fn tick() { transfer::sendChunks(); }
 pub fn reset()
 {
     import::reset();
+    transfer::reset();
 }
 
 pub fn handle(call: MediaRequest) -> HostReply
