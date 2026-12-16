@@ -405,6 +405,9 @@ pub fn save(world: &World)
     }
 }
 
+// a client forgets the columns a server turned when it leaves that server
+pub fn reset() { OVERRIDES.with(|overrides| overrides.borrow_mut().clear()); }
+
 // a source forgets its chunks with the world that owned it
 pub fn forget(manager: &WorldChunkManager) { SOURCES.with(|sources| sources.borrow_mut().remove(&key(manager))); }
 

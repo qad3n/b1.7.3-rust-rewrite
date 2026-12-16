@@ -203,6 +203,7 @@ impl ServerConfigurationManager
         modloader::play::player(modloader::EventKind::PlayerLogout, player);
         modloader::netsync::serverPlayerLeft(player.m_entityId.get());
         self.playerNBTManagerObj().writePlayerData(player);
+        modloader::play::loggedOut(player);
 
         let dimension: i32 = entity_player::fields(player).m_dimension.get();
         self.m_mcServer.getWorldManager(dimension).setEntityDead(player);

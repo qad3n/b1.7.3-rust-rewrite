@@ -792,6 +792,21 @@ pub fn pose(entity: &Rc<Entity>, input: mod_protocol::abi::PoseInput) -> Option<
 
 pub fn forget(entity: &Entity) { DATA.with(|data| data.borrow_mut().remove(&entity.m_entityId.get())); }
 
+// drops every value kept for an entity that is gone for good
+pub fn release(entity: &Entity)
+{
+    forget(entity);
+    TRANSIENT.with(|values| values.borrow_mut().remove(&entity.m_entityId.get()));
+}
+
+// a client drops what it holds for the entities of a server world it leaves, their ids mean nothing after
+pub fn reset()
+{
+    STASHED.with(|stash| stash.borrow_mut().clear());
+    DATA.with(|data| data.borrow_mut().clear());
+    TRANSIENT.with(|values| values.borrow_mut().clear());
+}
+
 fn stateKey(owner: &str, key: &str, kept: bool) -> String
 {
     let prefix: &str = if kept { STATE_KEPT } else { STATE_SAVED };
@@ -925,8 +940,7 @@ pub fn removed(entity: &Entity)
     let id: i32 = entity.m_entityId.get();
     if !entity.instanceOf("EntityPlayer")
     {
-        forget(entity);
-        TRANSIENT.with(|values| values.borrow_mut().remove(&id));
+        release(entity);
         return;
     }
 

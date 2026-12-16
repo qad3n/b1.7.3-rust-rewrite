@@ -19,6 +19,12 @@ pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
     {
         withWorld(previous, || events::post(EventKind::WorldUnload, EventData::World { world: dimension(previous) }));
         context::forgetWorld(previous);
+
+        // a single player world owns its entity tables and only a server's copy is thrown away
+        if previous.m_multiplayerWorld.get()
+        {
+            crate::entities::reset();
+        }
     }
 
     let Some(world) = world
@@ -43,7 +49,14 @@ pub fn worldLoaded(world: &Rc<World>)
     if crate::side::isAuthority(world)
     {
         crate::remap::onWorldLoad(world);
-        crate::persist::loadWorld(world);
+
+        // the dimensions of a save share the global files so only the first one open reads them
+        let first: bool =
+            !context::worlds().iter().any(|other| !Rc::ptr_eq(other, world) && crate::side::isAuthority(other));
+        if first
+        {
+            crate::persist::loadWorld(world);
+        }
     }
 
     withWorld(world, || events::post(EventKind::WorldLoad, EventData::World { world: dimension(world) }));
@@ -218,6 +231,15 @@ pub fn player(kind: EventKind, player: &Rc<Entity>)
     let world: i32 = player.m_worldObj.get().map_or(0, |world| dimension(&world));
     let name: String = entity_player::fields(player).m_username.get().map(|name| name.to_string()).unwrap_or_default();
     events::post(kind, EventData::Player { player: player.m_entityId.get(), world, name });
+}
+
+// a player who logged out is written to disk by now and the next login gets a new entity id
+pub fn loggedOut(player: &Rc<Entity>)
+{
+    if active()
+    {
+        crate::entities::release(player);
+    }
 }
 
 // a player's own client keeps a copy of its attributes, effects and progress, sent again whenever it makes a new
