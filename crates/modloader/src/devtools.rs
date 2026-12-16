@@ -4,7 +4,7 @@ use game::inventory::{IInventory, InventoryPlayer};
 use game::world::{IChunkProvider, World};
 use game::worldgen::{EnumCreatureType, SpawnListEntry};
 use mod_protocol::abi::Sender;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -89,9 +89,22 @@ fn topColor(world: &World, x: i32, z: i32) -> u32
     map::VOID
 }
 
-fn writePng(path: &str, width: i32, height: i32, pixels: &[u8]) -> Result<(), String>
+// a path an op typed, kept inside the game or server folder
+fn inside(path: &str) -> Result<PathBuf, String>
 {
-    let file: std::fs::File = std::fs::File::create(path).map_err(|error| format!("{path}: {error}"))?;
+    let relative: &Path = Path::new(path);
+    let plain: bool = relative.components().all(|part| matches!(part, Component::Normal(_)));
+    if relative.is_absolute() || !plain
+    {
+        return Err(format!("{path}: give a path inside the game folder without .. or a root"));
+    }
+
+    Ok(jvm::data_dir::root().join(relative))
+}
+
+fn writePng(path: &Path, width: i32, height: i32, pixels: &[u8]) -> Result<(), String>
+{
+    let file: std::fs::File = std::fs::File::create(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let mut encoder: png::Encoder<std::fs::File> = png::Encoder::new(file, width as u32, height as u32);
     encoder.set_color(png::ColorType::Rgb);
     encoder.set_depth(png::BitDepth::Eight);
@@ -100,7 +113,7 @@ fn writePng(path: &str, width: i32, height: i32, pixels: &[u8]) -> Result<(), St
     writer.write_image_data(pixels).map_err(|error| error.to_string())
 }
 
-fn writeMap(world: &World, centerX: i32, centerZ: i32, radius: i32, path: &str) -> Result<String, String>
+fn writeMap(world: &World, centerX: i32, centerZ: i32, radius: i32, path: &Path) -> Result<String, String>
 {
     let size: i32 = (radius * 2 + 1) * map::CHUNK;
     let originX: i32 = (centerX - radius) * map::CHUNK;
@@ -117,7 +130,7 @@ fn writeMap(world: &World, centerX: i32, centerZ: i32, radius: i32, path: &str) 
     }
 
     writePng(path, size, size, &pixels)?;
-    Ok(format!("wrote {size}x{size} map of blocks {originX},{originZ} to {path}"))
+    Ok(format!("wrote {size}x{size} map of blocks {originX},{originZ} to {}", path.display()))
 }
 
 // a block's map color, glowing blocks drawn brighter so lit stone stands out in a slice
@@ -147,7 +160,7 @@ fn slice(world: &World, args: &[String]) -> Result<String, String>
 {
     let axis: &str = args.get(2).map(String::as_str).ok_or(USAGE)?;
     let [at, from, to]: [i32; 3] = [number(args, 3)?, number(args, 4)?, number(args, 5)?];
-    let path: &String = args.get(6).ok_or(USAGE)?;
+    let path: PathBuf = inside(args.get(6).ok_or(USAGE)?)?;
     let width: i32 = to - from + 1;
     let height: i32 = world.height();
     let mut pixels: Vec<u8> = Vec::with_capacity((width * height) as usize * map::CHANNELS);
@@ -165,8 +178,8 @@ fn slice(world: &World, args: &[String]) -> Result<String, String>
         }
     }
 
-    writePng(path, width, height, &pixels)?;
-    Ok(format!("wrote {width}x{height} slice at {axis}={at} to {path}"))
+    writePng(&path, width, height, &pixels)?;
+    Ok(format!("wrote {width}x{height} slice at {axis}={at} to {}", path.display()))
 }
 
 // what one natural spawn attempt at the spot may pick, from the dimension's spawn list handler or its biome
@@ -543,7 +556,11 @@ fn texturePack(args: &[String]) -> Result<String, String>
         return Err(USAGE.to_owned());
     }
 
-    let target: PathBuf = args.get(2).map_or_else(|| jvm::data_dir::root().join(TEMPLATE_FOLDER), PathBuf::from);
+    let target: PathBuf = match args.get(2)
+    {
+        Some(path) => inside(path)?,
+        None => jvm::data_dir::root().join(TEMPLATE_FOLDER),
+    };
     let count: usize = game::resources::export(&target)?;
     Ok(format!("wrote {count} files to {}", target.display()))
 }
@@ -602,8 +619,8 @@ fn run(args: &[String]) -> Result<String, String>
             let (x, z, radius): (i32, i32, i32) = (number(args, 2)?, number(args, 3)?, number(args, 4)?);
             generate(&world, x, z, radius + 1);
 
-            let path: &String = args.get(5).ok_or(USAGE)?;
-            writeMap(&world, x, z, radius, path)
+            let path: PathBuf = inside(args.get(5).ok_or(USAGE)?)?;
+            writeMap(&world, x, z, radius, &path)
         }
 
         "column" => Ok(column(&world, number(args, 2)?, number(args, 3)?)),
