@@ -50,7 +50,7 @@ pub fn localHello(includeServerMods: bool) -> Hello
 {
     let mods: Vec<ModEntry> = state::mods()
         .iter()
-        .filter(|runtime| runtime.isActive())
+        .filter(|runtime| runtime.isActive() || crate::play::wasStopped(runtime.id()))
         .filter(|runtime| includeServerMods || runtime.m_manifest.side.wire() != ModSide::Server)
         .map(|runtime| ModEntry {
             id: runtime.id().to_owned(),

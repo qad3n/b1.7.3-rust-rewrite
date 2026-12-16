@@ -64,6 +64,10 @@ impl ModRuntime
         crate::log::error(self.id(), &format!("disabled: {reason}"));
         problem(self.id(), &self.m_file, &reason);
         *self.m_failure.borrow_mut() = Some(reason);
+        if phase() == Phase::Running
+        {
+            crate::play::stopped(self);
+        }
     }
 
     pub fn call(&self, call: &GuestCall) -> Option<GuestReply>

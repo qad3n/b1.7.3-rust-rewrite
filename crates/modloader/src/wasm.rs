@@ -2,6 +2,7 @@ use mod_protocol::abi::{self, GuestCall, GuestReply, HostCall, HostReply, LogLev
 use mod_protocol::wire;
 use sha2::{Digest, Sha256};
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,8 +17,12 @@ mod budget
     use std::time::Duration;
 
     pub const EPOCH_PERIOD: Duration = Duration::from_millis(10);
-    // epochs of its own code a mod may run in one outermost call, time the host spends serving it is not counted
-    pub const CALL_EPOCHS: u64 = 50;
+    // epochs of its own code one entry into a mod may run before the loader warns once and lets it go on
+    pub const WARN_EPOCHS: u64 = 50;
+    // epochs of its own code one entry into a mod may run before it traps
+    pub const TRAP_EPOCHS: u64 = 500;
+    // nested entries reserved up front so entering a mod never grows the entry stack in play
+    pub const DEPTH: usize = 8;
     // linear memory one mod may grow to
     pub const MEMORY_LIMIT: usize = 256 << 20;
 }
@@ -25,14 +30,51 @@ mod budget
 // epochs since the engine started, read on every switch between mod and host so it has to be cheaper than a clock
 static EPOCH: AtomicU64 = AtomicU64::new(0);
 
+// one call into a mod, a nested call stacks on top while the outer one waits in a host call
+struct Entry
+{
+    // epochs of this entry's own running time, host time and nested entries not counted
+    m_used: u64,
+    // the epoch its code started running at, cleared while the host works for it
+    m_since: Option<u64>,
+    m_warned: bool,
+    // the call this entry answers, named only when it warns or traps
+    m_call: *const GuestCall,
+}
+
+impl Entry
+{
+    fn used(&self) -> u64 { self.m_used + self.m_since.map_or(0, |since| EPOCH.load(Ordering::Relaxed) - since) }
+
+    // epochs until the next limit this entry reaches, at least one so the deadline always lies ahead
+    fn left(&self) -> u64
+    {
+        let limit: u64 = if self.m_warned
+        {
+            budget::TRAP_EPOCHS
+        }
+        else
+        {
+            budget::WARN_EPOCHS
+        };
+        limit.saturating_sub(self.used()).max(1)
+    }
+
+    fn kind(&self) -> String
+    {
+        // SAFETY: the entry pops in invoke before the call it points to goes out of scope in ModInstance::call
+        let call: &GuestCall = unsafe { &*self.m_call };
+        kind(call)
+    }
+}
+
 pub struct HostState
 {
     pub m_mod: usize,
     m_limits: StoreLimits,
-    // epochs of the mod's own running time in the current outermost call
-    m_used: u64,
-    // the epoch the mod's code started running at, cleared while the host works for it
-    m_since: Option<u64>,
+    m_entries: Vec<Entry>,
+    // call kinds that ran past the warning, each warned once a session
+    m_slow: HashSet<String>,
 }
 
 impl HostState
@@ -42,37 +84,87 @@ impl HostState
         Self {
             m_mod: modIndex,
             m_limits: StoreLimitsBuilder::new().memory_size(budget::MEMORY_LIMIT).build(),
-            m_used: 0,
-            m_since: None,
+            m_entries: Vec::with_capacity(budget::DEPTH),
+            m_slow: HashSet::new(),
         }
     }
 
-    fn resume(&mut self) { self.m_since = Some(EPOCH.load(Ordering::Relaxed)); }
+    fn resume(&mut self)
+    {
+        if let Some(entry) = self.m_entries.last_mut()
+        {
+            entry.m_since = Some(EPOCH.load(Ordering::Relaxed));
+        }
+    }
 
     fn pause(&mut self)
     {
-        if let Some(since) = self.m_since.take()
+        if let Some(entry) = self.m_entries.last_mut()
+            && let Some(since) = entry.m_since.take()
         {
-            self.m_used += EPOCH.load(Ordering::Relaxed) - since;
+            entry.m_used += EPOCH.load(Ordering::Relaxed) - since;
         }
     }
 
-    fn used(&self) -> u64 { self.m_used + self.m_since.map_or(0, |since| EPOCH.load(Ordering::Relaxed) - since) }
+    // logs the first time a kind of call runs past the warning, the mod keeps running
+    fn warn(&mut self, kind: String)
+    {
+        let ms: u64 = millis(budget::WARN_EPOCHS);
+        let message: String = format!("{kind} ran for more than {ms} ms of its own time, the mod keeps running");
+        if self.m_slow.insert(kind)
+        {
+            crate::log::warn(&crate::state::modId(self.m_mod), &message);
+        }
+    }
 }
 
-// runs when the epoch deadline passes: a mod still inside its own time budget gets the rest of it
-fn deadline(state: StoreHookState<'_, HostState>) -> wasmtime::Result<UpdateDeadline>
+fn millis(epochs: u64) -> u64 { epochs * budget::EPOCH_PERIOD.as_millis() as u64 }
+
+// the call's variant, with the inner variant when it wraps one, as Entity Tick
+fn kind(call: &GuestCall) -> String
 {
-    let used: u64 = state.data().used();
-    if used >= budget::CALL_EPOCHS
+    let debug: String = format!("{call:?}");
+    let first: &str = debug.split(|character: char| !character.is_ascii_alphanumeric()).next().unwrap_or_default();
+    let inner: Option<&str> = debug[first.len()..]
+        .strip_prefix('(')
+        .and_then(|rest| rest.split(|character: char| !character.is_ascii_alphanumeric()).next())
+        .filter(|word| word.starts_with(|character: char| character.is_ascii_uppercase()));
+
+    match inner
+    {
+        Some(inner) => format!("{first} {inner}"),
+        None => first.to_owned(),
+    }
+}
+
+// runs when the epoch deadline passes and judges the innermost entry by its own time
+fn deadline(mut state: StoreHookState<'_, HostState>) -> wasmtime::Result<UpdateDeadline>
+{
+    let host: &mut HostState = state.data_mut();
+    let Some(entry) = host.m_entries.last_mut()
+    else
+    {
+        return Ok(UpdateDeadline::Continue(budget::WARN_EPOCHS));
+    };
+
+    let used: u64 = entry.used();
+    if used >= budget::TRAP_EPOCHS
     {
         return Err(wasmtime::Error::msg(format!(
             "the mod ran for more than {} ms of its own time in one call",
-            budget::CALL_EPOCHS * budget::EPOCH_PERIOD.as_millis() as u64
+            millis(budget::TRAP_EPOCHS)
         )));
     }
 
-    Ok(UpdateDeadline::Continue(budget::CALL_EPOCHS - used))
+    if used >= budget::WARN_EPOCHS && !entry.m_warned
+    {
+        entry.m_warned = true;
+        let kind: String = entry.kind();
+        host.warn(kind);
+    }
+
+    let left: u64 = host.m_entries.last().map_or(budget::WARN_EPOCHS, Entry::left);
+    Ok(UpdateDeadline::Continue(left))
 }
 
 static ENGINE: OnceLock<Engine> = OnceLock::new();
@@ -316,17 +408,31 @@ pub fn logLevel(level: LogLevel) -> u32
 }
 
 // the mod's clock runs for the length of the exchange, a nested call resumes it inside a paused host call
+// each entry gets its own clock and deadline, and the outer entry's deadline comes back when it pops
 fn invoke(
     context: &mut impl AsContextMut<Data = HostState>,
     exports: &Exports,
+    call: &GuestCall,
     request: &[u8],
 ) -> wasmtime::Result<Vec<u8>>
 {
-    context.as_context_mut().data_mut().resume();
+    let entry: Entry = Entry { m_used: 0, m_since: None, m_warned: false, m_call: call };
+    let mut store: wasmtime::StoreContextMut<'_, HostState> = context.as_context_mut();
+    store.data_mut().m_entries.push(entry);
+    store.set_epoch_deadline(budget::WARN_EPOCHS);
+    store.data_mut().resume();
 
     let reply: wasmtime::Result<Vec<u8>> = exchange(context, exports, request);
 
-    context.as_context_mut().data_mut().pause();
+    let mut store: wasmtime::StoreContextMut<'_, HostState> = context.as_context_mut();
+    store.data_mut().pause();
+    store.data_mut().m_entries.pop();
+
+    if let Some(left) = store.data().m_entries.last().map(Entry::left)
+    {
+        store.set_epoch_deadline(left);
+    }
+
     reply
 }
 
@@ -368,7 +474,7 @@ impl ModInstance
         let mut store: Store<HostState> = Store::new(engine, HostState::new(modIndex));
         store.limiter(|state| &mut state.m_limits);
         store.epoch_deadline_callback(deadline);
-        store.set_epoch_deadline(budget::CALL_EPOCHS);
+        store.set_epoch_deadline(budget::WARN_EPOCHS);
         // only b173 imports exist, so a mod has no file system, clock or socket access
         let instance: wasmtime::Instance =
             linker.instantiate(&mut store, &module).map_err(|error| format!("mod.wasm does not link: {error:#}"))?;
@@ -420,22 +526,18 @@ impl ModInstance
 
         let result: wasmtime::Result<Vec<u8>> = match self.m_store.try_borrow_mut()
         {
-            Ok(mut store) =>
-            {
-                store.data_mut().m_used = 0;
-                store.set_epoch_deadline(budget::CALL_EPOCHS);
-                invoke(&mut *store, &self.m_exports, &request)
-            }
+            Ok(mut store) => invoke(&mut *store, &self.m_exports, call, &request),
 
             Err(_) => match self.reentrantCaller()
             {
                 // SAFETY: the pointer belongs to a host call of this mod that is still on the stack below us
-                Some(caller) => invoke(unsafe { &mut *caller }, &self.m_exports, &request),
+                Some(caller) => invoke(unsafe { &mut *caller }, &self.m_exports, call, &request),
                 None => Err(wasmtime::Error::msg("mod store is busy and no host call of this mod is active")),
             },
         };
 
-        self.m_nanos.set(self.m_nanos.get() + started.elapsed().as_nanos() as u64);
+        let elapsed: Duration = started.elapsed();
+        self.m_nanos.set(self.m_nanos.get() + elapsed.as_nanos() as u64);
         self.m_calls.set(self.m_calls.get() + 1);
 
         let bytes: Vec<u8> = result.map_err(|error| format!("{error:#}"))?;
@@ -446,6 +548,9 @@ impl ModInstance
 
         wire::decode(&bytes).map_err(|error| format!("bad guest reply: {error}"))
     }
+
+    // how many kinds of call ran past the warning this session
+    pub fn slow(&self) -> usize { self.m_store.borrow().data().m_slow.len() }
 
     // total guest time and call count, read and reset by the profiler
     pub fn takeProfile(&self) -> (Duration, u64)

@@ -3,10 +3,73 @@ use crate::{events, state};
 use game::entity::{Entity, entity_player};
 use game::world::World;
 use mod_protocol::abi::{BlockPos, EventData, EventKind, Sender};
+use std::cell::RefCell;
 use std::rc::Rc;
+
+thread_local! {
+    // mods turned off while the game ran, by id with the chat line players get
+    static STOPPED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+}
 
 // the client and server binaries call these at their own lifecycle points, all are no-ops without mods
 pub fn active() -> bool { state::hasMods() || state::isKeeper() }
+
+// a mod turned off in play tells the players of this side once, its blocks and data stay in the world
+pub fn stopped(runtime: &state::ModRuntime)
+{
+    let name: &str = &runtime.m_manifest.name;
+    let line: String =
+        format!("{name} stopped working and was turned off. Your world is safe. Restart to use it again.");
+    let first: bool = STOPPED.with(|list| {
+        let mut list: std::cell::RefMut<Vec<(String, String)>> = list.borrow_mut();
+        let known: bool = list.iter().any(|(id, _)| id == runtime.id());
+        if !known
+        {
+            list.push((runtime.id().to_owned(), line.clone()));
+        }
+        !known
+    });
+    if !first
+    {
+        return;
+    }
+
+    for player in audience()
+    {
+        player.addChatMessage(&line);
+    }
+}
+
+pub fn wasStopped(id: &str) -> bool { STOPPED.with(|list| list.borrow().iter().any(|(stopped, _)| stopped == id)) }
+
+// a dedicated server tells everyone online, single player and a multiplayer client tell their own player
+fn audience() -> Vec<Rc<Entity>>
+{
+    if crate::side::isServer()
+    {
+        context::worlds().iter().flat_map(|world| world.m_playerEntities.toVec()).collect()
+    }
+    else
+    {
+        crate::network::localPlayer().into_iter().collect()
+    }
+}
+
+// a player joining a server after a mod stopped there hears about it at login
+fn tellStopped(player: &Rc<Entity>)
+{
+    if !crate::side::isServer()
+    {
+        return;
+    }
+
+    STOPPED.with(|list| {
+        for (_, line) in list.borrow().iter()
+        {
+            player.addChatMessage(line);
+        }
+    });
+}
 
 pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
 {
@@ -212,6 +275,7 @@ pub fn player(kind: EventKind, player: &Rc<Entity>)
     if kind == EventKind::PlayerLogin
     {
         resync(player);
+        tellStopped(player);
     }
 
     let action: &str = match kind
