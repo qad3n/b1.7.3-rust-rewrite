@@ -231,7 +231,20 @@ impl ItemStack
         }
     }
 
-    fn isItemStackEqual(&self, other: &Self) -> bool
+    // what a packet stack can carry so components never take part
+    pub fn wireEqual(stack1: Option<&Rc<Self>>, stack2: Option<&Rc<Self>>) -> bool
+    {
+        match (stack1, stack2)
+        {
+            (None, None) => true,
+            (Some(first), Some(second)) => first.sameWire(second),
+            _ => false,
+        }
+    }
+
+    fn isItemStackEqual(&self, other: &Self) -> bool { self.sameWire(other) && self.sameComponents(other) }
+
+    fn sameWire(&self, other: &Self) -> bool
     {
         if self.m_stackSize.get() != other.m_stackSize.get()
         {
@@ -242,7 +255,7 @@ impl ItemStack
             return false;
         }
 
-        self.m_itemDamage.get() == other.m_itemDamage.get() && self.sameComponents(other)
+        self.m_itemDamage.get() == other.m_itemDamage.get()
     }
 
     pub fn isItemEqual(&self, other: &Self) -> bool

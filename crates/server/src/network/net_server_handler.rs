@@ -841,7 +841,7 @@ impl NetHandler for NetServerHandler
         ext.m_isChangingQuantityOnly.set(false);
 
         let packetStack: Option<Rc<ItemStack>> = PacketItemStack::toItemStackOption(packet.m_itemStack);
-        if !ItemStack::areItemStacksEqual(inventory.getCurrentItem().as_ref(), packetStack.as_ref())
+        if !ItemStack::wireEqual(inventory.getCurrentItem().as_ref(), packetStack.as_ref())
         {
             self.sendPacket(Box::new(Packet103SetSlot::new(
                 self.craftingInventory().m_windowId.get(),
@@ -1020,7 +1020,7 @@ impl NetHandler for NetServerHandler
             );
 
             let packetStack: Option<Rc<ItemStack>> = PacketItemStack::toItemStackOption(packet.m_itemStack);
-            if ItemStack::areItemStacksEqual(packetStack.as_ref(), itemstack.as_ref())
+            if ItemStack::wireEqual(packetStack.as_ref(), itemstack.as_ref())
             {
                 entity_player_mp::netServerHandler(&player).sendPacket(Box::new(Packet106Transaction::new(
                     packet.m_window_Id,
