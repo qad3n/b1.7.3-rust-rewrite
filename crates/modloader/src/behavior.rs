@@ -9,7 +9,7 @@ use game::world::{IBlockAccess, World};
 use jvm::random::Random;
 use mod_protocol::abi::{BlockCall, BlockCtx, BlockPos, FaceOverlay, GuestCall, GuestReply, ItemCall};
 use mod_protocol::spec::{Behavior, BlockMethod, ItemMethod};
-use std::cell::RefCell;
+use std::cell::{RefCell, RefMut};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -229,12 +229,17 @@ fn accessCtx(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> 
 
 // a place by dimension, side and block coordinates
 type Place = (i32, bool, i32, i32, i32);
+// a face sprite by block id, metadata, face and whether the named state hook answered it
+type SpriteKey = (i32, i32, i32, bool);
 
 thread_local! {
     // connection masks answered this tick by place, models and collision ask many times a tick
     static CONNECTIONS: RefCell<HashMap<Place, u8>> = RefCell::new(HashMap::new());
     // the stack a name, icon or tooltip call is about, StackRef::Hooked reads it
     static HOOKED: RefCell<Option<Rc<ItemStack>>> = const { RefCell::new(None) };
+    // face sprites the guest answered under the content generation held first, chunk rebuilds, the dig overlay, held
+    // blocks, icons and particles ask every frame
+    static SPRITES: RefCell<(i32, HashMap<SpriteKey, i32>)> = RefCell::new((0, HashMap::new()));
 }
 
 // runs a guest call with StackRef::Hooked naming the stack, the previous one comes back after for nested calls
@@ -250,6 +255,32 @@ pub fn hooked() -> Option<Rc<ItemStack>> { HOOKED.with(|hooked| hooked.borrow().
 
 // every tick starts with fresh answers, so neighbours that changed show next tick at the latest
 pub fn clearConnections() { CONNECTIONS.with(|cache| cache.borrow_mut().clear()); }
+
+// a mod that failed answers nothing now, so its blocks fall back to their spec textures
+pub fn clearSprites() { SPRITES.with(|cache| cache.borrow_mut().1.clear()); }
+
+// texture hooks answer from block state and face alone like beta's getBlockTextureFromSideAndMetadata, so the guest
+// is asked once per key until content or texture packs change and bump the generation
+fn sprite(key: SpriteKey, ask: impl FnOnce() -> Option<i32>) -> Option<i32>
+{
+    let generation: i32 = crate::content::recipes::generation();
+    let known: Option<i32> = SPRITES.with(|cache| {
+        let mut cache: RefMut<(i32, HashMap<SpriteKey, i32>)> = cache.borrow_mut();
+        if cache.0 != generation
+        {
+            *cache = (generation, HashMap::new());
+        }
+        cache.1.get(&key).copied()
+    });
+    if known.is_some()
+    {
+        return known;
+    }
+
+    let slot: i32 = ask()?;
+    SPRITES.with(|cache| cache.borrow_mut().1.insert(key, slot));
+    Some(slot)
+}
 
 // the faces a connecting block joins, None for a block whose behavior does not answer
 pub fn connections(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> Option<u8>
@@ -303,19 +334,23 @@ fn canProvidePower(this: &Rc<Block>) -> bool
 
 fn texture(this: &Rc<Block>, face: i32, metadata: i32) -> i32
 {
-    asInt(callBlock(this, None, BlockCall::Texture { face, meta: metadata }))
+    let key: SpriteKey = (this.m_blockID, metadata, face, false);
+    sprite(key, || asInt(callBlock(this, None, BlockCall::Texture { face, meta: metadata })))
         .unwrap_or_else(|| (parent(this).getBlockTextureFromSideAndMetadata)(this, face, metadata))
 }
 
 // a named state's sprite, else the metadata callback when the behavior has one, else the spec's textures
 fn stateTexture(this: &Rc<Block>, face: i32, metadata: i32) -> i32
 {
-    let sprite: Option<i32> = crate::states::describe(this.m_blockID, metadata)
-        .and_then(|state| asInt(callBlock(this, None, BlockCall::StateTexture { face, state })))
-        .filter(|slot| *slot >= 0);
-    if let Some(sprite) = sprite
+    let key: SpriteKey = (this.m_blockID, metadata, face, true);
+    let named: Option<i32> = sprite(key, || {
+        crate::states::describe(this.m_blockID, metadata)
+            .and_then(|state| asInt(callBlock(this, None, BlockCall::StateTexture { face, state })))
+    })
+    .filter(|slot| *slot >= 0);
+    if let Some(named) = named
     {
-        return sprite;
+        return named;
     }
 
     let metaCallback: bool = content::blockData(this.m_blockID).is_some_and(|data| {
