@@ -306,7 +306,7 @@ fn entries() -> Vec<Entry>
         entries.push(entry(&id, Status::Skipped, vec![(reason, GREY)]));
     }
 
-    let conflicts: Vec<(String, String)> = modloader::keybinds::conflicts();
+    let conflicts: Vec<(String, String)> = super::keys::conflicts();
     if !conflicts.is_empty()
     {
         let details: Vec<Line> =

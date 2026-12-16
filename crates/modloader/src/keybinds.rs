@@ -17,11 +17,14 @@ pub struct Keybind
 
 thread_local! {
     static KEYBINDS: RefCell<Vec<Keybind>> = const { RefCell::new(Vec::new()) };
+    // the saved keys are read once for every bind of a start
+    static SAVED: RefCell<Option<BTreeMap<String, i32>>> = const { RefCell::new(None) };
 }
 
 pub fn register(modIndex: usize, name: String, key: i32, handler: Handle)
 {
-    let key: i32 = saved().get(&name).copied().unwrap_or(key);
+    let saved: Option<i32> = SAVED.with(|cache| cache.borrow_mut().get_or_insert_with(saved).get(&name).copied());
+    let key: i32 = saved.unwrap_or(key);
     KEYBINDS.with(|binds| {
         binds.borrow_mut().push(Keybind { m_mod: modIndex, m_name: name, m_key: key, m_handler: handler })
     });
@@ -46,6 +49,7 @@ fn saved() -> BTreeMap<String, i32>
 fn save()
 {
     let keys: BTreeMap<String, i32> = all().into_iter().map(|bind| (bind.m_name, bind.m_key)).collect();
+    SAVED.with(|cache| *cache.borrow_mut() = Some(keys.clone()));
     let written: Result<(), String> = toml::to_string(&keys)
         .map_err(|error| error.to_string())
         .and_then(|text| file().ok_or_else(|| "no config folder".to_owned()).map(|path| (path, text)))
@@ -69,8 +73,8 @@ pub fn setKey(name: &str, key: i32)
     save();
 }
 
-// conflicts are shown to the player, never refused
-pub fn conflicts() -> Vec<(String, String)>
+// conflicts with each other and with the vanilla keys given by name are shown to the player, never refused
+pub fn conflicts(vanilla: &[(String, i32)]) -> Vec<(String, String)>
 {
     let binds: Vec<Keybind> = all();
     let mut found: Vec<(String, String)> = Vec::new();
@@ -83,6 +87,11 @@ pub fn conflicts() -> Vec<(String, String)>
             {
                 found.push((bind.m_name.clone(), other.m_name.clone()));
             }
+        }
+
+        for (name, _) in vanilla.iter().filter(|(_, key)| *key == bind.m_key)
+        {
+            found.push((bind.m_name.clone(), name.clone()));
         }
     }
 

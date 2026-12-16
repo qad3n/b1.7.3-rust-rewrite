@@ -1,4 +1,5 @@
 use crate::gui::{FontRenderer, GUI_SCREEN, GuiButton, GuiScreen, GuiScreenClass};
+use crate::settings::KeyBinding;
 use lwjgl::input::Keyboard;
 use modloader::keybinds::{self, Keybind};
 use std::cell::Cell;
@@ -47,6 +48,21 @@ struct KeysExt
 fn fields(this: &GuiScreen) -> &KeysExt { this.ext::<KeysExt>() }
 
 fn binds() -> Vec<Keybind> { keybinds::all() }
+
+// mod binds sharing a key with each other or with a vanilla key, vanilla keys by their translated names
+pub(crate) fn conflicts() -> Vec<(String, String)>
+{
+    let vanilla: Vec<(String, i32)> = crate::client::Minecraft::theMinecraft()
+        .and_then(|mc| mc.m_gameSettings.get())
+        .map(|settings| {
+            let described = |(index, bind): (usize, &Rc<KeyBinding>)| {
+                (settings.getKeyBindingDescription(index as i32), bind.m_keyCode.get())
+            };
+            settings.m_keyBindings.iter().enumerate().map(described).collect()
+        })
+        .unwrap_or_default();
+    keybinds::conflicts(&vanilla)
+}
 
 fn pageBinds(this: &GuiScreen) -> Vec<Keybind>
 {
@@ -159,8 +175,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
         let font: Rc<FontRenderer> = this.fontRenderer();
         this.m_gui.drawCenteredString(&font, TITLE, this.m_width.get() / 2, layout::TITLE_Y, WHITE);
 
-        let conflicted: Vec<String> =
-            keybinds::conflicts().into_iter().flat_map(|(first, second)| [first, second]).collect();
+        let conflicted: Vec<String> = conflicts().into_iter().flat_map(|(first, second)| [first, second]).collect();
 
         for (index, bind) in pageBinds(this).iter().enumerate()
         {
