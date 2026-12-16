@@ -424,3 +424,10 @@ pub fn patchBlock(class: &mut BlockClass)
     class.onBlockAdded = added;
     class.onBlockRemoval = removed;
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str, modIndex: usize)
+{
+    TYPES.with(|types| types.borrow_mut().retain(|_, tileType| tileType.m_owner != modIndex));
+    MODELS.with(|models| models.borrow_mut().retain(|id, _| id.namespace() != owner));
+}

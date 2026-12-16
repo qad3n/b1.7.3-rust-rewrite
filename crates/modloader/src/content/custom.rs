@@ -367,3 +367,20 @@ pub fn restoreSynced()
     SERVED_ENTRIES.with(|served| served.borrow_mut().clear());
     SERVED_MAPS.with(|served| served.borrow_mut().clear());
 }
+
+// puts created registries, data maps and queued values back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let registries: std::collections::BTreeSet<Identifier> =
+        REGISTRIES.with(|registries| registries.borrow().keys().cloned().collect());
+    let maps: std::collections::BTreeSet<Identifier> = MAPS.with(|maps| maps.borrow().keys().cloned().collect());
+    let pending: usize = PENDING.with(|pending| pending.borrow().len());
+    let early: usize = EARLY.with(|early| early.borrow().len());
+    move || {
+        REGISTRIES.with(|slot| slot.borrow_mut().retain(|id, _| registries.contains(id)));
+        MAPS.with(|slot| slot.borrow_mut().retain(|id, _| maps.contains(id)));
+        PENDING.with(|slot| slot.borrow_mut().truncate(pending));
+        EARLY.with(|slot| slot.borrow_mut().truncate(early));
+        invalidate();
+    }
+}

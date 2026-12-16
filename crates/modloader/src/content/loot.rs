@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 // the rule number an entry gets for a name nothing registered, a condition that never passes and a count of none
 const UNKNOWN: u32 = u32::MAX;
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Merged
 {
     m_keepBeta: bool,
@@ -467,4 +467,21 @@ fn resolve(registries: &Registries, entry: &LootEntrySpec, problems: &mut Vec<St
         m_player: entry.player,
         m_blockMeta: entry.block_meta,
     })
+}
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    RULES.with(|rules| rules.borrow_mut().retain(|rule| rule.m_id.namespace() != owner));
+}
+
+// puts the loot tables back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let tables: LootMap = LOOT.with(|loot| loot.borrow().clone());
+    let chests: ChestMap = CHESTS.with(|chests| chests.borrow().clone());
+    move || {
+        LOOT.with(|loot| *loot.borrow_mut() = tables);
+        CHESTS.with(|slot| *slot.borrow_mut() = chests);
+    }
 }

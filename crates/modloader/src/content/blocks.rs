@@ -774,3 +774,10 @@ pub fn build(row: &Row<crate::registry::BlockEntry>, owner: usize) -> Result<(),
     block.initializeBlock();
     Ok(())
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    ITEM_MODELS.with(|models| models.borrow_mut().retain(|block, _| block.namespace() != owner));
+    STATE_MODELS.with(|models| models.borrow_mut().retain(|block, _| block.namespace() != owner));
+}

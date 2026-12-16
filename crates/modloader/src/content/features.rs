@@ -693,3 +693,13 @@ impl Tree<'_>
         true
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str) { TABLE.with(|table| table.borrow_mut().m_rows.retain(|row| row.m_owner != owner)); }
+
+// puts the disabled features back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let saved: BTreeSet<Identifier> = TABLE.with(|table| table.borrow().m_disabled.clone());
+    move || TABLE.with(|table| table.borrow_mut().m_disabled = saved)
+}

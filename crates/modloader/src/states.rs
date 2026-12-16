@@ -363,3 +363,9 @@ pub fn resolve(state: &StateData) -> Option<(i32, i32)>
     let meta: i32 = state.properties.get(META_PROPERTY).and_then(|meta| meta.parse().ok()).unwrap_or(0);
     Some((numeric, meta & 15))
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    STATE.with(|state| state.borrow_mut().m_tables.retain(|block, _| block.namespace() != owner));
+}

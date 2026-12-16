@@ -439,3 +439,9 @@ pub fn reset()
     SCRATCH.with(|values| values.borrow_mut().clear());
     CHANGED.with(|changed| *changed.borrow_mut() = Changes::default());
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    DECLARED.with(|declared| declared.borrow_mut().retain(|_, declared| declared.m_owner != owner));
+}

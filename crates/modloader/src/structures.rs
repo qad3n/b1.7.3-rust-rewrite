@@ -496,3 +496,9 @@ pub fn describe(start: &StructureStart) -> String
         labels.join(", ")
     )
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(modIndex: usize)
+{
+    KINDS.with(|kinds| kinds.borrow_mut().retain(|kind| kind.m_owner != Some(modIndex)));
+}

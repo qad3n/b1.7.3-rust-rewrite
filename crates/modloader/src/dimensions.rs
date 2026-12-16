@@ -297,3 +297,23 @@ pub fn serverSlot(dimension: i32) -> usize
 {
     serverDimensions().iter().position(|entry| *entry == dimension).unwrap_or(0)
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str, modIndex: usize)
+{
+    TABLES.with(|tables| {
+        let mut tables: std::cell::RefMut<Tables> = tables.borrow_mut();
+        tables.m_dimensions.retain(|id, _| id.namespace() != owner);
+        tables.m_biomes.retain(|id, _| id.namespace() != owner);
+        tables.m_heights.retain(|id, _| id.namespace() != owner);
+        tables.m_seeds.retain(|id, _| id.namespace() != owner);
+        tables.m_terrains.retain(|_, (index, _)| *index != modIndex);
+        tables.m_biomeSources.retain(|_, (index, ..)| *index != modIndex);
+        tables.m_spawnLists.retain(|_, (index, _)| *index != modIndex);
+
+        for generators in tables.m_generators.values_mut()
+        {
+            generators.retain(|(index, _)| *index != modIndex);
+        }
+    });
+}

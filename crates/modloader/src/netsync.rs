@@ -422,11 +422,20 @@ struct ClientState
     m_modded: bool,
     m_channels: Vec<Identifier>,
     m_serverChannels: Vec<(Identifier, String)>,
+    // the mods the server's hello lists, a mod it disabled while loading is not among them
+    m_serverMods: Vec<String>,
     m_local: Option<RegistrySnapshot>,
 }
 
 thread_local! {
     static CLIENT: RefCell<ClientState> = RefCell::new(ClientState::default());
+}
+
+// a row the client lacks matters only for a mod the server runs and this client cannot
+fn required(namespace: &str) -> bool
+{
+    let active: bool = state::byId(namespace).is_some_and(|runtime| runtime.isActive());
+    !active && CLIENT.with(|client| client.borrow().m_serverMods.iter().any(|id| id == namespace))
 }
 
 // the id map this client built for itself, restored when it leaves a server
@@ -617,8 +626,10 @@ fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Op
             }
 
             CLIENT.with(|client| {
-                client.borrow_mut().m_serverChannels =
-                    server.channels.iter().map(|entry| (entry.id.clone(), entry.version.clone())).collect()
+                let mut client: std::cell::RefMut<ClientState> = client.borrow_mut();
+                client.m_serverChannels =
+                    server.channels.iter().map(|entry| (entry.id.clone(), entry.version.clone())).collect();
+                client.m_serverMods = server.mods.iter().map(|entry| entry.id.clone()).collect();
             });
 
             send(sender, &Control::HelloReply(local));
@@ -632,11 +643,7 @@ fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Op
             let mut required: Vec<String> = missing
                 .into_iter()
                 .filter(|entry| {
-                    entry
-                        .split_whitespace()
-                        .nth(1)
-                        .and_then(|id| id.split(':').next())
-                        .is_some_and(|namespace| state::byId(namespace).is_none())
+                    entry.split_whitespace().nth(1).and_then(|id| id.split(':').next()).is_some_and(required)
                 })
                 .collect();
             required.extend(crate::states::mismatches(snapshot.registries.get(crate::states::SNAPSHOT_KEY)));

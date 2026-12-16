@@ -217,6 +217,12 @@ pub fn channelInfo(id: &Identifier) -> Option<(String, ChannelDirection)>
 }
 
 pub mod attachments;
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    ROUTER.with(|router| router.borrow_mut().m_channels.retain(|id, _| id.namespace() != owner));
+}
+
 pub mod blocks;
 pub mod loader;
 pub mod reach;

@@ -145,3 +145,6 @@ pub fn removeMod(modIndex: usize)
         }
     });
 }
+
+// drops the events a mod that failed while loading defined, its listeners go through removeMod
+pub(crate) fn forget(owner: &str) { BUS.with(|bus| bus.borrow_mut().m_custom.retain(|id| id.namespace() != owner)); }

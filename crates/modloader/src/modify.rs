@@ -430,3 +430,14 @@ pub fn apply()
 pub fn tool(block: i32) -> Option<ToolSpec> { STATE.with(|state| state.borrow().m_tools.get(&block).cloned()) }
 
 pub fn conflicts() -> Vec<String> { STATE.with(|state| state.borrow().m_conflicts.clone()) }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    STATE.with(|state| {
+        let mut state: RefMut<State> = state.borrow_mut();
+        state.m_blocks.retain(|(queued, _)| queued != owner);
+        state.m_items.retain(|(queued, _)| queued != owner);
+        state.m_spawns.retain(|(queued, _)| queued != owner);
+    });
+}

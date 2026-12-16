@@ -164,6 +164,12 @@ pub fn byName(name: &str) -> Option<Rc<EffectType>>
     TYPES.with(|types| types.borrow().iter().find(|effect| effect.m_name == name).cloned())
 }
 
+pub fn removeNamespace(namespace: &str)
+{
+    let prefix: String = format!("{namespace}:");
+    TYPES.with(|types| types.borrow_mut().retain(|effect| !effect.m_name.starts_with(&prefix)));
+}
+
 pub fn clear() { TYPES.with(|types| *types.borrow_mut() = VANILLA.iter().map(vanilla).collect()); }
 
 // the effects on one living entity, empty unless a mod applies one so a vanilla game never ticks saves or draws them

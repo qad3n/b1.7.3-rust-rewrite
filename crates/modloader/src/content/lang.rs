@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 pub const LANG_FILE: &str = "lang/en_US.lang";
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Tables
 {
     m_loaded: HashMap<String, String>,
@@ -73,4 +73,11 @@ pub fn translate(key: &str) -> Option<String>
 pub fn isEmpty() -> bool
 {
     TABLES.with(|tables| tables.borrow().m_loaded.is_empty() && tables.borrow().m_defaults.is_empty())
+}
+
+// puts the lang tables back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let saved: Tables = TABLES.with(|tables| tables.borrow().clone());
+    move || TABLES.with(|tables| *tables.borrow_mut() = saved)
 }

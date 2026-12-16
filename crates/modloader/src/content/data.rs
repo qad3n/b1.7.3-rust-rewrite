@@ -238,3 +238,9 @@ pub fn load(owner: &Owner, source: &mut Source) -> Vec<String>
 
     problems
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    PENDING_WORLDGEN.with(|list| list.borrow_mut().retain(|(queued, ..)| queued != owner));
+}

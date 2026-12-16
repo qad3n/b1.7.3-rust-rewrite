@@ -169,4 +169,10 @@ pub fn names() -> Vec<String>
     FLUIDS.with(|fluids| fluids.borrow().iter().map(|fluid| fluid.m_name.clone()).collect())
 }
 
+pub fn removeNamespace(namespace: &str)
+{
+    let prefix: String = format!("{namespace}:");
+    FLUIDS.with(|fluids| fluids.borrow_mut().retain(|fluid| !fluid.m_name.starts_with(&prefix)));
+}
+
 pub fn removeModded() { FLUIDS.with(|fluids| fluids.borrow_mut().retain(|fluid| fluid.vanilla())); }

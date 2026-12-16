@@ -76,3 +76,6 @@ pub fn receive(id: &Identifier, data: Vec<u8>) -> Result<(), String>
         other => Err(format!("configuration task {id} answered {other:?}")),
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(modIndex: usize) { TASKS.with(|tasks| tasks.borrow_mut().retain(|task| task.m_mod != modIndex)); }

@@ -45,13 +45,22 @@ pub struct Registry<T>
     m_byId: HashMap<Identifier, usize>,
     m_byNumeric: HashMap<i32, usize>,
     m_frozen: bool,
+    // the values replace overwrote, given back when the replacing mod fails while loading
+    m_originals: Vec<(Identifier, T)>,
 }
 
 impl<T> Registry<T>
 {
     pub fn new(name: &'static str) -> Self
     {
-        Self { m_name: name, m_rows: Vec::new(), m_byId: HashMap::new(), m_byNumeric: HashMap::new(), m_frozen: false }
+        Self {
+            m_name: name,
+            m_rows: Vec::new(),
+            m_byId: HashMap::new(),
+            m_byNumeric: HashMap::new(),
+            m_frozen: false,
+            m_originals: Vec::new(),
+        }
     }
 
     pub fn name(&self) -> &'static str { self.m_name }
@@ -112,8 +121,33 @@ impl<T> Registry<T>
         }
 
         row.m_replacedBy = Some(owner.to_owned());
-        row.m_value = value;
+        let original: T = std::mem::replace(&mut row.m_value, value);
+        self.m_originals.push((id.clone(), original));
         Ok(())
+    }
+
+    // drops the rows a mod added and gives back the ones it replaced, only before freeze
+    pub fn rollback(&mut self, owner: &str)
+    {
+        for row in self.m_rows.iter_mut().filter(|row| row.m_replacedBy.as_deref() == Some(owner))
+        {
+            if let Some(index) = self.m_originals.iter().position(|(id, _)| *id == row.m_id)
+            {
+                row.m_value = self.m_originals.swap_remove(index).1;
+            }
+
+            row.m_replacedBy = None;
+        }
+
+        self.m_rows.retain(|row| row.m_owner != owner);
+        self.m_byId = self.m_rows.iter().enumerate().map(|(index, row)| (row.m_id.clone(), index)).collect();
+        self.m_byNumeric = self
+            .m_rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.m_numeric != UNASSIGNED)
+            .map(|(index, row)| (row.m_numeric, index))
+            .collect();
     }
 
     pub fn get(&self, id: &Identifier) -> Option<&Row<T>> { self.m_byId.get(id).map(|index| &self.m_rows[*index]) }

@@ -129,3 +129,9 @@ fn first(
         None => Some(format!("{folder} is not a registry")),
     })
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    WAITING.with(|waiting| waiting.borrow_mut().retain(|file| file.m_owner.m_id != owner));
+}

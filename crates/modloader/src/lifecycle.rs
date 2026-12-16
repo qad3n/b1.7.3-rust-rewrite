@@ -8,7 +8,7 @@ use crate::resolver::{self, Candidate, Problem, Resolution};
 use crate::state::{self, ModRuntime, Phase};
 use crate::unify::{OreRow, Unified};
 use crate::wasm::ModInstance;
-use crate::{atlas, dimensions, events, log, services, side, tiles};
+use crate::{atlas, dimensions, events, log, rollback, services, side, tiles};
 use game::resources::{Layout, Location, Pack, Source};
 use jvm::logging::took;
 use mod_protocol::Identifier;
@@ -390,7 +390,8 @@ fn installPacks()
 {
     let mut packs: Vec<Rc<Pack>> = Vec::new();
 
-    for runtime in state::mods()
+    // a mod that failed while loading shows none of its textures or sounds
+    for runtime in state::mods().iter().filter(|runtime| runtime.isActive())
     {
         if let Some(cache) = crate::supplied::pack(runtime.id())
         {
@@ -574,25 +575,13 @@ fn start(paths: &LoaderPaths)
 
     for runtime in &mut runtimes
     {
-        let id: String = runtime.id().to_owned();
-        let supplied: Result<(), String> = if side::isClient()
+        if side::isClient()
+            && let Err(reason) = crate::supplied::prepare(paths, runtime.id(), &mut runtime.m_source.borrow_mut())
         {
-            crate::supplied::prepare(paths, &id, &mut runtime.m_source.borrow_mut())
-        }
-        else
-        {
-            Ok(())
-        };
-
-        let owner: data::Owner = data::Owner { m_id: id.clone(), m_index: Some(runtime.m_index) };
-        let mut problems: Vec<String> = data::load(&owner, &mut runtime.m_source.borrow_mut());
-        problems.extend(supplied.err());
-        for problem in problems
-        {
-            state::problem(&id, &runtime.m_file, &problem);
+            state::problem(runtime.id(), &runtime.m_file, &reason);
         }
 
-        // a mod whose code cannot run is disabled, so peers and the mods screen never count it as loaded
+        // a mod whose code cannot run is disabled before its data loads, so it leaves nothing behind
         if let Err(reason) = instantiate(runtime, paths)
         {
             runtime.fail(reason);
@@ -606,9 +595,16 @@ fn start(paths: &LoaderPaths)
         installPacks();
     }
 
-    for runtime in state::mods()
+    let mods: Vec<Rc<ModRuntime>> = state::mods();
+    let mut failed: bool = false;
+    for runtime in &mods
     {
-        runtime.register();
+        failed |= window(&mods, runtime);
+    }
+
+    if failed && side::isClient()
+    {
+        installPacks();
     }
 
     let overrides: Vec<(String, String)> = content::deferred::loadOverrides(&paths.m_config);
@@ -682,6 +678,50 @@ fn start(paths: &LoaderPaths)
     log::info(log::LOADER, &format!("{active} of {} mods loaded in {}", found.len(), took(started)));
 }
 
+// one mod's data files and register step, a mod that fails here is rolled back before the next one loads
+fn window(mods: &[Rc<ModRuntime>], runtime: &Rc<ModRuntime>) -> bool
+{
+    if !runtime.isActive()
+    {
+        return false;
+    }
+
+    if let Some(missing) = failedDependency(mods, runtime)
+    {
+        runtime.fail(format!("needs {missing}, which failed to load"));
+        return true;
+    }
+
+    let checkpoint: rollback::Checkpoint = rollback::Checkpoint::new();
+
+    let owner: data::Owner = data::Owner { m_id: runtime.id().to_owned(), m_index: Some(runtime.m_index) };
+    for problem in data::load(&owner, &mut runtime.m_source.borrow_mut())
+    {
+        state::problem(runtime.id(), &runtime.m_file, &problem);
+    }
+
+    runtime.register();
+    if runtime.isActive()
+    {
+        return false;
+    }
+
+    rollback::run(runtime, checkpoint);
+    true
+}
+
+// a required dependency that loaded earlier and then failed, matched by id or by an id it provides
+fn failedDependency(mods: &[Rc<ModRuntime>], runtime: &ModRuntime) -> Option<String>
+{
+    runtime.m_manifest.depends.keys().find_map(|dependency| {
+        mods.iter()
+            .find(|other| {
+                !other.isActive() && (other.id() == dependency || other.m_manifest.provides.contains(dependency))
+            })
+            .map(|other| other.id().to_owned())
+    })
+}
+
 // a new id map from a world or a server, every mod object is built again at its new id
 pub fn rebuild()
 {
@@ -704,4 +744,18 @@ pub fn shutdown()
         log::debug(log::LOADER, "posting shutdown to mods");
         post(EventKind::Shutdown);
     }
+}
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str, modIndex: usize)
+{
+    LOOKUPS.with(|lookups| lookups.borrow_mut().retain(|(index, ..)| *index != modIndex));
+    WORLDGEN.with(|list| list.borrow_mut().retain(|(queued, ..)| queued != owner));
+}
+
+// puts the queued recipe removals back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let len: usize = RECIPE_REMOVALS.with(|removals| removals.borrow().len());
+    move || RECIPE_REMOVALS.with(|removals| removals.borrow_mut().truncate(len))
 }

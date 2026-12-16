@@ -120,3 +120,9 @@ pub fn execute(line: &str, sender: Sender) -> Option<String>
         None => Some(format!("\u{a7}cUsage: /{name} {}", command.m_usage)),
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(modIndex: usize)
+{
+    COMMANDS.with(|commands| commands.borrow_mut().retain(|_, command| command.m_mod != modIndex));
+}

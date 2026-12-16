@@ -288,3 +288,17 @@ pub fn push()
         row.m_fog.set(tint);
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    SPECS.with(|specs| specs.borrow_mut().retain(|id, _| id.namespace() != owner));
+    fluid::removeNamespace(owner);
+}
+
+// puts the fluid containers back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let saved: Vec<FluidContainerSpec> = containers();
+    move || CONTAINERS.with(|containers| *containers.borrow_mut() = saved)
+}

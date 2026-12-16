@@ -1246,3 +1246,9 @@ pub fn sendSynced(entity: &Rc<Entity>, player: &Rc<Entity>)
         crate::network::sendToPlayer(&channel, player, mod_protocol::wire::encode(&update));
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn removeMod(modIndex: usize)
+{
+    TYPES.with(|types| types.borrow_mut().retain(|_, entityType| entityType.m_owner != modIndex));
+}

@@ -546,3 +546,17 @@ pub fn animate(atlas: Atlas) -> Vec<AnimatedTile>
         due
     })
 }
+
+// puts the requested sprites back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let requested: BTreeSet<(Atlas, Identifier)> = STATE.with(|state| state.borrow().m_requested.clone());
+    let slices: BTreeMap<(Atlas, Identifier), Slice> = STATE.with(|state| state.borrow().m_slices.clone());
+    move || {
+        STATE.with(|state| {
+            let mut state: RefMut<State> = state.borrow_mut();
+            state.m_requested = requested;
+            state.m_slices = slices;
+        });
+    }
+}

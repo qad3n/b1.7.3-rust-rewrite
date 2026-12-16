@@ -220,3 +220,6 @@ pub fn set(owner: usize, world: &World, pos: BlockPos, amount: i64) -> Result<()
 
     setStored(world, pos, amount.clamp(0, buffer.m_spec.capacity))
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str) { KINDS.with(|kinds| kinds.borrow_mut().retain(|id, _| id.namespace() != owner)); }

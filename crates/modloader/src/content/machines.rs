@@ -11,6 +11,7 @@ use std::cell::{Ref, RefCell};
 // vanilla categories mods may only add workstations to
 const VANILLA: [&str; 2] = ["crafting", "smelting"];
 
+#[derive(Clone)]
 pub struct Machine
 {
     pub m_id: Identifier,
@@ -21,6 +22,7 @@ pub struct Machine
 }
 
 // a job and the inputs that take any item but a tag's members
+#[derive(Clone)]
 pub struct Job
 {
     pub m_spec: MachineJobSpec,
@@ -335,4 +337,11 @@ pub fn read<T>(reader: impl FnOnce(&[Machine]) -> T) -> T
         let machines: Ref<Vec<Machine>> = machines.borrow();
         reader(&machines)
     })
+}
+
+// puts the machines back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let saved: Vec<Machine> = MACHINES.with(|machines| machines.borrow().clone());
+    move || MACHINES.with(|machines| *machines.borrow_mut() = saved)
 }

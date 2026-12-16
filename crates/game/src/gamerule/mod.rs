@@ -242,6 +242,13 @@ fn expected(default: Value) -> &'static str
     }
 }
 
+// a mod that failed while loading registered last, so removing its names keeps every earlier index
+pub fn removeNamespace(namespace: &str)
+{
+    let prefix: String = format!("{namespace}:");
+    TYPES.with(|types| types.borrow_mut().retain(|kind| !kind.m_name.starts_with(&prefix)));
+}
+
 // registering a name again replaces its row and keeps its index, so values already set stay on it
 pub fn register(kind: RuleType) -> Result<GameRule, String>
 {

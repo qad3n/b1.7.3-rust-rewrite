@@ -106,7 +106,7 @@ impl ModRuntime
         }
     }
 
-    // a register step that returns an error leaves the content it got to, the failure goes in the load report
+    // a register step that returns an error disables the mod, the loader then takes back what it registered
     pub fn register(&self)
     {
         let Some(instance) = self.m_instance.as_ref().filter(|_| self.isActive())
@@ -117,12 +117,7 @@ impl ModRuntime
 
         match instance.call(&GuestCall::Lifecycle(Lifecycle::Register(self.id().to_owned())))
         {
-            Ok(GuestReply::Error(reason)) =>
-            {
-                crate::log::error(self.id(), &format!("register failed: {reason}"));
-                problem(self.id(), &self.m_file, &format!("register failed: {reason}"));
-            }
-
+            Ok(GuestReply::Error(reason)) => self.fail(format!("register failed: {reason}")),
             Ok(_) =>
             {}
 

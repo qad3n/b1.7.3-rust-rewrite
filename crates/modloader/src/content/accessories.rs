@@ -144,3 +144,9 @@ pub fn swap(player: &Rc<Entity>, slot: &Identifier) -> Result<bool, String>
     crate::netplay::syncCursor(player);
     Ok(true)
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    SLOTS.with(|slots| slots.borrow_mut().retain(|slot| slot.m_id.namespace() != owner));
+}

@@ -182,3 +182,10 @@ pub fn received(batch: StackBatch)
         }
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    let prefix: String = format!("{owner}:");
+    SYNCED.with(|types| types.borrow_mut().retain(|id| !id.starts_with(&prefix)));
+}

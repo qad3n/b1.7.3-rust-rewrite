@@ -99,3 +99,9 @@ pub fn pressed(key: i32, down: bool)
         }
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(modIndex: usize)
+{
+    KEYBINDS.with(|binds| binds.borrow_mut().retain(|bind| bind.m_mod != modIndex));
+}

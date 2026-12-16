@@ -152,6 +152,13 @@ pub fn achievement(name: &str) -> Option<Rc<ModAchievement>>
 
 pub fn achievements() -> Vec<Rc<ModAchievement>> { ACHIEVEMENTS.with(|list| list.borrow().clone()) }
 
+pub fn removeNamespace(namespace: &str)
+{
+    let prefix: String = format!("{namespace}:");
+    STATS.with(|list| list.borrow_mut().retain(|stat| !stat.m_name.starts_with(&prefix)));
+    ACHIEVEMENTS.with(|list| list.borrow_mut().retain(|achievement| !achievement.m_name.starts_with(&prefix)));
+}
+
 pub fn unlocked(player: &Entity, name: &str) -> bool
 {
     entity_player::fields(player).m_progress.m_achievements.borrow().contains(name)

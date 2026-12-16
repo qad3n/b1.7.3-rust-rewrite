@@ -42,6 +42,7 @@ pub mod profiler;
 pub mod registry;
 pub mod remap;
 pub mod resolver;
+mod rollback;
 pub mod screens;
 pub mod services;
 pub mod side;

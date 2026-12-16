@@ -306,3 +306,17 @@ pub fn drawHuds(partial: f32, width: i32, height: i32) -> Vec<DrawList>
         })
         .collect()
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(modIndex: usize)
+{
+    SCREENS.with(|screens| {
+        let mut screens: std::cell::RefMut<Screens> = screens.borrow_mut();
+        screens.m_types.retain(|_, screen| screen.m_mod != modIndex);
+        screens.m_huds.retain(|(index, _)| *index != modIndex);
+        screens.m_overlays.retain(|(index, ..)| *index != modIndex);
+        screens.m_tooltips.retain(|(index, _)| *index != modIndex);
+        screens.m_layers.retain(|(index, _)| *index != modIndex);
+        screens.m_worldRenders.retain(|(index, _)| *index != modIndex);
+    });
+}

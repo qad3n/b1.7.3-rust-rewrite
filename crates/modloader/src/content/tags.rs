@@ -385,3 +385,10 @@ fn numeric(registries: &Registries, registry: Registry, id: &Identifier) -> Opti
         Registry::Item => registries.m_items.numeric(id),
     }
 }
+
+// puts the tags back as they were, for a mod that fails while loading
+pub(crate) fn checkpoint() -> impl FnOnce()
+{
+    let saved: Entries = TAGS.with(|tags| tags.borrow().clone());
+    move || TAGS.with(|tags| *tags.borrow_mut() = saved)
+}

@@ -272,6 +272,24 @@ impl Registries
         ]
     }
 
+    pub fn rollback(&mut self, owner: &str)
+    {
+        self.m_blocks.rollback(owner);
+        self.m_items.rollback(owner);
+        self.m_entities.rollback(owner);
+        self.m_tileEntities.rollback(owner);
+        self.m_recipes.rollback(owner);
+        self.m_smelting.rollback(owner);
+        self.m_packets.rollback(owner);
+        self.m_dimensions.rollback(owner);
+        self.m_biomes.rollback(owner);
+
+        for registry in self.m_named.values_mut()
+        {
+            registry.rollback(owner);
+        }
+    }
+
     pub fn blockId(&self, id: &Identifier) -> Option<i32> { self.m_blocks.numeric(id) }
 
     pub fn itemId(&self, id: &Identifier) -> Option<i32> { self.m_items.numeric(id) }

@@ -128,3 +128,14 @@ pub fn deliverInterMod()
         target.call(&GuestCall::InterMod { from: state::modId(from), kind, data });
     }
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(modIndex: usize)
+{
+    REGISTRY.with(|registry| {
+        let mut registry: RefMut<Registry> = registry.borrow_mut();
+        registry.m_services.retain(|_, provider| provider.m_mod != modIndex);
+        registry.m_lookups.retain(|_, provider| provider.m_mod != modIndex);
+        registry.m_messages.retain(|(from, ..)| *from != modIndex);
+    });
+}

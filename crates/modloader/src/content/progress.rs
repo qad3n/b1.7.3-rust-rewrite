@@ -145,3 +145,11 @@ pub fn received(message: ProgressSync)
         .m_progress
         .replace(message.stats.into_iter().collect(), message.achievements.into_iter().collect());
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    let prefix: String = format!("{owner}:");
+    ICONS.with(|icons| icons.borrow_mut().retain(|name, _| !name.starts_with(&prefix)));
+    named::removeNamespace(owner);
+}

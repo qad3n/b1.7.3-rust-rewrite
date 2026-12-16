@@ -134,3 +134,9 @@ fn fill(world: &Rc<World>, at: [i32; 3], table: &Identifier, seed: i64) -> Resul
 
     Ok(())
 }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    TEMPLATES.with(|templates| templates.borrow_mut().retain(|id, _| id.namespace() != owner));
+}

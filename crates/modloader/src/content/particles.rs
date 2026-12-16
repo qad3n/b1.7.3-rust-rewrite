@@ -66,3 +66,10 @@ pub fn requestTextures()
 }
 
 pub fn kind(name: &str) -> Option<ParticleKind> { KINDS.with(|kinds| kinds.borrow().get(name).cloned()) }
+
+// drops what a mod that failed while loading added here
+pub(crate) fn forget(owner: &str)
+{
+    let prefix: String = format!("{owner}:");
+    KINDS.with(|kinds| kinds.borrow_mut().retain(|name, _| !name.starts_with(&prefix)));
+}

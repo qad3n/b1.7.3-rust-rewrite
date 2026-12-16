@@ -126,6 +126,13 @@ pub fn register(name: &str) -> DamageKind
     })
 }
 
+// a mod that failed while loading registered last, so removing its names keeps every earlier index
+pub fn removeNamespace(namespace: &str)
+{
+    let prefix: String = format!("{namespace}:");
+    MODDED.with(|names| names.borrow_mut().retain(|name| !name.starts_with(&prefix)));
+}
+
 pub fn names() -> Vec<String> { ROWS.iter().map(|row| format!("{NAMESPACE}{}", row.m_name)).collect() }
 
 // the attacker is who beta passed as the source, the direct entity is the arrow or ball that hit
