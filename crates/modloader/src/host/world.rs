@@ -324,8 +324,26 @@ fn setHealth(fields: &game::entity::entity_living::LivingFields, health: i32)
 }
 
 // riding is read only, a mount changes through the riding api
-fn setEntityField(entity: &Rc<Entity>, field: EntityField, value: f64)
+fn setEntityField(entity: &Rc<Entity>, field: EntityField, value: f64) -> Result<(), String>
 {
+    let readOnly: bool = matches!(
+        field,
+        EntityField::Riding
+            | EntityField::RidingId
+            | EntityField::RiderId
+            | EntityField::InLava
+            | EntityField::Slipperiness
+            | EntityField::SwingProgress
+            | EntityField::Collided
+            | EntityField::Bottom
+            | EntityField::ItemInUse
+            | EntityField::MinecartType
+    );
+    if readOnly
+    {
+        return Err(format!("entity field {field:?} is read only"));
+    }
+
     let drawn: bool = matches!(field, EntityField::Block | EntityField::BlockMeta | EntityField::Fuse)
         && entityField(entity, field) != HostReply::Float(value as i32 as f32);
 
@@ -414,6 +432,8 @@ fn setEntityField(entity: &Rc<Entity>, field: EntityField, value: f64)
     {
         crate::entities::syncMovingBlock(entity);
     }
+
+    Ok(())
 }
 
 fn heldStack(player: &Rc<Entity>) -> Option<Rc<ItemStack>> { entity_player::inventory(player).getCurrentItem() }
@@ -485,7 +505,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Entity(EntityRequest::SetEntityField { world: dimension, id, field, value }) =>
         {
-            unit(entity(dimension, id).map(|entity| setEntityField(&entity, field, value)))
+            unit(entity(dimension, id).and_then(|entity| setEntityField(&entity, field, value)))
         }
 
         HostCall::World(WorldRequest::RayTrace { world: dimension, from, to, liquids }) =>
@@ -1149,7 +1169,9 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Screen(ScreenRequest::SetDynamicTexture { name, width, height, pixels }) =>
         {
-            let fits: bool = pixels.len() == (width as usize) * (height as usize);
+            let area: Option<usize> =
+                (0 < width && 0 < height).then(|| (width as usize).checked_mul(height as usize)).flatten();
+            let fits: bool = area == Some(pixels.len());
             if !fits
             {
                 return HostReply::Error(format!("texture {name} has {} pixels for {width} by {height}", pixels.len()));
