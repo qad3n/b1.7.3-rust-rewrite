@@ -13,6 +13,8 @@ const ENOUGH_DOWNLOADED: i32 = 101;
 // most sites give an artist or uploader with a title even when their audio is locked
 const YT_DLP_FAILED: &str = "yt-dlp failed: ";
 const NAME_TEMPLATE: &str = "%(artist,uploader|)s %(track,title)s";
+// the generic extractor fetches any page so only sites yt-dlp knows by name are opened
+const EXTRACTORS: &str = "default,-generic";
 
 const WORK_PREFIX: &str = ".import-";
 const SOURCE: &str = "source.%(ext)s";
@@ -178,7 +180,7 @@ fn download(program: &Path, work: &Path, target: &str, limit: MediaLimit) -> Res
     let filter: String = format!("duration <= {}", limit.seconds);
     let output: Output = super::tool::command(program)
         .args(["--no-playlist", "--no-warnings", "--quiet", "--no-simulate", "--fixup", "never", "--encoding", "utf-8"])
-        .args(["-f", FORMATS])
+        .args(["--use-extractors", EXTRACTORS, "-f", FORMATS])
         .args(["--match-filter", &filter, "--max-downloads", "1"])
         .args(["--print", "title", "--print", "duration", "--print", "after_move:filepath", "-o"])
         .arg(work.join(SOURCE))

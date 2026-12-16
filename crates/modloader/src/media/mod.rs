@@ -1,6 +1,6 @@
 mod encode;
-mod import;
-mod page;
+pub mod import;
+pub mod page;
 mod tool;
 mod transfer;
 
