@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 const BACKUP_EXTENSION: &str = "toml.bak";
+const TEMP_EXTENSION: &str = "toml.tmp";
 
 // one config/<modid>.toml per mod, defaults come from the mod and edits survive restarts
 pub struct ModConfig
@@ -11,6 +12,8 @@ pub struct ModConfig
     m_modId: String,
     m_path: PathBuf,
     m_options: Vec<ConfigOption>,
+    // the file as it was before this run wrote it, read once so every later batch of options finds its values
+    m_file: Option<toml::Table>,
     // canonical value text per key, checked against the option kind
     m_values: BTreeMap<String, String>,
     // server scope values received from a server win over local ones while connected
@@ -155,6 +158,7 @@ impl ModConfig
             m_modId: modId.to_owned(),
             m_path: configDir.join(format!("{modId}.toml")),
             m_options: Vec::new(),
+            m_file: None,
             m_values: BTreeMap::new(),
             m_synced: BTreeMap::new(),
         }
@@ -183,11 +187,11 @@ impl ModConfig
             return Err(format!("'{}' is both an option and a category", clash.key));
         }
 
-        let existing: toml::Table = self.read();
+        let file: toml::Table = self.m_file.take().unwrap_or_else(|| self.read());
 
         for option in &options
         {
-            let value: String = match lookup(&existing, &option.key).map(valueText)
+            let value: String = match lookup(&file, &option.key).map(valueText)
             {
                 Some(text) => option.kind.check(&text).unwrap_or_else(|reason| {
                     crate::log::warn(
@@ -201,6 +205,7 @@ impl ModConfig
             self.m_values.insert(option.key.clone(), value);
         }
 
+        self.m_file = Some(file);
         self.m_options = merged;
         self.save()
     }
@@ -283,9 +288,12 @@ impl ModConfig
         text
     }
 
+    // written beside the file and renamed so a crash never leaves half of it
     fn save(&self) -> Result<(), String>
     {
-        std::fs::write(&self.m_path, self.render())
+        let temp: PathBuf = self.m_path.with_extension(TEMP_EXTENSION);
+        std::fs::write(&temp, self.render())
+            .and_then(|()| std::fs::rename(&temp, &self.m_path))
             .map_err(|error| format!("could not write {}: {error}", self.fileName()))
     }
 
