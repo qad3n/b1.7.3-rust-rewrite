@@ -152,6 +152,8 @@ thread_local! {
     static SKIPPED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     // no mods are installed but a world saved with mods is open, the loader runs only to keep that content
     static KEEPER: Cell<bool> = const { Cell::new(false) };
+    // each mod and the optional dependency it was told is absent because the installed version is out of range
+    static UNMATCHED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn setKeeper(keeping: bool) { KEEPER.with(|slot| slot.set(keeping)); }
@@ -197,6 +199,16 @@ pub fn problem(modId: &str, file: &str, reason: &str)
 pub fn problems() -> Vec<Problem> { PROBLEMS.with(|list| list.borrow().clone()) }
 
 pub fn addProblems(found: Vec<Problem>) { PROBLEMS.with(|list| list.borrow_mut().extend(found)); }
+
+pub fn setUnmatched(unmatched: Vec<(String, String)>) { UNMATCHED.with(|list| *list.borrow_mut() = unmatched); }
+
+// whether a mod may see another as loaded, an optional dependency out of range reads as absent
+pub fn loadedFor(asker: &str, id: &str) -> bool
+{
+    let hidden: bool =
+        UNMATCHED.with(|list| list.borrow().iter().any(|(owner, dependency)| owner == asker && dependency == id));
+    !hidden && byId(id).is_some_and(|other| other.isActive())
+}
 
 pub fn setSkipped(skipped: Vec<(String, String)>) { SKIPPED.with(|list| *list.borrow_mut() = skipped); }
 

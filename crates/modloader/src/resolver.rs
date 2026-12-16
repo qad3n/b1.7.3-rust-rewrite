@@ -27,6 +27,8 @@ pub struct Resolution
     pub m_order: Vec<usize>,
     pub m_skipped: Vec<(String, String)>,
     pub m_problems: Vec<Problem>,
+    // each mod and the optional dependency it loads without because the installed version is out of range
+    pub m_unmatched: Vec<(String, String)>,
 }
 
 pub fn parseApi(api: &str) -> Option<(u32, u32)>
@@ -46,6 +48,20 @@ struct Resolver<'a>
     m_candidates: &'a [Candidate],
     m_physical: SideSpec,
     m_problems: Vec<Problem>,
+    // valid mods that run only on the other side, a dependency on one is met but adds no order
+    m_otherSide: BTreeSet<usize>,
+    m_unmatched: BTreeSet<(usize, String)>,
+}
+
+// one load order rule, a depends entry is hard and every hint or optional entry is soft
+struct Edge
+{
+    m_from: usize,
+    m_to: usize,
+    m_hard: bool,
+    // the mod whose manifest asks for the rule and the mod it names
+    m_owner: usize,
+    m_other: usize,
 }
 
 impl Resolver<'_>
@@ -235,12 +251,30 @@ fn checkRelations(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> BTre
                     }
                 }
 
-                None =>
+                None => match findProvider(resolver.m_candidates, &resolver.m_otherSide, dependency)
                 {
-                    resolver.problem(index, format!("needs {dependency} {range}, which is not installed"));
-                    failed.insert(index);
-                }
+                    Some(provider) if !matches(resolver.m_candidates, provider, &requirement) =>
+                    {
+                        let found: String = resolver.m_candidates[provider].m_manifest.version.clone();
+                        resolver.problem(index, format!("needs {dependency} {range}, found {found}"));
+                        failed.insert(index);
+                    }
+
+                    Some(_) =>
+                    {}
+
+                    None =>
+                    {
+                        resolver.problem(index, format!("needs {dependency} {range}, which is not installed"));
+                        failed.insert(index);
+                    }
+                },
             }
+        }
+
+        for (dependency, range) in &manifest.optional
+        {
+            checkOptional(resolver, active, index, dependency, range);
         }
 
         for (broken, range) in &manifest.breaks
@@ -268,6 +302,43 @@ fn checkRelations(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> BTre
     }
 
     failed
+}
+
+fn matches(candidates: &[Candidate], provider: usize, requirement: &VersionReq) -> bool
+{
+    Version::parse(&candidates[provider].m_manifest.version).is_ok_and(|version| requirement.matches(&version))
+}
+
+// an optional dependency out of range is left out, the mod loads without it and orders as if it were absent
+fn checkOptional(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>, index: usize, dependency: &str, range: &str)
+{
+    let Some(provider) = findProvider(resolver.m_candidates, active, dependency)
+    else
+    {
+        return;
+    };
+
+    let reason: Option<String> = match versionReq(range)
+    {
+        Ok(requirement) if matches(resolver.m_candidates, provider, &requirement) => None,
+
+        Ok(_) =>
+        {
+            let found: &str = &resolver.m_candidates[provider].m_manifest.version;
+            Some(format!("works with {dependency} {range}, found {found}, loading without it"))
+        }
+
+        Err(reason) => Some(format!("{reason}, loading without {dependency}")),
+    };
+
+    let Some(reason) = reason
+    else
+    {
+        return;
+    };
+
+    resolver.problem(index, reason);
+    resolver.m_unmatched.insert((index, dependency.to_owned()));
 }
 
 // a mod whose dependency failed fails too, so the report names the root cause and every casualty
@@ -331,29 +402,26 @@ fn checkLibraries(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>)
     }
 }
 
-fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
+fn edges(resolver: &Resolver<'_>, active: &BTreeSet<usize>) -> Vec<Edge>
 {
-    let mut edges: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
-    let mut incoming: BTreeMap<usize, usize> = active.iter().map(|index| (*index, 0)).collect();
-
-    let mut addEdge = |from: usize, to: usize, edges: &mut BTreeMap<usize, BTreeSet<usize>>| {
-        if from != to && edges.entry(from).or_default().insert(to)
-        {
-            *incoming.get_mut(&to).expect("both ends are active") += 1;
-        }
-    };
+    let mut edges: Vec<Edge> = Vec::new();
 
     for index in active.iter().copied()
     {
         let manifest: &Manifest = &resolver.m_candidates[index].m_manifest;
-        let befores: Vec<&String> =
-            manifest.depends.keys().chain(manifest.optional.keys()).chain(manifest.load.after.iter()).collect();
+        let optional =
+            manifest.optional.keys().filter(|other| !resolver.m_unmatched.contains(&(index, (*other).clone())));
+        let befores = manifest
+            .depends
+            .keys()
+            .map(|other| (other, true))
+            .chain(optional.chain(manifest.load.after.iter()).map(|other| (other, false)));
 
-        for other in befores
+        for (other, hard) in befores
         {
             if let Some(provider) = findProvider(resolver.m_candidates, active, other)
             {
-                addEdge(provider, index, &mut edges);
+                edges.push(Edge { m_from: provider, m_to: index, m_hard: hard, m_owner: index, m_other: provider });
             }
         }
 
@@ -361,8 +429,25 @@ fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
         {
             if let Some(provider) = findProvider(resolver.m_candidates, active, other)
             {
-                addEdge(index, provider, &mut edges);
+                edges.push(Edge { m_from: index, m_to: provider, m_hard: false, m_owner: index, m_other: provider });
             }
+        }
+    }
+
+    edges
+}
+
+// mods in id order whenever several are free to load, the mods a cycle holds back are left out
+fn order(resolver: &Resolver<'_>, active: &BTreeSet<usize>, edges: &[&Edge]) -> Vec<usize>
+{
+    let mut next: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+    let mut incoming: BTreeMap<usize, usize> = active.iter().map(|index| (*index, 0)).collect();
+
+    for edge in edges.iter().filter(|edge| edge.m_from != edge.m_to)
+    {
+        if next.entry(edge.m_from).or_default().insert(edge.m_to)
+        {
+            *incoming.get_mut(&edge.m_to).expect("both ends are active") += 1;
         }
     }
 
@@ -375,23 +460,85 @@ fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
     {
         order.push(first.1);
 
-        for next in edges.get(&first.1).cloned().unwrap_or_default()
+        for target in next.get(&first.1).cloned().unwrap_or_default()
         {
-            let count: &mut usize = incoming.get_mut(&next).expect("edge targets are active");
+            let count: &mut usize = incoming.get_mut(&target).expect("edge targets are active");
             *count -= 1;
             if *count == 0
             {
-                ready.insert((idOf(next), next));
+                ready.insert((idOf(target), target));
             }
         }
     }
 
-    let cycle: Vec<usize> = active.iter().copied().filter(|index| !order.contains(index)).collect();
+    order
+}
+
+fn reaches(edges: &[&Edge], from: usize, target: usize) -> bool
+{
+    let mut seen: BTreeSet<usize> = BTreeSet::new();
+    let mut stack: Vec<usize> = vec![from];
+
+    while let Some(node) = stack.pop()
+    {
+        for edge in edges.iter().filter(|edge| edge.m_from == node)
+        {
+            if edge.m_to == target
+            {
+                return true;
+            }
+
+            if seen.insert(edge.m_to)
+            {
+                stack.push(edge.m_to);
+            }
+        }
+    }
+
+    false
+}
+
+// soft hints inside a cycle give way first, only depends entries that loop disable mods
+fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
+{
+    let all: Vec<Edge> = edges(resolver, active);
+    let first: Vec<usize> = order(resolver, active, &all.iter().collect::<Vec<&Edge>>());
+    let blocked: BTreeSet<usize> = active.iter().copied().filter(|index| !first.contains(index)).collect();
+    if blocked.is_empty()
+    {
+        return first;
+    }
+
+    let closing = |edge: &&Edge| !edge.m_hard && blocked.contains(&edge.m_from) && blocked.contains(&edge.m_to);
+    let idOf = |index: usize| resolver.m_candidates[index].m_manifest.id.clone();
+
+    for edge in all.iter().filter(closing)
+    {
+        let other: String = idOf(edge.m_other);
+        resolver.problem(edge.m_owner, format!("load order hint for {other} ignored, it closes a cycle"));
+    }
+
+    let kept: Vec<&Edge> = all.iter().filter(|edge| !closing(edge)).collect();
+    let order: Vec<usize> = order(resolver, active, &kept);
+    let left: Vec<usize> = active.iter().copied().filter(|index| !order.contains(index)).collect();
+    let inner: Vec<&Edge> =
+        kept.iter().copied().filter(|edge| left.contains(&edge.m_from) && left.contains(&edge.m_to)).collect();
+    let cycle: Vec<usize> = left.iter().copied().filter(|index| reaches(&inner, *index, *index)).collect();
     let names: Vec<String> = cycle.iter().map(|index| idOf(*index)).collect();
 
-    for index in cycle
+    for index in left.iter().copied()
     {
-        resolver.problem(index, format!("load order cycle between {}", names.join(", ")));
+        let reason: String = if cycle.contains(&index)
+        {
+            format!("load order cycle between {}", names.join(", "))
+        }
+        else
+        {
+            let blocker: usize = inner.iter().find(|edge| edge.m_to == index).map_or(index, |edge| edge.m_from);
+            format!("needs {}, which is in a load order cycle", idOf(blocker))
+        };
+
+        resolver.problem(index, reason);
     }
 
     order
@@ -399,8 +546,13 @@ fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
 
 pub fn resolve(candidates: &[Candidate], physical: SideSpec) -> Resolution
 {
-    let mut resolver: Resolver<'_> =
-        Resolver { m_candidates: candidates, m_physical: physical, m_problems: Vec::new() };
+    let mut resolver: Resolver<'_> = Resolver {
+        m_candidates: candidates,
+        m_physical: physical,
+        m_problems: Vec::new(),
+        m_otherSide: BTreeSet::new(),
+        m_unmatched: BTreeSet::new(),
+    };
     let mut skipped: Vec<(String, String)> = Vec::new();
     let mut active: BTreeSet<usize> = BTreeSet::new();
 
@@ -417,6 +569,7 @@ pub fn resolve(candidates: &[Candidate], physical: SideSpec) -> Resolution
                 candidates[index].m_manifest.id.clone(),
                 format!("{:?} only", candidates[index].m_manifest.side),
             ));
+            resolver.m_otherSide.insert(index);
             continue;
         }
 
@@ -430,5 +583,10 @@ pub fn resolve(candidates: &[Candidate], physical: SideSpec) -> Resolution
     checkLibraries(&mut resolver, &active);
 
     let order: Vec<usize> = sort(&mut resolver, &active);
-    Resolution { m_order: order, m_skipped: skipped, m_problems: resolver.m_problems }
+    let unmatched: Vec<(String, String)> = resolver
+        .m_unmatched
+        .iter()
+        .map(|(index, dependency)| (candidates[*index].m_manifest.id.clone(), dependency.clone()))
+        .collect();
+    Resolution { m_order: order, m_skipped: skipped, m_problems: resolver.m_problems, m_unmatched: unmatched }
 }

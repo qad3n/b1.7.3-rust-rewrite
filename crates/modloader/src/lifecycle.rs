@@ -530,6 +530,8 @@ fn start(paths: &LoaderPaths)
 
     state::addProblems(resolution.m_problems.clone());
     state::setSkipped(resolution.m_skipped.clone());
+    state::setUnmatched(resolution.m_unmatched.clone());
+
 
     let mut found: Vec<Option<Discovered>> = found.into_iter().map(Some).collect();
     let mut runtimes: Vec<ModRuntime> = Vec::new();

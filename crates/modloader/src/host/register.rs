@@ -406,10 +406,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
             HostReply::State(crate::states::describe(block, meta))
         }
         HostCall::Meta(MetaRequest::IsClient) => HostReply::Bool(crate::side::isClient()),
-        HostCall::Meta(MetaRequest::IsLoaded { modid }) =>
-        {
-            HostReply::Bool(state::byId(&modid).is_some_and(|other| other.isActive()))
-        }
+        HostCall::Meta(MetaRequest::IsLoaded { modid }) => HostReply::Bool(state::loadedFor(runtime.id(), &modid)),
         HostCall::Meta(MetaRequest::ModName { modid }) => HostReply::Text(modName(&modid)),
         other => return Err(Box::new(other)),
     };
