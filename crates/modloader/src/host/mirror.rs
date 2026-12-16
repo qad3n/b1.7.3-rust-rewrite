@@ -9,6 +9,14 @@ pub fn refused(call: &HostCall) -> bool
     match call
     {
         HostCall::Entity(EntityRequest::SetEntityField { id, field, .. }) => field.owned() && !local(*id),
+        HostCall::Stored(StoredRequest::SetStackComponent { at, .. }) => match at
+        {
+            StackRef::Held { player } | StackRef::Inventory { player, .. } | StackRef::Cursor { player } =>
+            {
+                !own(*player)
+            }
+            StackRef::Tile { .. } | StackRef::Hooked | StackRef::Entity { .. } | StackRef::Item { .. } => true,
+        },
         _ => false,
     }
 }

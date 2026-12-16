@@ -153,7 +153,10 @@ impl InventoryPlayer
 
         if at(&self.m_mainInventory, k).is_none()
         {
-            put(&self.m_mainInventory, k, Some(ItemStack::withDamage(i, 0, item.getItemDamage())));
+            let fresh: Rc<ItemStack> = ItemStack::withDamage(i, 0, item.getItemDamage());
+            // rewrite: the new slot stack carries the components so a pickup into an empty slot keeps them
+            fresh.m_components.borrow_mut().clone_from(&item.m_components.borrow());
+            put(&self.m_mainInventory, k, Some(fresh));
         }
 
         let stack: Rc<ItemStack> = at(&self.m_mainInventory, k).expect("slot filled above");

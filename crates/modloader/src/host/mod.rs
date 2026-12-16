@@ -1,6 +1,7 @@
 pub mod context;
 mod mirror;
 mod register;
+pub(crate) mod whole;
 mod world;
 
 use crate::state::{self, Phase};

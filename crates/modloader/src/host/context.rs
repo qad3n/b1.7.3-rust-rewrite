@@ -122,6 +122,32 @@ pub fn stackData(stack: &game::item::ItemStack) -> StackData
     StackData { id: stack.m_itemID.get(), count: stack.m_stackSize.get(), damage: stack.getItemDamage() }
 }
 
+// a guest write of the same item or the same subtype changes the stack already there so it keeps its components
+pub fn restack(
+    current: Option<Rc<game::item::ItemStack>>,
+    data: Option<&StackData>,
+) -> Option<Rc<game::item::ItemStack>>
+{
+    let data: &StackData = data?;
+    match current
+    {
+        Some(current) if kept(&current, data) =>
+        {
+            current.m_stackSize.set(data.count);
+            current.setItemDamage(data.damage);
+            Some(current)
+        }
+
+        _ => stackFrom(data),
+    }
+}
+
+fn kept(current: &game::item::ItemStack, data: &StackData) -> bool
+{
+    let subtype: bool = !current.getHasSubtypes() || data.damage == current.getItemDamage();
+    data.count > 0 && data.id == current.m_itemID.get() && subtype
+}
+
 pub fn stackFrom(data: &StackData) -> Option<Rc<game::item::ItemStack>>
 {
     (data.count > 0 && game::item::Item::byId(data.id).is_some())

@@ -1,5 +1,5 @@
 use crate::host::context::{self, blockCtx, entityInfo, stackData, stackFrom};
-use crate::host::{ok, unit};
+use crate::host::{ok, unit, whole};
 use crate::state::ModRuntime;
 use crate::tiles::{self, ModTileExt};
 use game::block::Block;
@@ -13,7 +13,7 @@ use mod_protocol::Identifier;
 use mod_protocol::abi::{
     BlockCtx, BlockPos, ContentRequest, EnergyDemand, EnergyLevel, EntityRequest, FluidBlock, FluidStack, GuestReply,
     HostCall, HostReply, InventoryRequest, ItemInfo, ItemModelSpec, RegistryKind, RegistryRequest, ScreenRequest,
-    SharedRequest, StackData, StoredRequest, TileCall, WorldRequest, WorldgenRequest, capability,
+    SharedRequest, StackData, StoredRequest, TileCall, WholeStack, WorldRequest, WorldgenRequest, capability,
 };
 use mod_protocol::spec::{ItemFilter, StateModelSpec, TileMethod};
 use std::rc::Rc;
@@ -444,9 +444,14 @@ fn itemInfo(data: &StackData) -> Option<ItemInfo>
     })
 }
 
-fn dropItem(world: &Rc<World>, pos: [f64; 3], data: &StackData, motion: [f64; 3], delay: i32) -> Result<i32, String>
+pub(crate) fn drop(
+    world: &Rc<World>,
+    pos: [f64; 3],
+    stack: Rc<ItemStack>,
+    motion: [f64; 3],
+    delay: i32,
+) -> Result<i32, String>
 {
-    let stack: Rc<ItemStack> = stackFrom(data).ok_or("cannot drop an empty or unknown stack")?;
     let item: Rc<Entity> = game::entity::entity_item::create(world, pos[0], pos[1], pos[2], stack);
     item.m_motionX.set(motion[0]);
     item.m_motionY.set(motion[1]);
@@ -457,7 +462,7 @@ fn dropItem(world: &Rc<World>, pos: [f64; 3], data: &StackData, motion: [f64; 3]
 }
 
 // the inventory an entity carries itself, a minecart's chest
-fn entityInventory(dimension: i32, id: i32) -> Result<Rc<dyn game::inventory::IInventory>, String>
+pub(crate) fn entityInventory(dimension: i32, id: i32) -> Result<Rc<dyn game::inventory::IInventory>, String>
 {
     let entity: Rc<Entity> =
         context::entityIn(dimension, id).ok_or_else(|| format!("no entity {id} in dimension {dimension}"))?;
@@ -481,7 +486,9 @@ fn setItemStack(dimension: i32, id: i32, data: &StackData) -> Result<(), String>
         return Ok(());
     }
 
-    fields.m_item.set(Some(stackFrom(data).ok_or("cannot give a dropped item an unknown stack")?));
+    let stack: Rc<ItemStack> =
+        context::restack(fields.m_item.get(), Some(data)).ok_or("cannot give a dropped item an unknown stack")?;
+    fields.m_item.set(Some(stack));
     Ok(())
 }
 
@@ -673,7 +680,11 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Entity(EntityRequest::DropItem { world: dimension, pos, stack, motion, delay }) =>
         {
-            ok(world(dimension).and_then(|world| dropItem(&world, pos, &stack, motion, delay)), HostReply::Int)
+            let dropped: Result<i32, String> = world(dimension).and_then(|world| {
+                let stack: Rc<ItemStack> = stackFrom(&stack).ok_or("cannot drop an empty or unknown stack")?;
+                drop(&world, pos, stack, motion, delay)
+            });
+            ok(dropped, HostReply::Int)
         }
 
         HostCall::Registry(RegistryRequest::Unified { stack }) =>
@@ -700,7 +711,8 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
                     return Err(format!("the entity has no slot {slot}"));
                 }
 
-                inventory.setInventorySlotContents(slot, stack.as_ref().and_then(stackFrom));
+                inventory
+                    .setInventorySlotContents(slot, context::restack(inventory.getStackInSlot(slot), stack.as_ref()));
                 Ok(())
             }))
         }

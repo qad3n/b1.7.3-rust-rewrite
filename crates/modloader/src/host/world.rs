@@ -1,5 +1,5 @@
 use super::context::{self, entityInfo, stackData, stackFrom};
-use super::{ok, unit};
+use super::{ok, unit, whole};
 use crate::network::loader;
 use crate::network::loader::{Particle, Sound};
 use crate::state::ModRuntime;
@@ -96,23 +96,11 @@ fn setAttachment(slots: &std::cell::RefCell<common::nbt::attachments::Attachment
 
 fn stackAt(at: StackRef) -> Result<Rc<game::item::ItemStack>, String>
 {
-    let stack: Option<Rc<game::item::ItemStack>> = match at
-    {
-        StackRef::Held { player: id } => heldStack(&player(id)?),
-
-        StackRef::Inventory { player: id, slot } =>
-        {
-            let owner: Rc<Entity> = player(id)?;
-            entity_player::inventory(&owner).getStackInSlot(slot)
-        }
-
-        StackRef::Tile { world: dimension, pos, slot } => inventoryTile(dimension, pos)?.getStackInSlot(slot),
-    };
-    stack.ok_or_else(|| format!("no stack at {at:?}"))
+    whole::Place::at(at)?.get().ok_or_else(|| format!("no stack at {at:?}"))
 }
 
 // any tile with an inventory, a mod tile or a vanilla chest, furnace or dispenser
-fn inventoryTile(dimension: i32, pos: BlockPos) -> Result<Rc<TileEntity>, String>
+pub(crate) fn inventoryTile(dimension: i32, pos: BlockPos) -> Result<Rc<TileEntity>, String>
 {
     world(dimension)?
         .getBlockTileEntity(pos.x, pos.y, pos.z)
@@ -725,7 +713,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         HostCall::Inventory(InventoryRequest::SetTileSlot { world: dimension, pos, slot, stack }) =>
         {
             unit(inventoryTile(dimension, pos).map(|tile| {
-                tile.setInventorySlotContents(slot, stack.as_ref().and_then(stackFrom));
+                tile.setInventorySlotContents(slot, context::restack(tile.getStackInSlot(slot), stack.as_ref()));
             }))
         }
 
@@ -1013,16 +1001,59 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Player(PlayerRequest::Give { player: id, stack }) => unit(player(id).and_then(|player| {
             let stack: Rc<ItemStack> = stackFrom(&stack).ok_or("cannot give an empty or unknown stack")?;
-            entity_player::inventory(&player).addItemStackToInventory(&stack);
-
-            // a partial fit leaves the rest in the stack
-            if stack.m_stackSize.get() > 0
-            {
-                entity_player::dropPlayerItem(&player, Some(stack));
-            }
-
+            whole::give(&player, &stack);
             Ok(())
         })),
+
+        HostCall::Inventory(InventoryRequest::GiveWhole { player: id, whole }) => unit(player(id).and_then(|player| {
+            whole::give(&player, &whole::fromWhole(&whole)?);
+            Ok(())
+        })),
+
+        HostCall::Inventory(InventoryRequest::TakeWhole { at, count, simulate }) =>
+        {
+            ok(whole::take(at, count, simulate), HostReply::Whole)
+        }
+
+        HostCall::Inventory(InventoryRequest::PutWhole { at, whole, simulate }) =>
+        {
+            ok(whole::put(at, &whole, simulate), HostReply::Int)
+        }
+
+        HostCall::Inventory(InventoryRequest::MoveStack { from, to, count }) =>
+        {
+            ok(whole::moveStack(from, to, count), HostReply::Int)
+        }
+
+        HostCall::Inventory(InventoryRequest::ExtractWhole { world: dimension, pos, face, filter, max, simulate }) =>
+        {
+            ok(world(dimension), |world| {
+                let taken: Option<Rc<ItemStack>> = match &filter
+                {
+                    Some(filter) => crate::tech::extractMatching(&world, pos, face, filter, max, simulate),
+                    None => crate::tech::extract(&world, pos, face, max, simulate),
+                };
+                match taken.map(|stack| whole::toWhole(&stack, stack.m_stackSize.get())).transpose()
+                {
+                    Ok(whole) => HostReply::Whole(whole),
+                    Err(error) => HostReply::Error(error),
+                }
+            })
+        }
+
+        HostCall::Inventory(InventoryRequest::InsertWhole { world: dimension, pos, face, whole, simulate }) =>
+        {
+            let inserted: Result<i32, String> = world(dimension)
+                .and_then(|world| Ok(crate::tech::insert(&world, pos, face, &whole::fromWhole(&whole)?, simulate)));
+            ok(inserted, HostReply::Int)
+        }
+
+        HostCall::Inventory(InventoryRequest::DropWhole { world: dimension, pos, whole, motion, delay }) =>
+        {
+            let dropped: Result<i32, String> = world(dimension)
+                .and_then(|world| crate::tech::drop(&world, pos, whole::fromWhole(&whole)?, motion, delay));
+            ok(dropped, HostReply::Int)
+        }
 
         HostCall::Stored(StoredRequest::StackComponent { at, component }) => ok(stackAt(at), |stack| {
             HostReply::Bytes(stack.m_components.borrow().get(&component.to_string()).cloned().unwrap_or_default())
@@ -1030,13 +1061,11 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Stored(StoredRequest::SetStackComponent { at, component, data }) =>
         {
-            let owned: Result<(), String> = if component.namespace() == runtime.id()
+            let owned: Result<(), String> = match at
             {
-                Ok(())
-            }
-            else
-            {
-                Err(format!("{component} is outside the namespace {}", runtime.id()))
+                StackRef::Hooked => Err("the hooked stack is read only".to_owned()),
+                _ if component.namespace() == runtime.id() => Ok(()),
+                _ => Err(format!("{component} is outside the namespace {}", runtime.id())),
             };
             unit(
                 owned
@@ -1060,7 +1089,8 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Player(PlayerRequest::SetHeldStack { player: id, stack }) => unit(player(id).map(|player| {
             let inventory: Rc<InventoryPlayer> = entity_player::inventory(&player);
-            inventory.setInventorySlotContents(inventory.m_currentItem.get(), stack.as_ref().and_then(stackFrom));
+            let slot: i32 = inventory.m_currentItem.get();
+            inventory.setInventorySlotContents(slot, context::restack(inventory.getStackInSlot(slot), stack.as_ref()));
         })),
 
         HostCall::World(WorldRequest::SetSpawner { world: dimension, pos, entity }) =>
@@ -1177,18 +1207,9 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         {
             unit(player(id).map(|player| {
                 let inventory: Rc<InventoryPlayer> = entity_player::inventory(&player);
-
                 // a new stack object makes the held item replay its equip animation so the same item is changed in place
-                if let (Some(current), Some(data)) = (inventory.getStackInSlot(slot), stack.as_ref())
-                    && data.id == current.m_itemID.get()
-                    && data.count > 0
-                {
-                    current.m_stackSize.set(data.count);
-                    current.setItemDamage(data.damage);
-                    return;
-                }
-
-                inventory.setInventorySlotContents(slot, stack.as_ref().and_then(stackFrom));
+                inventory
+                    .setInventorySlotContents(slot, context::restack(inventory.getStackInSlot(slot), stack.as_ref()));
             }))
         }
 
@@ -1197,7 +1218,8 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         }),
 
         HostCall::Inventory(InventoryRequest::SetCursorStack { player: id, stack }) => unit(player(id).map(|player| {
-            entity_player::inventory(&player).setItemStack(stack.as_ref().and_then(stackFrom));
+            let inventory: Rc<InventoryPlayer> = entity_player::inventory(&player);
+            inventory.setItemStack(context::restack(inventory.getItemStack(), stack.as_ref()));
             crate::netplay::syncCursor(&player);
         })),
         HostCall::Screen(ScreenRequest::TextWidth { text }) => HostReply::Int(crate::netplay::textWidth(&text)),
