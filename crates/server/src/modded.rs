@@ -21,6 +21,8 @@ impl modloader::netplay::Platform for ServerPlatform
 
         let window: i32 = entity_player_mp::currentWindowId(player);
 
+        let mut container: Option<Rc<Container>> = None;
+
         if !request.m_screen.m_spec.slots.is_empty()
         {
             let world: Rc<game::world::World> = player.m_worldObj.get().ok_or("the player is in no world")?;
@@ -33,12 +35,18 @@ impl modloader::netplay::Platform for ServerPlatform
             };
             let playerInventory: Rc<dyn IInventory> = entity_player::inventory(player);
             let scratch: bool = request.m_pos.is_none();
-            let container: Rc<Container> =
-                modloader::containers::create(&request.m_screen, player, playerInventory, inventory, scratch);
+            container = Some(modloader::containers::create(&request.m_screen, player, playerInventory, inventory, scratch));
+        }
+
+        // the client makes the window from the screen message so it must arrive before the slot packets
+        loader::sendScreen(player, request, window)?;
+
+        if let Some(container) = container
+        {
             entity_player_mp::openContainer(player, container);
         }
 
-        loader::sendScreen(player, request, window)
+        Ok(())
     }
 
     fn teleport(&self, player: &Rc<Entity>, dimension: i32, pos: [f64; 3]) -> Result<(), String>
