@@ -1,8 +1,10 @@
 use mod_protocol::abi::{self, GuestCall, GuestReply, HostCall, HostReply, LogLevel, exports, imports};
 use mod_protocol::wire;
 use sha2::{Digest, Sha256};
-use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
+use std::cell::{Cell, RefCell, RefMut};
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
+use std::mem::{Discriminant, discriminant};
 use std::path::Path;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -145,6 +147,70 @@ fn kind(call: &GuestCall) -> String
     }
 }
 
+// a guest call's kind as plain keys so counting a call hashes no text
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum CallKind
+{
+    Block(Discriminant<abi::BlockCall>),
+    Item(Discriminant<abi::ItemCall>),
+    Entity(Discriminant<abi::EntityCall>),
+    Tile(Discriminant<abi::TileCall>),
+    Lifecycle(Discriminant<abi::Lifecycle>),
+    Event(abi::EventKind),
+    Other(Discriminant<GuestCall>),
+}
+
+impl CallKind
+{
+    fn of(call: &GuestCall) -> Self
+    {
+        match call
+        {
+            GuestCall::Block { call, .. } => Self::Block(discriminant(call)),
+            GuestCall::Item { call, .. } => Self::Item(discriminant(call)),
+            GuestCall::Entity { call, .. } => Self::Entity(discriminant(call)),
+            GuestCall::Tile { call, .. } => Self::Tile(discriminant(call)),
+            GuestCall::Lifecycle(lifecycle) => Self::Lifecycle(discriminant(lifecycle)),
+            GuestCall::Event { event, .. } => Self::Event(event.kind),
+            other => Self::Other(discriminant(other)),
+        }
+    }
+}
+
+// one kind of guest call's share of the time since the profiler last cleared it
+#[derive(Clone, Debug)]
+pub struct KindTime
+{
+    pub m_label: String,
+    pub m_calls: u64,
+    pub m_time: Duration,
+}
+
+// the call's kind for people, as Block Brightness or Event living_death
+fn label(call: &GuestCall) -> String
+{
+    let inner: Option<String> = match call
+    {
+        GuestCall::Block { call, .. } => Some(variant(&format!("{call:?}"))),
+        GuestCall::Item { call, .. } => Some(variant(&format!("{call:?}"))),
+        GuestCall::Entity { call, .. } => Some(variant(&format!("{call:?}"))),
+        GuestCall::Tile { call, .. } => Some(variant(&format!("{call:?}"))),
+        GuestCall::Event { event, .. } => Some(event.kind.name().to_owned()),
+        _ => None,
+    };
+
+    match inner
+    {
+        Some(inner) => format!("{} {inner}", kind(call)),
+        None => kind(call),
+    }
+}
+
+fn variant(debug: &str) -> String
+{
+    debug.split(|character: char| !character.is_ascii_alphanumeric()).next().unwrap_or_default().to_owned()
+}
+
 // runs when the epoch deadline passes and judges the innermost entry by its own time
 fn deadline(mut state: StoreHookState<'_, HostState>) -> wasmtime::Result<UpdateDeadline>
 {
@@ -272,6 +338,7 @@ pub struct ModInstance
     m_exports: Exports,
     m_nanos: Cell<u64>,
     m_calls: Cell<u64>,
+    m_kinds: RefCell<HashMap<CallKind, KindTime>>,
 }
 
 fn readGuest(memory: &Memory, context: impl wasmtime::AsContext, pointer: u32, length: u32) -> Result<Vec<u8>, String>
@@ -516,6 +583,7 @@ impl ModInstance
             m_exports: exports,
             m_nanos: Cell::new(0),
             m_calls: Cell::new(0),
+            m_kinds: RefCell::new(HashMap::new()),
         })
     }
 
@@ -547,6 +615,7 @@ impl ModInstance
         let elapsed: Duration = started.elapsed();
         self.m_nanos.set(self.m_nanos.get() + elapsed.as_nanos() as u64);
         self.m_calls.set(self.m_calls.get() + 1);
+        self.count(call, elapsed);
 
         let bytes: Vec<u8> = result.map_err(|error| format!("{error:#}"))?;
         if bytes.is_empty()
@@ -564,5 +633,37 @@ impl ModInstance
     pub fn takeProfile(&self) -> (Duration, u64)
     {
         (Duration::from_nanos(self.m_nanos.replace(0)), self.m_calls.replace(0))
+    }
+
+    // the kinds of call that used the most guest time since the last clear, most first
+    pub fn top(&self, count: usize) -> Vec<KindTime>
+    {
+        let kinds: std::cell::Ref<HashMap<CallKind, KindTime>> = self.m_kinds.borrow();
+        let mut ranked: Vec<&KindTime> = kinds.values().filter(|time| time.m_calls > 0).collect();
+        ranked.sort_by_key(|time| Reverse(time.m_time));
+        ranked.into_iter().take(count).cloned().collect()
+    }
+
+    // starts a new window and keeps the labels so counting allocates nothing
+    pub fn clearKinds(&self)
+    {
+        for time in self.m_kinds.borrow_mut().values_mut()
+        {
+            time.m_calls = 0;
+            time.m_time = Duration::ZERO;
+        }
+    }
+
+    // one map lookup a call, the label is built the first time a kind shows up
+    fn count(&self, call: &GuestCall, elapsed: Duration)
+    {
+        let mut kinds: RefMut<HashMap<CallKind, KindTime>> = self.m_kinds.borrow_mut();
+        let time: &mut KindTime = kinds.entry(CallKind::of(call)).or_insert_with(|| KindTime {
+            m_label: label(call),
+            m_calls: 0,
+            m_time: Duration::ZERO,
+        });
+        time.m_calls += 1;
+        time.m_time += elapsed;
     }
 }

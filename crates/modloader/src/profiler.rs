@@ -1,5 +1,6 @@
 use crate::state;
 use crate::state::ModRuntime;
+use crate::wasm::KindTime;
 use serde::Deserialize;
 use std::cell::{RefCell, RefMut};
 use std::collections::{HashMap, VecDeque};
@@ -8,6 +9,9 @@ use std::time::Duration;
 
 const WINDOW_TICKS: usize = 20;
 const CONFIG_FILE: &str = "loader.toml";
+const MILLIS_PER_SECOND: f64 = 1000.0;
+// the kinds of guest call a budget warning names
+const TOP_KINDS: usize = 3;
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
 #[serde(rename_all = "snake_case")]
@@ -76,12 +80,14 @@ fn watchdog() -> Watchdog
     loaded
 }
 
-fn act(modIndex: usize, milliseconds: f64, rule: &Watchdog) -> bool
+fn act(modIndex: usize, milliseconds: f64, top: &[KindTime], rule: &Watchdog) -> bool
 {
     let modId: String = state::modId(modIndex);
     let message: String = format!(
-        "used {milliseconds:.1} ms of guest time per tick for {} ticks, budget {} ms",
-        rule.strikes, rule.tick_budget_ms
+        "used {milliseconds:.1} ms of guest time per tick for {} ticks, budget {} ms{}",
+        rule.strikes,
+        rule.tick_budget_ms,
+        breakdown(top)
     );
 
     match rule.action
@@ -107,6 +113,24 @@ fn act(modIndex: usize, milliseconds: f64, rule: &Watchdog) -> bool
     false
 }
 
+// the guest call kinds that used the most time over the ticks the warning counts
+fn breakdown(top: &[KindTime]) -> String
+{
+    if top.is_empty()
+    {
+        return String::new();
+    }
+
+    let kinds: Vec<String> = top
+        .iter()
+        .map(|time| {
+            let milliseconds: f64 = time.m_time.as_secs_f64() * MILLIS_PER_SECOND;
+            format!("{} {} calls {milliseconds:.1} ms", time.m_label, time.m_calls)
+        })
+        .collect();
+    format!(", most time in {}", kinds.join("; "))
+}
+
 // once per tick, collects guest time per mod; true asks the server to stop
 pub fn tick() -> bool
 {
@@ -123,7 +147,7 @@ pub fn tick() -> bool
 
         let (time, calls): (Duration, u64) = instance.takeProfile();
 
-        let over: Option<f64> = PROFILER.with(|profiler| {
+        let (strikes, over): (u32, Option<f64>) = PROFILER.with(|profiler| {
             let mut profiler: RefMut<Profiler> = profiler.borrow_mut();
             let profile: &mut Profile = profiler.m_mods.entry(runtime.m_index).or_default();
             profile.m_window.push_back(time);
@@ -134,7 +158,7 @@ pub fn tick() -> bool
                 profile.m_window.pop_front();
             }
 
-            let milliseconds: f64 = time.as_secs_f64() * 1000.0;
+            let milliseconds: f64 = time.as_secs_f64() * MILLIS_PER_SECOND;
             profile.m_strikes = if milliseconds > rule.tick_budget_ms
             {
                 profile.m_strikes + 1
@@ -143,11 +167,18 @@ pub fn tick() -> bool
             {
                 0
             };
-            (profile.m_strikes == rule.strikes).then_some(milliseconds)
+            (profile.m_strikes, (profile.m_strikes == rule.strikes).then_some(milliseconds))
         });
+
+        // a tick within budget starts the window a later warning breaks down
+        if strikes == 0
+        {
+            instance.clearKinds();
+        }
+
         if let Some(milliseconds) = over
         {
-            stop |= act(runtime.m_index, milliseconds, &rule);
+            stop |= act(runtime.m_index, milliseconds, &instance.top(TOP_KINDS), &rule);
         }
     }
 
