@@ -23,8 +23,6 @@ pub enum RegistryError
     Missing(Identifier, &'static str),
     #[error("{0} in the {1} registry was already replaced by {2}, {3} cannot replace it again")]
     DoubleReplace(Identifier, &'static str, String, String),
-    #[error("the {0} registry has no free numeric ids left for {1}")]
-    Exhausted(&'static str, Identifier),
 }
 
 pub const UNASSIGNED: i32 = -1;
@@ -47,6 +45,8 @@ pub struct Registry<T>
     m_frozen: bool,
     // the values replace overwrote, given back when the replacing mod fails while loading
     m_originals: Vec<(Identifier, T)>,
+    // the rows the last freeze numbered, unnumbered again when a freeze has to start over
+    m_fresh: Vec<Identifier>,
 }
 
 impl<T> Registry<T>
@@ -60,6 +60,7 @@ impl<T> Registry<T>
             m_byNumeric: HashMap::new(),
             m_frozen: false,
             m_originals: Vec::new(),
+            m_fresh: Vec::new(),
         }
     }
 
@@ -176,26 +177,49 @@ impl<T> Registry<T>
     pub fn modded(&self) -> impl Iterator<Item = &Row<T>> { self.m_rows.iter().filter(|row| !row.m_id.isVanilla()) }
 
     // fresh numeric ids go to unassigned rows in sorted identifier order so load order never changes them
+    // the rows left without an id sort last and are returned so their owners can be failed
     pub fn freeze(
         &mut self,
         mut allocate: impl FnMut(&Identifier, &dyn Fn(i32) -> bool) -> Option<i32>,
-    ) -> Result<(), RegistryError>
+    ) -> Vec<Identifier>
     {
         let mut pending: Vec<usize> =
             (0..self.m_rows.len()).filter(|index| self.m_rows[*index].m_numeric == UNASSIGNED).collect();
         pending.sort_by(|left, right| self.m_rows[*left].m_id.cmp(&self.m_rows[*right].m_id));
 
+        let mut unplaced: Vec<Identifier> = Vec::new();
         for index in pending
         {
             let taken: &HashMap<i32, usize> = &self.m_byNumeric;
-            let numeric: i32 = allocate(&self.m_rows[index].m_id, &|candidate| taken.contains_key(&candidate))
-                .ok_or_else(|| RegistryError::Exhausted(self.m_name, self.m_rows[index].m_id.clone()))?;
+            let Some(numeric) = allocate(&self.m_rows[index].m_id, &|candidate| taken.contains_key(&candidate))
+            else
+            {
+                unplaced.push(self.m_rows[index].m_id.clone());
+                continue;
+            };
+
             self.m_rows[index].m_numeric = numeric;
             self.m_byNumeric.insert(numeric, index);
+            self.m_fresh.push(self.m_rows[index].m_id.clone());
         }
 
         self.m_frozen = true;
-        Ok(())
+        unplaced
+    }
+
+    // undoes the last freeze so it can run again once the rows that did not fit are gone
+    pub fn thaw(&mut self)
+    {
+        for id in std::mem::take(&mut self.m_fresh)
+        {
+            if let Some(index) = self.m_byId.get(&id).copied()
+            {
+                self.m_byNumeric.remove(&self.m_rows[index].m_numeric);
+                self.m_rows[index].m_numeric = UNASSIGNED;
+            }
+        }
+
+        self.m_frozen = false;
     }
 
     // rows without numbers only need the registry closed
@@ -243,7 +267,7 @@ pub trait SyncedRegistry
     fn snapshot(&self) -> BTreeMap<Identifier, i32>;
     fn contains(&self, id: &Identifier) -> bool;
     fn ownsAny(&self, owner: &str) -> bool;
-    fn reassign(&mut self, saved: &BTreeMap<Identifier, i32>, reserved: &BTreeSet<i32>);
+    fn reassign(&mut self, saved: &BTreeMap<Identifier, i32>, reserved: &BTreeSet<i32>, limit: i32) -> Vec<Identifier>;
 }
 
 impl<T> SyncedRegistry for Registry<T>
@@ -256,8 +280,9 @@ impl<T> SyncedRegistry for Registry<T>
 
     fn ownsAny(&self, owner: &str) -> bool { self.modded().any(|row| row.m_owner == owner) }
 
-    // saved ids win, modded rows whose id a saved row reserves move to the lowest free ids
-    fn reassign(&mut self, saved: &BTreeMap<Identifier, i32>, reserved: &BTreeSet<i32>)
+    // saved ids win, modded rows whose id a saved row reserves move to the lowest free ids below limit
+    // a row with no free id left stays unassigned and is returned so it is reported and never built
+    fn reassign(&mut self, saved: &BTreeMap<Identifier, i32>, reserved: &BTreeSet<i32>, limit: i32) -> Vec<Identifier>
     {
         let free: Vec<(Identifier, i32)> = self
             .modded()
@@ -273,6 +298,7 @@ impl<T> SyncedRegistry for Registry<T>
             .chain(reserved.iter().copied())
             .collect();
         let mut next: i32 = free.iter().map(|(_, numeric)| *numeric).min().unwrap_or(0);
+        let mut unplaced: Vec<Identifier> = Vec::new();
 
         for (id, _) in free
         {
@@ -281,11 +307,19 @@ impl<T> SyncedRegistry for Registry<T>
                 next += 1;
             }
 
+            if next >= limit
+            {
+                map.insert(id.clone(), UNASSIGNED);
+                unplaced.push(id);
+                continue;
+            }
+
             map.insert(id, next);
             next += 1;
         }
 
         self.remap(&map);
+        unplaced
     }
 }
 

@@ -84,10 +84,11 @@ fn missingRows(registries: &Registries, snapshot: &RegistrySnapshot) -> BTreeMap
 
 fn unregisterModded()
 {
+    // a row a remap could not place holds no game object
     let (blocks, items): (Vec<i32>, Vec<i32>) = registry::with(|registries| {
         (
-            registries.m_blocks.modded().map(|row| row.m_numeric).collect(),
-            registries.m_items.modded().map(|row| row.m_numeric).collect(),
+            registries.m_blocks.modded().map(|row| row.m_numeric).filter(|id| *id != registry::UNASSIGNED).collect(),
+            registries.m_items.modded().map(|row| row.m_numeric).filter(|id| *id != registry::UNASSIGNED).collect(),
         )
     });
     for id in blocks
@@ -248,11 +249,19 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
                 map.extend(blocks.iter().filter(|(id, _)| blockItems.contains(*id)).map(|(id, n)| (id.clone(), *n)));
             }
 
-            registry.reassign(&map, &reserved(registry.name()));
+            let limit: i32 = crate::lifecycle::range(registry.name()).map_or(i32::MAX, |(_, limit)| limit);
+            let unplaced: Vec<Identifier> = registry.reassign(&map, &reserved(registry.name()), limit);
+            for id in &unplaced
+            {
+                let reason: String = format!("no free {} id for {id}, it is not built this session", registry.name());
+                crate::state::problem(id.namespace(), "", &reason);
+            }
 
+            // the item form of a block left without an id is left without one too
             if registry.name() == "block"
             {
                 blocks = registry.snapshot();
+                blocks.extend(unplaced.into_iter().map(|id| (id, registry::UNASSIGNED)));
             }
         }
     });

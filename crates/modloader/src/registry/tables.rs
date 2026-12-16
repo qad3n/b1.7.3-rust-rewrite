@@ -272,6 +272,23 @@ impl Registries
         ]
     }
 
+    pub fn thaw(&mut self)
+    {
+        self.m_blocks.thaw();
+        self.m_items.thaw();
+        self.m_entities.thaw();
+        self.m_tileEntities.thaw();
+        self.m_recipes.thaw();
+        self.m_smelting.thaw();
+        self.m_dimensions.thaw();
+        self.m_biomes.thaw();
+
+        for registry in self.m_named.values_mut()
+        {
+            registry.thaw();
+        }
+    }
+
     pub fn rollback(&mut self, owner: &str)
     {
         self.m_blocks.rollback(owner);

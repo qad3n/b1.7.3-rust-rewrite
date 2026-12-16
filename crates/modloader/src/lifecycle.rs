@@ -3,7 +3,7 @@ use crate::content::{self, data};
 use crate::discovery::{self, Discovered};
 use crate::manifest::{SideSpec, WASM_FILE};
 use crate::paths::LoaderPaths;
-use crate::registry::{self, BlockEntry, ItemEntry, RecipeEntry, RegistryError, Row};
+use crate::registry::{self, BlockEntry, ItemEntry, RecipeEntry, Registries, Registry, Row};
 use crate::resolver::{self, Candidate, Problem, Resolution};
 use crate::state::{self, ModRuntime, Phase};
 use crate::unify::{OreRow, Unified};
@@ -32,6 +32,25 @@ pub mod ids
     pub const RECIPE_FIRST: i32 = 10000;
     pub const DIMENSION_FIRST: i32 = 2;
     pub const BIOME_FIRST: i32 = 13;
+
+    // where fresh ids of a numbered registry start and the first id past them, freeze and remap share it
+    pub struct Range
+    {
+        pub m_registry: &'static str,
+        pub m_first: i32,
+        pub m_limit: i32,
+    }
+
+    pub const RANGES: [Range; 8] = [
+        Range { m_registry: "block", m_first: BLOCK_FIRST_FREE, m_limit: BLOCK_LIMIT },
+        Range { m_registry: "item", m_first: ITEM_FIRST, m_limit: ITEM_LIMIT },
+        Range { m_registry: "entity", m_first: ENTITY_FIRST, m_limit: i32::MAX },
+        Range { m_registry: "tile_entity", m_first: TILE_ENTITY_FIRST, m_limit: i32::MAX },
+        Range { m_registry: "recipe", m_first: RECIPE_FIRST, m_limit: i32::MAX },
+        Range { m_registry: "smelting", m_first: RECIPE_FIRST, m_limit: i32::MAX },
+        Range { m_registry: "dimension", m_first: DIMENSION_FIRST, m_limit: i8::MAX as i32 },
+        Range { m_registry: "biome", m_first: BIOME_FIRST, m_limit: i32::MAX },
+    ];
 }
 
 thread_local! {
@@ -83,6 +102,13 @@ fn bindLookups()
 pub fn setBlockLimit(limit: i32) { BLOCK_LIMIT.with(|cell| cell.set(limit)); }
 
 pub fn blockLimit() -> i32 { BLOCK_LIMIT.with(std::cell::Cell::get) }
+
+// the first fresh id and the first id past the end of a numbered registry, None for one without numbers
+pub fn range(registry: &str) -> Option<(i32, i32)>
+{
+    let row: &ids::Range = ids::RANGES.iter().find(|row| row.m_registry == registry)?;
+    Some((row.m_first, row.m_limit))
+}
 
 fn physicalSide() -> SideSpec
 {
@@ -149,28 +175,78 @@ fn allocate(
     move |_, taken| (first..limit).find(|candidate| !skip(*candidate) && !taken(*candidate))
 }
 
-fn freezeRegistries() -> Result<(), RegistryError>
+// a mod with rows that do not fit below a registry's limit is failed and rolled back, then freeze starts over
+fn freezeRegistries() -> bool
 {
-    let blockLimit: i32 = blockLimit();
+    let mut failed: bool = false;
 
-    registry::with(|registries| {
-        let vanillaItems: std::collections::HashSet<i32> =
-            registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
-        // block ids above 255 must not land on a vanilla item id, the item form shares the number
-        registries.m_blocks.freeze(allocate(ids::BLOCK_FIRST_FREE, blockLimit, |id| vanillaItems.contains(&id)))?;
+    loop
+    {
+        let unplaced: Vec<(&'static str, String)> = registry::with(freezeAll);
+        if unplaced.is_empty()
+        {
+            return failed;
+        }
 
-        let blocks: std::collections::BTreeMap<Identifier, i32> = registries.m_blocks.snapshot();
-        let mut items = allocate(ids::ITEM_FIRST, ids::ITEM_LIMIT, |_| false);
-        registries.m_items.freeze(|id, taken| blocks.get(id).copied().or_else(|| items(id, taken)))?;
-        registries.m_entities.freeze(allocate(ids::ENTITY_FIRST, i32::MAX, |_| false))?;
-        registries.m_tileEntities.freeze(allocate(ids::TILE_ENTITY_FIRST, i32::MAX, |_| false))?;
-        registries.m_recipes.freeze(allocate(ids::RECIPE_FIRST, i32::MAX, |_| false))?;
-        registries.m_smelting.freeze(allocate(ids::RECIPE_FIRST, i32::MAX, |_| false))?;
-        registries.m_dimensions.freeze(allocate(ids::DIMENSION_FIRST, i8::MAX as i32, |_| false))?;
-        registries.m_biomes.freeze(allocate(ids::BIOME_FIRST, i32::MAX, |_| false))?;
-        registries.freezeNamed();
-        registries.m_fuel.freeze(|_, _| None)
-    })
+        registry::with(Registries::thaw);
+        failed = true;
+
+        let mut owners: BTreeMap<String, &'static str> = BTreeMap::new();
+        for (name, owner) in unplaced
+        {
+            owners.entry(owner).or_insert(name);
+        }
+
+        for (owner, name) in owners
+        {
+            fail(&owner, format!("ran out of {name} ids"));
+            rollback::forget(&owner);
+        }
+    }
+}
+
+// one freeze of every registry, the registry and owner of each row left without an id
+fn freezeAll(registries: &mut Registries) -> Vec<(&'static str, String)>
+{
+    let vanillaItems: std::collections::HashSet<i32> =
+        registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
+    let mut unplaced: Vec<(&'static str, String)> = Vec::new();
+
+    // block ids above 255 must not land on a vanilla item id, the item form shares the number
+    let blocks: Vec<Identifier> = registries.m_blocks.freeze(fresh("block", |id| vanillaItems.contains(&id)));
+    unplaced.extend(owners(&registries.m_blocks, blocks));
+
+    let numbered: BTreeMap<Identifier, i32> = registries.m_blocks.snapshot();
+    let mut items = fresh("item", |_| false);
+    let rows: Vec<Identifier> =
+        registries.m_items.freeze(|id, taken| numbered.get(id).copied().or_else(|| items(id, taken)));
+    unplaced.extend(owners(&registries.m_items, rows));
+
+    let rows: Vec<Identifier> = registries.m_entities.freeze(fresh("entity", |_| false));
+    unplaced.extend(owners(&registries.m_entities, rows));
+    let rows: Vec<Identifier> = registries.m_tileEntities.freeze(fresh("tile_entity", |_| false));
+    unplaced.extend(owners(&registries.m_tileEntities, rows));
+    let rows: Vec<Identifier> = registries.m_recipes.freeze(fresh("recipe", |_| false));
+    unplaced.extend(owners(&registries.m_recipes, rows));
+    let rows: Vec<Identifier> = registries.m_smelting.freeze(fresh("smelting", |_| false));
+    unplaced.extend(owners(&registries.m_smelting, rows));
+    let rows: Vec<Identifier> = registries.m_dimensions.freeze(fresh("dimension", |_| false));
+    unplaced.extend(owners(&registries.m_dimensions, rows));
+    let rows: Vec<Identifier> = registries.m_biomes.freeze(fresh("biome", |_| false));
+    unplaced.extend(owners(&registries.m_biomes, rows));
+    registries.freezeNamed();
+    unplaced
+}
+
+fn fresh(registry: &str, skip: impl Fn(i32) -> bool) -> impl FnMut(&Identifier, &dyn Fn(i32) -> bool) -> Option<i32>
+{
+    let (first, limit): (i32, i32) = range(registry).expect("every numbered registry has a row in ids::RANGES");
+    allocate(first, limit, skip)
+}
+
+fn owners<T>(registry: &Registry<T>, ids: Vec<Identifier>) -> Vec<(&'static str, String)>
+{
+    ids.iter().filter_map(|id| registry.get(id)).map(|row| (registry.name(), row.m_owner.clone())).collect()
 }
 
 fn ownerIndex(owner: &str) -> usize { state::byId(owner).map_or(usize::MAX, |runtime| runtime.m_index) }
@@ -228,6 +304,7 @@ fn buildRegistered()
             .m_blocks
             .rows()
             .filter(|row| !row.m_id.isVanilla() || row.m_replacedBy.is_some())
+            .filter(|row| row.m_numeric != registry::UNASSIGNED)
             .map(|row| (row.m_id.clone(), row.m_replacedBy.clone().unwrap_or_else(|| row.m_owner.clone())))
             .collect()
     });
@@ -237,7 +314,12 @@ fn buildRegistered()
     }
 
     let itemIds: Vec<(Identifier, String)> = registry::with(|registries| {
-        registries.m_items.modded().map(|row| (row.m_id.clone(), row.m_owner.clone())).collect()
+        registries
+            .m_items
+            .modded()
+            .filter(|row| row.m_numeric != registry::UNASSIGNED)
+            .map(|row| (row.m_id.clone(), row.m_owner.clone()))
+            .collect()
     });
     for (id, owner) in itemIds
     {
@@ -624,9 +706,9 @@ fn start(paths: &LoaderPaths)
     atlas::assign();
     log::debug(log::LOADER, &format!("register phase took {}", took(stage)));
 
-    if let Err(error) = freezeRegistries()
+    if freezeRegistries() && side::isClient()
     {
-        state::problem(log::LOADER, "", &error.to_string());
+        installPacks();
     }
 
     state::setPhase(Phase::Frozen);
