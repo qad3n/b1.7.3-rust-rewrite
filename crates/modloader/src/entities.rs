@@ -606,6 +606,7 @@ pub fn create(entityType: &Rc<EntityType>, world: Option<Rc<World>>) -> Rc<Entit
         && entity.instanceOf("EntityLiving")
     {
         entity_living::fields(&entity).m_health.set(health);
+        crate::attributes::setMaxHealth(&entity, health);
     }
 
     if let Some(speed) = entityType.m_spec.speed
@@ -962,8 +963,13 @@ pub fn writeData(entity: &Entity, nbt: &NBTTagCompound)
     nbt.setCompoundTag(MOD_DATA, &compound);
 }
 
-pub fn readData(entity: &Entity, nbt: &NBTTagCompound)
+pub fn readData(entity: &Rc<Entity>, nbt: &NBTTagCompound)
 {
+    if let Some(health) = typeOf(entity).and_then(|entityType| entityType.m_spec.health)
+    {
+        crate::attributes::keepMaxHealth(entity, health);
+    }
+
     if !nbt.hasKey(MOD_DATA)
     {
         return;

@@ -7,6 +7,8 @@ use mod_protocol::abi::ModifierOperation;
 use mod_protocol::spec::AttributeSpec;
 use std::rc::Rc;
 
+const HEALTH_MODIFIER: &str = "loader:max_health";
+
 pub fn register(id: Identifier, spec: AttributeSpec) -> Result<(), String>
 {
     if spec.min > spec.max || !(spec.min..=spec.max).contains(&spec.default)
@@ -61,20 +63,33 @@ pub fn setMaxHealth(entity: &Rc<Entity>, health: i32)
         return;
     };
 
-    let id: &str = "loader:max_health";
     let extra: i32 = health - attribute::VANILLA_MAX_HEALTH;
     match extra
     {
-        0 => living.m_attributes.remove(Attribute::MAX_HEALTH, id),
+        0 => living.m_attributes.remove(Attribute::MAX_HEALTH, HEALTH_MODIFIER),
         _ => living.m_attributes.set(Modifier {
             m_attribute: Attribute::MAX_HEALTH,
-            m_id: id.to_owned(),
+            m_id: HEALTH_MODIFIER.to_owned(),
             m_amount: extra as f64,
             m_operation: Operation::Add,
         }),
     }
 
     syncOwn(entity);
+}
+
+// a save from before spec health raised max health can hold other modifiers but not this one
+pub fn keepMaxHealth(entity: &Rc<Entity>, health: i32)
+{
+    let missing: bool = entity
+        .m_ext
+        .living()
+        .is_some_and(|living| living.m_attributes.modifiers().iter().all(|modifier| modifier.m_id != HEALTH_MODIFIER));
+
+    if missing
+    {
+        setMaxHealth(entity, health);
+    }
 }
 
 pub fn remove(entity: &Rc<Entity>, attribute: &Identifier, modifier: &Identifier) -> Result<(), String>
