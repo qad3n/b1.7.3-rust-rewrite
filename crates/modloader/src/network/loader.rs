@@ -300,6 +300,7 @@ fn tileData(message: super::sync::TileData)
 
     if let Some(tile) = world.getBlockTileEntity(message.pos.x, message.pos.y, message.pos.z)
         && let Some(ext) = tile.tryExt::<crate::tiles::ModTileExt>()
+        && crate::tiles::placed(&tile)
     {
         *ext.m_data.borrow_mut() = message.data;
         world.markBlockNeedsUpdate(message.pos.x, message.pos.y, message.pos.z);

@@ -53,7 +53,9 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
 
 fn modTile(world: &World, pos: BlockPos) -> Option<Rc<TileEntity>>
 {
-    world.getBlockTileEntity(pos.x, pos.y, pos.z).filter(|tile| tile.tryExt::<ModTileExt>().is_some())
+    world
+        .getBlockTileEntity(pos.x, pos.y, pos.z)
+        .filter(|tile| tile.tryExt::<ModTileExt>().is_some() && tiles::placed(tile))
 }
 
 // a mod tile's answer to a transfer its behavior handles, None when the block has no such tile

@@ -2,11 +2,12 @@ use crate::host::context::{blockCtx, withWorld};
 use crate::state;
 use crate::state::ModRuntime;
 use common::nbt::{NBTBase, NBTTagCompound};
+use common::world::ChunkPosition;
 use game::block::{Block, BlockClass};
 use game::entity::Entity;
 use game::item::ItemStack;
 use game::tileentity::{TILE_ENTITY, TileEntity, TileEntityClass};
-use game::world::World;
+use game::world::{Chunk, World};
 use jvm::string::JString;
 use mod_protocol::Identifier;
 use mod_protocol::abi::{BlockPos, GuestCall, TileCall};
@@ -212,15 +213,57 @@ pub(crate) fn wants(tile: &TileEntity, method: TileMethod) -> bool
     ext(tile).m_type.m_spec.behavior.as_ref().is_some_and(|behavior| behavior.methods.contains(&method))
 }
 
+// a client runs no block removal so a tile can outlive its block there, beta keeps it but mods never see it
+pub fn placed(tile: &Rc<TileEntity>) -> bool
+{
+    let (Some(world), Some(own)) = (tile.m_worldObj.get(), tile.tryExt::<ModTileExt>())
+    else
+    {
+        return false;
+    };
+
+    // the side that owns the world removes a tile with its block, even before the mod's removed call ends
+    if !world.m_multiplayerWorld.get()
+    {
+        return true;
+    }
+
+    let (x, y, z): (i32, i32, i32) = (tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get());
+    let block: i32 = world.getBlockId(x, y, z);
+    // an unbound container holds whatever tile was set on it, as a test dispenser does
+    let holds: bool = match forBlock(block)
+    {
+        Some(tileType) => tileType.m_id == own.m_type.m_id,
+        None => Block::isBlockContainer(block),
+    };
+    holds && filed(&world, tile)
+}
+
+// the chunk's own entry at the place, read without the tile creation getBlockTileEntity runs on a miss
+fn filed(world: &World, tile: &Rc<TileEntity>) -> bool
+{
+    let (x, y, z): (i32, i32, i32) = (tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get());
+    let chunk: Rc<Chunk> = world.getChunkFromChunkCoords(x >> 4, z >> 4);
+    let position: ChunkPosition = ChunkPosition::new(x & 15, y, z & 15);
+    let found: Option<Rc<TileEntity>> = chunk.m_chunkTileEntityMap.with(|map| map.get(&position));
+    !tile.isRemoved() && found.is_some_and(|found| Rc::ptr_eq(&found, tile))
+}
+
 fn tick(this: &Rc<TileEntity>)
 {
+    let world: Rc<World> = this.world();
+    let (x, y, z): (i32, i32, i32) = (this.m_xCoord.get(), this.m_yCoord.get(), this.m_zCoord.get());
+    // a tile without its block only stops, beta keeps it and a drop here could take a live tile with it
+    if !placed(this)
+    {
+        return;
+    }
+
     if !wants(this, TileMethod::Tick)
     {
         return;
     }
 
-    let world: Rc<World> = this.world();
-    let (x, y, z): (i32, i32, i32) = (this.m_xCoord.get(), this.m_yCoord.get(), this.m_zCoord.get());
     let block: i32 = world.getBlockId(x, y, z);
     callTile(this, TileCall::Tick { ctx: blockCtx(&world, block, x, y, z) });
 }

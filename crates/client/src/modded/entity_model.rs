@@ -536,6 +536,11 @@ impl crate::render::tile::TileEntitySpecialRenderer for ModTileRenderer
             return;
         };
 
+        if !modloader::tiles::placed(tile)
+        {
+            return;
+        }
+
         let pose: Pose = match modloader::tiles::pose(tile, tickDelta)
         {
             Some(pose) => pose,

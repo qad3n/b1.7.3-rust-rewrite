@@ -388,7 +388,7 @@ pub fn tile(world: &game::world::World, pos: mod_protocol::abi::BlockPos) -> Opt
 {
     let tile: Rc<TileEntity> = world.getBlockTileEntity(pos.x, pos.y, pos.z)?;
     tile.tryExt::<crate::tiles::ModTileExt>()?;
-    Some(tile)
+    crate::tiles::placed(&tile).then_some(tile)
 }
 
 // drops what a mod that failed while loading added here

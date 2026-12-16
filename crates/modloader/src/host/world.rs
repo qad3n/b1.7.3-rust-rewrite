@@ -76,6 +76,11 @@ fn modTile(dimension: i32, pos: BlockPos) -> Result<Rc<TileEntity>, String>
         return Err(format!("the tile entity at {pos:?} is not a mod tile entity"));
     }
 
+    if !tiles::placed(&tile)
+    {
+        return Err(format!("no tile entity at {pos:?}, the one left there lost its block"));
+    }
+
     Ok(tile)
 }
 
