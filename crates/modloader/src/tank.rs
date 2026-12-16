@@ -78,7 +78,9 @@ pub fn fill(world: &World, pos: BlockPos, face: i32, stack: &FluidStack, simulat
     }
 
     let amount: i32 = now.map_or(0, |now| now.amount);
-    let taken: i32 = stack.amount.clamp(0, tank.m_spec.capacity - amount);
+    // a world saved before a mod lowered the capacity can hold more than the tank takes now
+    let room: i32 = (tank.m_spec.capacity - amount).max(0);
+    let taken: i32 = stack.amount.clamp(0, room);
     let filled: FluidStack = FluidStack { fluid: stack.fluid.clone(), amount: amount + taken };
     if taken > 0
         && !simulate

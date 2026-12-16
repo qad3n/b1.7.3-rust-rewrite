@@ -39,6 +39,11 @@ pub fn declare(owner: &str, name: Identifier, spec: AttachmentSpec) -> Result<()
         return Err(format!("{name} is outside the namespace {owner}"));
     }
 
+    if spec.kept && !spec.saved
+    {
+        return Err(format!("attachment {name} is kept through death but not saved, declare it saved as well"));
+    }
+
     DECLARED.with(|declared| {
         let mut declared = declared.borrow_mut();
         if declared.contains_key(&name)
