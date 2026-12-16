@@ -1,5 +1,5 @@
 use super::context::{self, entityInfo, stackData, stackFrom};
-use super::{ok, unit, whole};
+use super::{area, ok, unit, whole};
 use crate::network::loader;
 use crate::network::loader::{Particle, Sound};
 use crate::state::ModRuntime;
@@ -503,7 +503,8 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Entity(EntityRequest::EntitiesAlong { world: dimension, from, to, radius, exclude }) =>
         {
-            ok(world(dimension), |world| {
+            let bounded: Result<(), String> = area::check(from, to).and_then(|()| area::radius(radius));
+            ok(bounded.and_then(|()| world(dimension)), |world| {
                 let start: Rc<Vec3D> = game::math::Vec3D::createVector(from[0], from[1], from[2]);
                 let end: Rc<Vec3D> = game::math::Vec3D::createVector(to[0], to[1], to[2]);
                 let sweep: Rc<AxisAlignedBB> = AxisAlignedBB::getBoundingBoxFromPool(
@@ -751,7 +752,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Entity(EntityRequest::EntitiesNear { world: dimension, pos, radius }) =>
         {
-            ok(world(dimension), |world| {
+            ok(area::radius(radius).and_then(|()| world(dimension)), |world| {
                 let bounds: Rc<AxisAlignedBB> = AxisAlignedBB::getBoundingBoxFromPool(
                     pos[0] - radius,
                     pos[1] - radius,
@@ -1277,7 +1278,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::World(WorldRequest::Explode { world: dimension, pos, power }) =>
         {
-            unit(world(dimension).map(|world| {
+            unit(area::power(power).and_then(|()| world(dimension)).map(|world| {
                 world.createExplosion(None, pos[0], pos[1], pos[2], power);
             }))
         }

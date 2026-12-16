@@ -136,7 +136,12 @@ pub fn handle(call: HostCall) -> HostReply
 
         HostCall::World(WorldRequest::ExplodeWith { world: dimension, at, power, drop, damage, fire }) =>
         {
-            unit(world(dimension).and_then(|world| explode(&world, at, power, drop, damage, fire)))
+            let bounded: Result<(), String> = crate::host::area::power(power);
+            unit(
+                bounded
+                    .and_then(|()| world(dimension))
+                    .and_then(|world| explode(&world, at, power, drop, damage, fire)),
+            )
         }
 
         HostCall::World(WorldRequest::BlockDensity { world: dimension, from, id }) =>

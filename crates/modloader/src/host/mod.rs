@@ -1,3 +1,4 @@
+pub(crate) mod area;
 mod blocks;
 pub mod context;
 mod mirror;

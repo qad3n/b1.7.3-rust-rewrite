@@ -271,6 +271,11 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         ),
         HostCall::Worldgen(WorldgenRequest::FindStructures { world, min, max, structure }) =>
         {
+            if let Err(reason) = crate::host::area::blocks(min, max)
+            {
+                return HostReply::Error(reason);
+            }
+
             match context::world(world)
             {
                 Some(world) => HostReply::Starts(structures::find(&world, min, max, structure.as_ref())),

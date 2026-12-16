@@ -730,7 +730,7 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Entity(EntityRequest::EntitiesIn { world: dimension, min, max }) =>
         {
-            ok(world(dimension), |world| entitiesIn(&world, min, max))
+            ok(crate::host::area::check(min, max).and_then(|()| world(dimension)), |world| entitiesIn(&world, min, max))
         }
 
         HostCall::Inventory(InventoryRequest::InventorySize { world: dimension, pos }) =>
