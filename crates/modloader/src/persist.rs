@@ -3,7 +3,7 @@ use mod_protocol::wire;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -14,6 +14,8 @@ const PROBE: &str = "loader_probe";
 thread_local! {
     // mod id and key to bytes for the world in play, loaded on world load and written on save
     static WORLD_DATA: RefCell<BTreeMap<String, Vec<u8>>> = const { RefCell::new(BTreeMap::new()) };
+    // files a newer loader wrote, left as they are and never saved over while this process runs
+    static NEWER: RefCell<BTreeSet<PathBuf>> = const { RefCell::new(BTreeSet::new()) };
 }
 
 // the world folder is the parent of its data folder, which the save handler already knows
@@ -51,24 +53,48 @@ fn setAside(path: &Path, reason: &str)
     crate::state::problem(crate::log::LOADER, &name, &message);
 }
 
-fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, String>
+// a newer loader may still read what this one cannot, so its files are never moved or replaced
+fn keepNewer(path: &Path, reason: &str)
 {
+    let added: bool = NEWER.with(|newer| newer.borrow_mut().insert(path.to_path_buf()));
+    if !added
+    {
+        return;
+    }
+
+    let name: String = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    let message: String = format!("{} {reason}, left untouched and not saved until the game restarts", path.display());
+
+    crate::log::error(crate::log::LOADER, &message);
+    crate::state::problem(crate::log::LOADER, &name, &message);
+}
+
+enum Unusable
+{
+    Newer(String),
+    Broken(String),
+}
+
+fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, Unusable>
+{
+    let broken = |error: wire::WireError| Unusable::Broken(format!("does not decode: {error}"));
     let Some(payload) = bytes.strip_prefix(&format::MAGIC)
     else
     {
         // written before files had a header
-        return wire::decode(bytes).map_err(|error| format!("does not decode: {error}"));
+        return wire::decode(bytes).map_err(broken);
     };
 
     match payload.split_first()
     {
-        Some((version, body)) if *version <= format::VERSION =>
+        Some((version, body)) if *version <= format::VERSION => wire::decode(body).map_err(broken),
+
+        Some((version, _)) =>
         {
-            wire::decode(body).map_err(|error| format!("does not decode: {error}"))
+            Err(Unusable::Newer(format!("has format {version}, this loader reads up to {}", format::VERSION)))
         }
 
-        Some((version, _)) => Err(format!("has format {version}, this loader reads up to {}", format::VERSION)),
-        None => Err("ends after its first bytes".to_owned()),
+        None => Err(Unusable::Broken("ends after its first bytes".to_owned())),
     }
 }
 
@@ -94,7 +120,13 @@ pub fn loadFrom<T: DeserializeOwned>(dir: &Path, name: &str) -> Option<T>
     {
         Ok(value) => Some(value),
 
-        Err(reason) =>
+        Err(Unusable::Newer(reason)) =>
+        {
+            keepNewer(&path, &reason);
+            None
+        }
+
+        Err(Unusable::Broken(reason)) =>
         {
             setAside(&path, &reason);
             None
@@ -104,6 +136,13 @@ pub fn loadFrom<T: DeserializeOwned>(dir: &Path, name: &str) -> Option<T>
 
 pub fn saveTo<T: Serialize>(dir: &Path, name: &str, value: &T) -> std::io::Result<()>
 {
+    let target: PathBuf = dir.join(name);
+    if NEWER.with(|newer| newer.borrow().contains(&target))
+    {
+        crate::log::debug(crate::log::LOADER, &format!("{} is from a newer loader, not saved", target.display()));
+        return Ok(());
+    }
+
     std::fs::create_dir_all(dir)?;
 
     let mut bytes: Vec<u8> = Vec::with_capacity(format::HEADER);
@@ -114,7 +153,7 @@ pub fn saveTo<T: Serialize>(dir: &Path, name: &str, value: &T) -> std::io::Resul
     // written beside the target and renamed so a crash never leaves half a file
     let temp: PathBuf = dir.join(format!("{name}.tmp"));
     std::fs::write(&temp, bytes)?;
-    std::fs::rename(temp, dir.join(name))
+    std::fs::rename(temp, target)
 }
 
 pub fn load<T: DeserializeOwned>(world: &World, name: &str) -> Option<T> { loadFrom(&loaderDir(world)?, name) }

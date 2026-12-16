@@ -61,10 +61,30 @@ pub fn resolve(name: &str, properties: &[(String, String)], block: i32, meta: i3
 
         registry::with(|registries| registries.blockId(&id)).map(|numeric| (numeric, meta))
     });
-    if known.is_none()
+    if known.is_some()
     {
-        UNKNOWN.with(|unknown| unknown.borrow_mut().insert((block, meta), (name.to_owned(), properties.to_vec())));
+        return known;
     }
 
-    known
+    // the saved id may hold another block now, which must not take this one's place
+    let taken: bool = registry::with(|registries| registries.m_blocks.byNumeric(block).is_some());
+    let placeholder: Option<i32> = if taken
+    {
+        crate::remap::placeholderFor(name)
+    }
+    else
+    {
+        None
+    };
+    if taken && placeholder.is_none()
+    {
+        crate::log::warn(
+            crate::log::LOADER,
+            &format!("no free id for a placeholder of {name}, it loads as block {block}"),
+        );
+    }
+
+    let at: i32 = placeholder.unwrap_or(block);
+    UNKNOWN.with(|unknown| unknown.borrow_mut().insert((at, meta), (name.to_owned(), properties.to_vec())));
+    placeholder.map(|numeric| (numeric, meta))
 }

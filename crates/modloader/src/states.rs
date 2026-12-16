@@ -308,6 +308,8 @@ pub fn mismatches(server: Option<&BTreeMap<Identifier, i32>>) -> Vec<String>
 
 // blocks without named states, vanilla ones included, report their metadata under this property
 pub const META_PROPERTY: &str = "meta";
+// raw metadata on a hidden page names that page too, so it loads back on the same id
+pub const PAGE_PROPERTY: &str = "page";
 
 pub fn describe(numeric: i32, meta: i32) -> Option<StateData>
 {
@@ -317,10 +319,19 @@ pub fn describe(numeric: i32, meta: i32) -> Option<StateData>
         return Some(StateData { block, properties });
     }
 
-    let block: Identifier = STATE
-        .with(|state| state.borrow().m_pages.get(&numeric).map(|(block, _)| block.clone()))
+    let paged: Option<(Identifier, usize)> = STATE.with(|state| state.borrow().m_pages.get(&numeric).cloned());
+    let block: Identifier = paged
+        .as_ref()
+        .map(|(block, _)| block.clone())
         .or_else(|| registry::with(|registries| registries.m_blocks.byNumeric(numeric).map(|row| row.m_id.clone())))?;
-    Some(StateData { block, properties: BTreeMap::from([(META_PROPERTY.to_owned(), meta.to_string())]) })
+    let mut properties: BTreeMap<String, String> = BTreeMap::from([(META_PROPERTY.to_owned(), meta.to_string())]);
+
+    if let Some((_, page)) = paged.filter(|(_, page)| *page > 0)
+    {
+        properties.insert(PAGE_PROPERTY.to_owned(), page.to_string());
+    }
+
+    Some(StateData { block, properties })
 }
 
 // air has no registry row, block 0 by name in both directions
@@ -340,10 +351,12 @@ pub fn resolve(state: &StateData) -> Option<(i32, i32)>
     {
         return locate(&state.block, table.index(&state.properties));
     }
+    // a saved state from before pages were named has no page and loads on the base id as it always did
+    let page: usize = state.properties.get(PAGE_PROPERTY).and_then(|page| page.parse().ok()).unwrap_or(0);
     if let Some(meta) = state.properties.get(META_PROPERTY).and_then(|meta| meta.parse::<i32>().ok())
-        && let Some((base, _)) = locate(&state.block, 0)
+        && let Some((numeric, _)) = locate(&state.block, page * pages::STATES_PER_ID)
     {
-        return Some((base, meta & 15));
+        return Some((numeric, meta & 15));
     }
 
     let numeric: i32 = registry::with(|registries| registries.blockId(&state.block))?;

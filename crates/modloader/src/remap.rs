@@ -101,6 +101,11 @@ fn unregisterModded()
         Item::unregister(id);
     }
 
+    unregisterPlaceholders();
+}
+
+fn unregisterPlaceholders()
+{
     for (kind, id) in PLACEHOLDERS.with(|set| std::mem::take(&mut *set.borrow_mut()))
     {
         if kind == "block"
@@ -110,6 +115,13 @@ fn unregisterModded()
 
         Item::unregister(id);
     }
+}
+
+// a world without a saved map holds nothing of a removed mod, so the last world's placeholders must not follow it
+fn forgetMissing()
+{
+    MISSING_ROWS.with(|rows| rows.borrow_mut().clear());
+    unregisterPlaceholders();
 }
 
 fn placeholders(missing: &BTreeMap<String, BTreeMap<Identifier, i32>>)
@@ -134,6 +146,35 @@ fn placeholders(missing: &BTreeMap<String, BTreeMap<Identifier, i32>>)
             PLACEHOLDERS.with(|set| set.borrow_mut().insert(("item".to_owned(), *numeric)));
         }
     }
+}
+
+// a saved block no mod knows whose old id now holds other content gets a placeholder of its own on a free id
+pub(crate) fn placeholderFor(name: &str) -> Option<i32>
+{
+    let id: Identifier = Identifier::parse(name).ok()?;
+    let kept: Option<i32> = MISSING_ROWS.with(|rows| rows.borrow().get("block")?.get(&id).copied());
+    if kept.is_some()
+    {
+        return kept;
+    }
+
+    let missing: BTreeSet<i32> =
+        MISSING_ROWS.with(|rows| rows.borrow().values().flat_map(|rows| rows.values().copied()).collect());
+    let numeric: i32 = registry::with(|registries| {
+        (crate::lifecycle::ids::BLOCK_FIRST_FREE..crate::lifecycle::ids::BLOCK_LIMIT).find(|candidate| {
+            registries.m_blocks.byNumeric(*candidate).is_none()
+                && registries.m_items.byNumeric(*candidate).is_none()
+                && Block::byId(*candidate).is_none()
+                && Item::byId(*candidate).is_none()
+                && !missing.contains(candidate)
+        })
+    })?;
+
+    let rows: BTreeMap<String, BTreeMap<Identifier, i32>> =
+        BTreeMap::from([("block".to_owned(), BTreeMap::from([(id.clone(), numeric)]))]);
+    placeholders(&rows);
+    MISSING_ROWS.with(|kept| kept.borrow_mut().entry("block".to_owned()).or_default().insert(id, numeric));
+    Some(numeric)
 }
 
 // a mod renames its own content through [remap] old = "new" in mod.toml
@@ -236,6 +277,7 @@ pub fn preload(worldDir: &std::path::Path)
     let Some(saved) = saved
     else
     {
+        forgetMissing();
         return;
     };
 
@@ -294,6 +336,11 @@ pub fn onWorldLoad(world: &Rc<World>)
     if let Some(saved) = saved.as_ref().filter(|saved| **saved != snapshot() && Some(*saved) != preloaded.as_ref())
     {
         applySaved(persist::worldDir(world).as_deref(), saved);
+    }
+
+    if saved.is_none()
+    {
+        forgetMissing();
     }
 
     if let Err(error) = persist::save(world, REGISTRY_FILE, &snapshot())
