@@ -494,10 +494,10 @@ pub fn keep()
 
 fn start(paths: &LoaderPaths)
 {
-    crate::energy::declareStore();
-    crate::tank::declareStore();
-
     let started: Instant = Instant::now();
+
+    // a keeper start after a vanilla start finds the same files again
+    state::clearProblems();
 
     log::info(log::LOADER, &format!("loading mods from {}", paths.m_mods.display()));
 
@@ -532,6 +532,15 @@ fn start(paths: &LoaderPaths)
     state::setSkipped(resolution.m_skipped.clone());
     state::setUnmatched(resolution.m_unmatched.clone());
 
+    // a folder of mods that all failed to resolve plays vanilla, the mods screen still lists why
+    if resolution.m_order.is_empty() && !state::isKeeper()
+    {
+        log::info(log::LOADER, &format!("no mod in {} could load, playing vanilla", paths.m_mods.display()));
+        return;
+    }
+
+    crate::energy::declareStore();
+    crate::tank::declareStore();
 
     let mut found: Vec<Option<Discovered>> = found.into_iter().map(Some).collect();
     let mut runtimes: Vec<ModRuntime> = Vec::new();

@@ -200,6 +200,8 @@ pub fn problems() -> Vec<Problem> { PROBLEMS.with(|list| list.borrow().clone()) 
 
 pub fn addProblems(found: Vec<Problem>) { PROBLEMS.with(|list| list.borrow_mut().extend(found)); }
 
+pub fn clearProblems() { PROBLEMS.with(|list| list.borrow_mut().clear()); }
+
 pub fn setUnmatched(unmatched: Vec<(String, String)>) { UNMATCHED.with(|list| *list.borrow_mut() = unmatched); }
 
 // whether a mod may see another as loaded, an optional dependency out of range reads as absent
