@@ -442,14 +442,13 @@ impl EntityTrackerEntry
         if tracked.instanceOf("EntityFallingSand")
         {
             let blockID: i32 = entity_falling_sand::fields(tracked).m_blockID.get();
-            if blockID == Block::SAND
-            {
-                return Box::new(Packet23VehicleSpawn::new(tracked, 70));
-            }
             if blockID == Block::GRAVEL
             {
                 return Box::new(Packet23VehicleSpawn::new(tracked, 71));
             }
+
+            // rewrite: a mod block on the sand or gravel template falls as sand and the loader sends its block
+            return Box::new(Packet23VehicleSpawn::new(tracked, 70));
         }
 
         if tracked.instanceOf("EntityPainting")

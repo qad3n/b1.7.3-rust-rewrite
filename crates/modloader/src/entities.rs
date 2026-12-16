@@ -1197,6 +1197,17 @@ pub fn sendSynced(entity: &Rc<Entity>, player: &Rc<Entity>)
 {
     crate::attach::entitySight(entity, player);
 
+    // a mod block falling from the sand or gravel template spawns as vanilla sand so its real block follows
+    let disguised: bool = typeOf(entity).is_none()
+        && movingMessage(entity).is_some_and(|message| {
+            message.block != game::block::Block::SAND && message.block != game::block::Block::GRAVEL
+        });
+
+    if disguised
+    {
+        sendMovingBlock(entity, player);
+    }
+
     let channel: Identifier = crate::network::loader::id(crate::network::loader::ENTITY_SYNCED);
 
     for (owner, data) in allSynced(entity).into_iter().filter(|(_, bytes)| !bytes.is_empty())
