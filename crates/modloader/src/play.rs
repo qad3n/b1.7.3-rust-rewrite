@@ -146,7 +146,7 @@ pub fn tick(pre: bool) -> bool
 
     if pre
     {
-        crate::behavior::clearConnections();
+        crate::behavior::clearAnswers();
         crate::unify::tick();
     }
     else
@@ -180,7 +180,7 @@ pub fn clientTick()
 {
     if active()
     {
-        crate::behavior::clearConnections();
+        crate::behavior::clearAnswers();
         crate::network::loader::flushPendingSpawns();
         crate::movement::send();
         events::post(EventKind::ClientTick, EventData::Empty);

@@ -235,6 +235,9 @@ type SpriteKey = (i32, i32, i32, bool);
 thread_local! {
     // connection masks answered this tick by place, models and collision ask many times a tick
     static CONNECTIONS: RefCell<HashMap<Place, u8>> = RefCell::new(HashMap::new());
+    // brightness answered this tick by place block and light, the dig overlay and chunk rebuilds ask it per face and
+    // frame
+    static BRIGHTNESS: RefCell<HashMap<(Place, i32, u32), f32>> = RefCell::new(HashMap::new());
     // the stack a name, icon or tooltip call is about, StackRef::Hooked reads it
     static HOOKED: RefCell<Option<Rc<ItemStack>>> = const { RefCell::new(None) };
     // face sprites the guest answered under the content generation held first, chunk rebuilds, the dig overlay, held
@@ -254,7 +257,11 @@ pub fn asking<T>(stack: &Rc<ItemStack>, run: impl FnOnce() -> T) -> T
 pub fn hooked() -> Option<Rc<ItemStack>> { HOOKED.with(|hooked| hooked.borrow().clone()) }
 
 // every tick starts with fresh answers, so neighbours that changed show next tick at the latest
-pub fn clearConnections() { CONNECTIONS.with(|cache| cache.borrow_mut().clear()); }
+pub fn clearAnswers()
+{
+    CONNECTIONS.with(|cache| cache.borrow_mut().clear());
+    BRIGHTNESS.with(|cache| cache.borrow_mut().clear());
+}
 
 // a mod that failed answers nothing now, so its blocks fall back to their spec textures
 pub fn clearSprites() { SPRITES.with(|cache| cache.borrow_mut().1.clear()); }
@@ -305,12 +312,21 @@ pub fn connections(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i3
 fn brightness(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> f32
 {
     let base: f32 = (parent(this).getBlockBrightness)(this, world, x, y, z);
+    let ctx: BlockCtx = accessCtx(this, world, x, y, z);
+    // the world only changes in a tick so frames between two ticks get the same answer
+    let key: (Place, i32, u32) = ((ctx.world, crate::side::isServer(), x, y, z), this.m_blockID, base.to_bits());
+    if let Some(shown) = BRIGHTNESS.with(|cache| cache.borrow().get(&key).copied())
+    {
+        return shown;
+    }
 
-    match callBlock(this, None, BlockCall::Brightness { ctx: accessCtx(this, world, x, y, z), base })
+    let shown: f32 = match callBlock(this, None, BlockCall::Brightness { ctx, base })
     {
         Some(GuestReply::Float(shown)) if shown >= 0.0 => shown,
         _ => base,
-    }
+    };
+    BRIGHTNESS.with(|cache| cache.borrow_mut().insert(key, shown));
+    shown
 }
 
 fn poweringTo(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, z: i32, direction: i32) -> bool
