@@ -775,6 +775,16 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             HostReply::Entity(context::entityIn(dimension, id).map(|entity| entityInfo(&entity)))
         }
 
+        HostCall::Entity(EntityRequest::Uid { world: dimension, id }) =>
+        {
+            ok(entity(dimension, id), |entity| HostReply::Uid(crate::entities::uid(&entity)))
+        }
+
+        HostCall::Entity(EntityRequest::ByUid { uid }) =>
+        {
+            HostReply::Entity(crate::entities::byUid(uid).map(|entity| entityInfo(&entity)))
+        }
+
         HostCall::Entity(EntityRequest::EntitiesNear { world: dimension, pos, radius }) =>
         {
             ok(area::radius(radius).and_then(|()| world(dimension)), |world| {
