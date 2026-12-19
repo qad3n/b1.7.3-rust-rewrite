@@ -7,6 +7,7 @@ use crate::render::entity::render_living::{
     self, RENDER_LIVING, labelBackground, renderLivingLabel, setRenderPassModel,
 };
 use crate::render::entity::{Render, RenderClass};
+use game::block::Block;
 use game::entity::{Entity, entity_living, entity_player};
 use game::item::{Item, ItemStack, item_armor};
 use game::math::math_helper;
@@ -20,7 +21,6 @@ const ARMOR_FILENAME_PREFIX: [&str; 5] = ["cloth", "chain", "iron", "diamond", "
 const MODEL_SCALE: f32 = 0.0625;
 const LABEL_SCALE: f32 = 0.016666668;
 const LABEL_SHADOW_COLOR: i32 = 553648127;
-const BLOCK_ITEM_LIMIT: i32 = 256;
 // the untinted armor color, as armorColor gives vanilla pieces
 const WHITE: u32 = 0xFFFFFF;
 const HELMET_SLOT: i32 = 3;
@@ -285,7 +285,7 @@ fn renderEquippedItems(this: &Rc<Render>, entity: &Rc<Entity>, tickDelta: f32)
     });
 
     if let Some(itemstack) = entity_player::inventory(entity).armorItemInSlot(HELMET_SLOT)
-        && itemstack.getItem().m_shiftedIndex < BLOCK_ITEM_LIMIT
+        && Block::isBlockItem(itemstack.getItem().m_shiftedIndex)
     {
         GL11::glPushMatrix();
         modelBipedMain(this).m_bipedHead.postRender(MODEL_SCALE);
