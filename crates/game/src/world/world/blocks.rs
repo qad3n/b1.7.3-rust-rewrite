@@ -197,7 +197,7 @@ impl World
         if self.setBlockMetadata(x, y, z, metadata)
         {
             let i: i32 = self.getBlockId(x, y, z);
-            if Block::updateClients(i & 0xFF)
+            if Block::updateClients(i)
             {
                 self.notifyBlockChange(x, y, z, i);
             }
