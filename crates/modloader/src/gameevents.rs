@@ -93,6 +93,7 @@ pub fn fire(event: GameEvent<'_>) -> bool
     let line: Option<String> = gamelog::describe(&event);
     if let GameEvent::ChunkLoad { world, x, z } = &event
     {
+        crate::worlds::mendSky(world, *x, *z);
         crate::content::retrogen::backfill(world, *x, *z);
     }
 

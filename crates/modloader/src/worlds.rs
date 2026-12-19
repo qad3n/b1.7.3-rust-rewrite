@@ -18,6 +18,11 @@ mod chunk
 }
 
 const DEFAULT_GROUND: i32 = 64;
+const FULL_SKY: i32 = 15;
+// both nibbles of a sky light byte at full light
+const FULL_PAIR: i8 = -1;
+const CHUNK_SHIFT: i32 = 4;
+const CHUNK_WIDTH: i32 = 16;
 
 thread_local! {
     // one biome per mod dimension, keyed by its identifier so a remapped numeric id never picks another's biome
@@ -124,6 +129,98 @@ fn biomeFor(dimension: &ModDimension) -> Rc<BiomeGenBase>
 
     BIOMES.with(|biomes| biomes.borrow_mut().insert(dimension.m_id.clone(), Rc::clone(&biome)));
     biome
+}
+
+// true when a cell of a run of sky light nibbles is below full light
+fn dark(light: &[i8], from: usize, to: usize) -> bool
+{
+    let nibble = |index: usize| (light[index >> 1] as u8 >> ((index & 1) * 4)) & 0xF;
+    let (mut from, mut to): (usize, usize) = (from, to);
+
+    if from < to && from & 1 == 1
+    {
+        if nibble(from) as i32 != FULL_SKY
+        {
+            return true;
+        }
+
+        from += 1;
+    }
+
+    if from < to && to & 1 == 1
+    {
+        if nibble(to - 1) as i32 != FULL_SKY
+        {
+            return true;
+        }
+
+        to -= 1;
+    }
+
+    from < to && light[from >> 1..to >> 1].iter().any(|pair| *pair != FULL_PAIR)
+}
+
+// older loader builds gave mod terrain no sky light map, so a chunk saved by one can hold dark cells above its
+// columns; a loaded chunk gets full light there and every cell of it is queued once to take light from around it
+pub(crate) fn mendSky(world: &Rc<World>, chunkX: i32, chunkZ: i32)
+{
+    if !dimensions::isModded(crate::host::context::dimension(world)) || world.worldProvider().m_hasNoSky.get()
+    {
+        return;
+    }
+
+    let chunk: Rc<Chunk> = world.getChunkFromChunkCoords(chunkX, chunkZ);
+    if chunk.isEmpty()
+    {
+        return;
+    }
+
+    let height: i32 = chunk.height();
+    let skylight: Rc<NibbleArray> = chunk.skylight();
+    let mut mended: bool = false;
+
+    for x in 0..CHUNK_WIDTH
+    {
+        for z in 0..CHUNK_WIDTH
+        {
+            let top: i32 = chunk.getHeightValue(x, z);
+            let base: usize = chunk.index(x, 0, z) as usize;
+            if !skylight.m_data.with(|light| dark(light, base + top as usize, base + height as usize))
+            {
+                continue;
+            }
+
+            for y in top..height
+            {
+                skylight.setNibble(x, y, z, FULL_SKY);
+            }
+
+            mended = true;
+        }
+    }
+
+    if !mended
+    {
+        return;
+    }
+
+    chunk.m_isModified.set(true);
+    let (minX, minZ): (i32, i32) = (chunkX << CHUNK_SHIFT, chunkZ << CHUNK_SHIFT);
+
+    // one light update holds at most a vanilla chunk of cells
+    for minY in (0..height).step_by(chunk::TERRAIN_HEIGHT)
+    {
+        let maxY: i32 = (minY + chunk::TERRAIN_HEIGHT as i32).min(height) - 1;
+        world.scheduleLightingUpdate(
+            game::world::EnumSkyBlock::Sky,
+            minX,
+            minY,
+            minZ,
+            minX + CHUNK_WIDTH - 1,
+            maxY,
+            minZ + CHUNK_WIDTH - 1,
+        );
+    }
 }
 
 // fills each chunk with the dimension's block up to its ground height on bedrock, mods add the rest when populating
