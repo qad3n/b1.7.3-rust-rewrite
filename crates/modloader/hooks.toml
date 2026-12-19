@@ -847,6 +847,24 @@ result = true
 fires_in = "EntityList::createEntityFromNBT and createEntityInWorld, SpawnerAnimals::performSpawning via LoaderHooks::createEntity"
 
 [[hook]]
+name = "entity_discard"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = false
+fires_in = "Entity::discard via LoaderHooks::entityDiscarded, a spawn attempt of SpawnerAnimals::performSpawning that entered no world"
+
+[[hook]]
+name = "entity_id_reserve"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = false
+fires_in = "Entity::alloc via LoaderHooks::reserveEntityIds, before an id past those set aside on disk for the save"
+
+[[hook]]
 name = "entity_key"
 version = 1
 kind = "storage"

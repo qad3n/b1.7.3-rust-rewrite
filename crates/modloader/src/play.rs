@@ -122,7 +122,12 @@ pub fn worldLoaded(world: &Rc<World>)
         if first
         {
             crate::persist::loadWorld(world);
+            crate::entity_ids::load(world);
         }
+    }
+    else
+    {
+        crate::entity_ids::release();
     }
 
     withWorld(world, || events::post(EventKind::WorldLoad, EventData::World { world: dimension(world) }));

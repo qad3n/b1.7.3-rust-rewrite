@@ -17,6 +17,7 @@ pub mod dimensions;
 pub mod discovery;
 pub mod energy;
 pub mod entities;
+pub mod entity_ids;
 pub mod events;
 pub mod extensions;
 pub mod gameevents;

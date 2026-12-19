@@ -19,8 +19,14 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
+// rewrite: with mods loaded particles count down from here, below every id that means an entity or none
+const FIRST_EFFECT_ID: i32 = -2;
+
 thread_local! {
     static NEXT_ENTITY_ID: Cell<i32> = const { Cell::new(0) };
+    static NEXT_EFFECT_ID: Cell<i32> = const { Cell::new(FIRST_EFFECT_ID) };
+    // rewrite: the first id the loader has not set aside on disk for the open save
+    static RESERVED_UNTIL: Cell<i32> = const { Cell::new(i32::MAX) };
 }
 
 pub trait EntityExt: Any
@@ -126,6 +132,64 @@ pub struct Entity
 
 impl Entity
 {
+    pub fn nextId() -> i32 { NEXT_ENTITY_ID.with(Cell::get) }
+
+    // rewrite: the loader starts each session of a save past the ids its earlier sessions used
+    pub fn raiseNextId(first: i32) { NEXT_ENTITY_ID.with(|next| next.set(next.get().max(first))); }
+
+    // rewrite: the loader is asked for more before an id at or past this one is handed out
+    pub fn setReserved(until: i32) { RESERVED_UNTIL.with(|reserved| reserved.set(until)); }
+
+    // rewrite: an entity that entered no world gives its id back when none was handed out after it, so spawn
+    // attempts that fail use up none of the ids a save keeps apart
+    pub fn discard(&self)
+    {
+        let Some(hooks) = crate::hooks::active()
+        else
+        {
+            return;
+        };
+
+        hooks.entityDiscarded(self);
+
+        let id: i32 = self.m_entityId.get();
+        NEXT_ENTITY_ID.with(|next| {
+            if next.get() == id + 1
+            {
+                next.set(id);
+            }
+        });
+    }
+
+    // rewrite: with mods loaded a particle hands its id back, so particles never drain the ids a save can use
+    pub fn allocEffect(class: &'static EntityClass, ext: Box<dyn EntityExt>) -> Rc<Self>
+    {
+        let this: Rc<Self> = Self::alloc(class, ext);
+        if crate::hooks::active().is_none()
+        {
+            return this;
+        }
+
+        NEXT_ENTITY_ID.with(|next| next.set(this.m_entityId.get()));
+
+        let id: i32 = NEXT_EFFECT_ID.with(|next| {
+            let id: i32 = next.get();
+            next.set(
+                if id == i32::MIN
+                {
+                    FIRST_EFFECT_ID
+                }
+                else
+                {
+                    id - 1
+                },
+            );
+            id
+        });
+        this.m_entityId.set(id);
+        this
+    }
+
     pub fn alloc(class: &'static EntityClass, ext: Box<dyn EntityExt>) -> Rc<Self>
     {
         let entityId: i32 = NEXT_ENTITY_ID.with(|next| {
@@ -133,6 +197,12 @@ impl Entity
             next.set(id + 1);
             id
         });
+
+        if entityId >= RESERVED_UNTIL.with(Cell::get)
+            && let Some(hooks) = crate::hooks::active()
+        {
+            hooks.reserveEntityIds();
+        }
 
         Rc::new(Self {
             // mod content reuses a vanilla constructor with a class derived from it

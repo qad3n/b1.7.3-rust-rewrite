@@ -98,6 +98,10 @@ impl LoaderHooks for Hooks
         crate::entities::createByKey(key, world).or_else(|| crate::remap::missingEntity(key, world))
     }
 
+    fn entityDiscarded(&self, entity: &Entity) { crate::entities::release(entity); }
+
+    fn reserveEntityIds(&self) { crate::entity_ids::reserve(); }
+
     fn ownsSpawns(&self, world: &World) -> bool
     {
         crate::dimensions::hasSpawnList(crate::host::context::dimension(world))

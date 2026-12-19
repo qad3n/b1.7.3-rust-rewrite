@@ -236,6 +236,10 @@ impl SpawnerAnimals
                                 continue 'chunks;
                             }
                         }
+                        else
+                        {
+                            entityliving.discard();
+                        }
 
                         k3 += i2;
                     }

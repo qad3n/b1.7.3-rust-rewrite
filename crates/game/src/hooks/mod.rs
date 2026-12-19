@@ -214,6 +214,12 @@ pub trait LoaderHooks
 
     fn createEntity(&self, _key: &str, _world: &Rc<World>) -> Option<Rc<Entity>> { None }
 
+    // an entity that entered no world is dropped, what the loader kept for its id goes with it
+    fn entityDiscarded(&self, _entity: &Entity) {}
+
+    // the next entity id is past the ids set aside on disk for the open save
+    fn reserveEntityIds(&self) {}
+
     // a mod dimension may name what can spawn at a spot instead of its biome, as Forge's getPossibleCreatures
     fn ownsSpawns(&self, _world: &World) -> bool { false }
 

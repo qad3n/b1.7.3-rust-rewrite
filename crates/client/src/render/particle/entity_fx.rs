@@ -73,7 +73,7 @@ pub fn construct(
     velocityZ: f64,
 ) -> Rc<Entity>
 {
-    let this: Rc<Entity> = Entity::alloc(class, Box::new(FXExt { m_fx: FXFields::default(), m_extra: extra }));
+    let this: Rc<Entity> = Entity::allocEffect(class, Box::new(FXExt { m_fx: FXFields::default(), m_extra: extra }));
     Entity::init(&this, Some(Rc::clone(world)));
     this.setSize(0.2, 0.2);
     this.m_yOffset.set(this.m_height.get() / 2.0);
