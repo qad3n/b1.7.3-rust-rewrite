@@ -260,7 +260,7 @@ pub(crate) fn setBlockIDWithMetadata(
 
     if !world.worldProvider().m_hasNoSky.get()
     {
-        if Block::lightOpacity(b0 as i32 & 0xFF) != 0
+        if Block::lightOpacity(block) != 0
         {
             if y >= i
             {
@@ -314,7 +314,7 @@ pub(crate) fn setBlockID(this: &Rc<Chunk>, localX: i32, y: i32, localZ: i32, blo
 
     this.data().setNibble(localX, y, localZ, 0);
 
-    if Block::lightOpacity(b0 as i32 & 0xFF) != 0
+    if Block::lightOpacity(block) != 0
     {
         if y >= i
         {
