@@ -329,7 +329,7 @@ impl ServerConfigurationManager
 
         let newDimension: i32 = entity_player::fields(&entityplayermp).m_dimension.get();
         let handler: Rc<NetServerHandler> = entity_player_mp::netServerHandler(&entityplayermp);
-        handler.sendPacket(Box::new(Packet9Respawn::new(newDimension as i8)));
+        handler.sendPacket(Box::new(Packet9Respawn::new(newDimension)));
         handler.teleportTo(
             entityplayermp.m_posX.get(),
             entityplayermp.m_posY.get(),
@@ -366,7 +366,7 @@ impl ServerConfigurationManager
 
         let worldserver1: Rc<World> = self.m_mcServer.getWorldManager(playerFields.m_dimension.get());
         let handler: Rc<NetServerHandler> = entity_player_mp::netServerHandler(player);
-        handler.sendPacket(Box::new(Packet9Respawn::new(playerFields.m_dimension.get() as i8)));
+        handler.sendPacket(Box::new(Packet9Respawn::new(playerFields.m_dimension.get())));
         worldserver.removePlayer(player);
         player.m_isDead.set(false);
 

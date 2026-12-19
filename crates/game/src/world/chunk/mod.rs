@@ -1,6 +1,7 @@
 mod class;
 mod empty_chunk;
 mod entities;
+mod high;
 mod light;
 
 use crate::tileentity::TileEntity;
@@ -8,6 +9,7 @@ use crate::world::World;
 pub use class::{CHUNK, ChunkClass};
 use common::world::{ChunkPosition, NibbleArray};
 pub use empty_chunk::EMPTY_CHUNK;
+pub use high::High;
 use jvm::array_list::JArrayList;
 use jvm::field::Field;
 use jvm::hash_map::JHashMap;
@@ -27,8 +29,8 @@ pub struct Chunk
 {
     pub m_class: &'static ChunkClass,
     pub m_blocks: Field<Vec<i8>>,
-    // high nibbles of 12-bit block ids, allocated once a mod block above 255 is placed
-    pub m_addBlocks: Field<Option<Vec<u8>>>,
+    // the bits of 24-bit block ids above the low byte, allocated once a mod block above 255 is placed
+    pub m_high: Field<High>,
     pub m_isChunkLoaded: Cell<bool>,
     pub m_worldObj: Field<Option<Rc<World>>>,
     pub m_data: Field<Option<Rc<NibbleArray>>>,
@@ -61,7 +63,7 @@ impl Chunk
         Self {
             m_class: class,
             m_blocks: Field::new(Vec::new()),
-            m_addBlocks: Field::new(None),
+            m_high: Field::new(High::Empty),
             m_isChunkLoaded: Cell::new(false),
             m_worldObj: Field::new(Some(Rc::clone(world))),
             m_data: Field::new(None),
@@ -140,16 +142,14 @@ impl Chunk
     pub fn blockAt(&self, index: i32) -> i32
     {
         let low: i32 = self.rawBlock(index) as i32 & 0xFF;
-        let high: i32 = self
-            .m_addBlocks
-            .with(|add| add.as_ref().map_or(0, |add| (add[(index >> 1) as usize] >> ((index & 1) * 4)) as i32 & 0xF));
+        let high: i32 = self.m_high.with(|high| high.get(index as usize));
         low | high << 8
     }
 
-    // chunk packets carry only low id bytes so a resent region drops high nibbles a chunk extension then restores
+    // chunk packets carry only low id bytes so a resent region drops the high bits a chunk extension then restores
     pub fn clearHigh(&self, start: i32, len: i32)
     {
-        if self.m_addBlocks.with(Option::is_none)
+        if self.m_high.with(High::empty)
         {
             return;
         }
@@ -162,20 +162,8 @@ impl Chunk
 
     pub fn setBlockHigh(&self, index: i32, block: i32)
     {
-        let high: u8 = (block >> 8) as u8 & 0xF;
-        if high == 0 && self.m_addBlocks.with(Option::is_none)
-        {
-            return;
-        }
-
-        let size: usize = self.m_blocks.with(Vec::len) / 2;
-
-        self.m_addBlocks.update(|add| {
-            let add: &mut Vec<u8> = add.get_or_insert_with(|| vec![0; size]);
-            let slot: &mut u8 = &mut add[(index >> 1) as usize];
-            let shift: i32 = (index & 1) * 4;
-            *slot = (*slot & !(0xF << shift)) | (high << shift);
-        });
+        let cells: usize = self.m_blocks.with(Vec::len);
+        self.m_high.update(|high| high.set(index as usize, High::of(block), cells));
     }
 
     fn heightAt(&self, index: i32) -> i32 { self.m_heightMap.with(|map| map[index as usize] as i32) }
@@ -190,7 +178,7 @@ impl Chunk
     pub fn fill(&self)
     {
         self.m_blocks.update(|blocks| {
-            self.m_addBlocks.update(|add| crate::world::ChunkBlockMap::fill(blocks, add.as_deref_mut()));
+            self.m_high.update(|high| crate::world::ChunkBlockMap::fill(blocks, high));
         });
     }
 

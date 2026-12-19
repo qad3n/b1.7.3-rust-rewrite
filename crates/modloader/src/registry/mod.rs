@@ -291,9 +291,10 @@ impl<T> SyncedRegistry for Registry<T>
             .map(|row| (row.m_id.clone(), row.m_numeric))
             .collect();
         let mut map: BTreeMap<Identifier, i32> = saved.clone();
+        let moved: BTreeSet<&Identifier> = free.iter().map(|(id, _)| id).collect();
         let used: BTreeSet<i32> = self
             .rows()
-            .filter(|row| !free.iter().any(|(id, _)| *id == row.m_id))
+            .filter(|row| !moved.contains(&row.m_id))
             .map(|row| row.m_numeric)
             .chain(reserved.iter().copied())
             .collect();

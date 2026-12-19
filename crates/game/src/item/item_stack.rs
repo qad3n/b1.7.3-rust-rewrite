@@ -7,6 +7,8 @@ use common::nbt::NBTTagCompound;
 use std::cell::Cell;
 use std::rc::Rc;
 
+const WIDE_ID: &str = "WideId";
+
 pub struct ItemStack
 {
     pub m_stackSize: Cell<i32>,
@@ -103,6 +105,13 @@ impl ItemStack
     pub fn writeToNBT<'a>(&self, nbt: &'a NBTTagCompound) -> &'a NBTTagCompound
     {
         nbt.setShort("id", self.m_itemID.get() as i16);
+
+        // rewrite: an id past what the short holds saves whole beside it
+        if self.m_itemID.get() > i16::MAX as i32
+        {
+            nbt.setInteger(WIDE_ID, self.m_itemID.get());
+        }
+
         nbt.setByte("Count", self.m_stackSize.get() as i8);
         nbt.setShort("Damage", self.m_itemDamage.get() as i16);
         // rewrite: with mods loaded a stack also saves its item by name and its components
@@ -114,6 +123,12 @@ impl ItemStack
     pub fn readFromNBT(&self, nbt: &NBTTagCompound)
     {
         self.m_itemID.set(nbt.getShort("id") as i32);
+
+        if nbt.hasKey(WIDE_ID)
+        {
+            self.m_itemID.set(nbt.getInteger(WIDE_ID));
+        }
+
         self.m_stackSize.set(nbt.getByte("Count") as i32);
         self.m_itemDamage.set(nbt.getShort("Damage") as i32);
 

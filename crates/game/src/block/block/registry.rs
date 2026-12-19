@@ -1,33 +1,37 @@
 use crate::block::block_pressure_plate::EnumMobType;
 use crate::block::{BLOCK, Block, Material, StepSound};
 use crate::tileentity::TileEntityKind;
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
+use std::thread::LocalKey;
 
-// 12-bit block ids, vanilla only fills the first 256
-pub const BLOCK_IDS: usize = 4096;
+// block ids are 24 bit, a chunk keeps the low byte and the 16 bits above it apart
+pub const BLOCK_LIMIT: i32 = 1 << BREAK_META_SHIFT;
 
 pub const BREAK_EVENT: i32 = 2001;
-// the break event packs metadata above the 12-bit block id where vanilla shifted by 8
-const BREAK_META_SHIFT: i32 = 12;
+// the break event packs metadata above the 24-bit block id where vanilla shifted by 8
+const BREAK_META_SHIFT: i32 = 24;
 const META_MASK: i32 = 0xF;
+
+type Table<T> = LocalKey<RefCell<Vec<T>>>;
 
 pub fn packBreak(id: i32, meta: i32) -> i32 { id | (meta & META_MASK) << BREAK_META_SHIFT }
 
-pub fn unpackBreak(data: i32) -> (i32, i32) { (data & (BLOCK_IDS as i32 - 1), data >> BREAK_META_SHIFT & META_MASK) }
+pub fn unpackBreak(data: i32) -> (i32, i32) { (data & (BLOCK_LIMIT - 1), data >> BREAK_META_SHIFT & META_MASK) }
 
 thread_local! {
     static INIT: Cell<u8> = const { Cell::new(0) };
     // bumped on every register and unregister so tables derived from the list know when to rebuild
     static GENERATION: Cell<u32> = const { Cell::new(0) };
-    static BLOCKS_LIST: RefCell<[Option<Rc<Block>>; BLOCK_IDS]> = const { RefCell::new([const { None }; BLOCK_IDS]) };
-    static TICK_ON_LOAD: RefCell<[bool; BLOCK_IDS]> = const { RefCell::new([false; BLOCK_IDS]) };
-    static OPAQUE_CUBE_LOOKUP: RefCell<[bool; BLOCK_IDS]> = const { RefCell::new([false; BLOCK_IDS]) };
-    static IS_BLOCK_CONTAINER: RefCell<[bool; BLOCK_IDS]> = const { RefCell::new([false; BLOCK_IDS]) };
-    static LIGHT_OPACITY: RefCell<[i32; BLOCK_IDS]> = const { RefCell::new([0; BLOCK_IDS]) };
-    static CAN_BLOCK_GRASS: RefCell<[bool; BLOCK_IDS]> = const { RefCell::new([false; BLOCK_IDS]) };
-    static LIGHT_VALUE: RefCell<[i32; BLOCK_IDS]> = const { RefCell::new([0; BLOCK_IDS]) };
-    static UPDATE_CLIENTS: RefCell<[bool; BLOCK_IDS]> = const { RefCell::new([false; BLOCK_IDS]) };
+    // every table grows to the highest id written, an id past its end reads as no block
+    static BLOCKS_LIST: RefCell<Vec<Option<Rc<Block>>>> = const { RefCell::new(Vec::new()) };
+    static TICK_ON_LOAD: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
+    static OPAQUE_CUBE_LOOKUP: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
+    static IS_BLOCK_CONTAINER: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
+    static LIGHT_OPACITY: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+    static CAN_BLOCK_GRASS: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
+    static LIGHT_VALUE: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+    static UPDATE_CLIENTS: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
 }
 
 pub(crate) fn ensureInit()
@@ -44,7 +48,7 @@ pub(crate) fn ensureInit()
 
 fn index(id: i32) -> usize
 {
-    if !(0..BLOCK_IDS as i32).contains(&id)
+    if !(0..BLOCK_LIMIT).contains(&id)
     {
         jvm::throwable::throw(&jvm::throwable::ARRAY_INDEX, &id.to_string());
     }
@@ -52,46 +56,58 @@ fn index(id: i32) -> usize
     id as usize
 }
 
+fn read<T: Clone + Default>(table: &'static Table<T>, id: i32) -> T
+{
+    let slot: usize = index(id);
+    table.with(|table| table.borrow().get(slot).cloned().unwrap_or_default())
+}
+
+fn write<T: Clone + Default>(table: &'static Table<T>, id: i32, value: T)
+{
+    let slot: usize = index(id);
+
+    table.with(|table| {
+        let mut table: RefMut<'_, Vec<T>> = table.borrow_mut();
+        if table.len() <= slot
+        {
+            table.resize(slot + 1, T::default());
+        }
+
+        table[slot] = value;
+    });
+}
+
+fn reset<T: Default>(table: &'static Table<T>, id: i32)
+{
+    let slot: usize = index(id);
+
+    table.with(|table| {
+        if let Some(slot) = table.borrow_mut().get_mut(slot)
+        {
+            *slot = T::default();
+        }
+    });
+}
+
 pub(crate) fn register(id: i32, block: &Rc<Block>)
 {
-    BLOCKS_LIST.with(|list| list.borrow_mut()[index(id)] = Some(Rc::clone(block)));
+    write(&BLOCKS_LIST, id, Some(Rc::clone(block)));
     GENERATION.with(|generation| generation.update(|value| value.wrapping_add(1)));
 }
 
-pub(crate) fn setOpaqueCubeLookup(id: i32, value: bool)
-{
-    OPAQUE_CUBE_LOOKUP.with(|table| table.borrow_mut()[index(id)] = value);
-}
+pub(crate) fn setOpaqueCubeLookup(id: i32, value: bool) { write(&OPAQUE_CUBE_LOOKUP, id, value); }
 
-pub(crate) fn setLightOpacityValue(id: i32, value: i32)
-{
-    LIGHT_OPACITY.with(|table| table.borrow_mut()[index(id)] = value);
-}
+pub(crate) fn setLightOpacityValue(id: i32, value: i32) { write(&LIGHT_OPACITY, id, value); }
 
-pub(crate) fn setCanBlockGrass(id: i32, value: bool)
-{
-    CAN_BLOCK_GRASS.with(|table| table.borrow_mut()[index(id)] = value);
-}
+pub(crate) fn setCanBlockGrass(id: i32, value: bool) { write(&CAN_BLOCK_GRASS, id, value); }
 
-pub(crate) fn setIsBlockContainer(id: i32, value: bool)
-{
-    IS_BLOCK_CONTAINER.with(|table| table.borrow_mut()[index(id)] = value);
-}
+pub(crate) fn setIsBlockContainer(id: i32, value: bool) { write(&IS_BLOCK_CONTAINER, id, value); }
 
-pub(crate) fn setUpdateClients(id: i32, value: bool)
-{
-    UPDATE_CLIENTS.with(|table| table.borrow_mut()[index(id)] = value);
-}
+pub(crate) fn setUpdateClients(id: i32, value: bool) { write(&UPDATE_CLIENTS, id, value); }
 
-pub(crate) fn setLightValueEntry(id: i32, value: i32)
-{
-    LIGHT_VALUE.with(|table| table.borrow_mut()[index(id)] = value);
-}
+pub(crate) fn setLightValueEntry(id: i32, value: i32) { write(&LIGHT_VALUE, id, value); }
 
-pub(crate) fn setTickOnLoadEntry(id: i32, value: bool)
-{
-    TICK_ON_LOAD.with(|table| table.borrow_mut()[index(id)] = value);
-}
+pub(crate) fn setTickOnLoadEntry(id: i32, value: bool) { write(&TICK_ON_LOAD, id, value); }
 
 macro_rules! named_blocks
 {
@@ -218,7 +234,7 @@ impl Block
     pub fn byId(id: i32) -> Option<Rc<Self>>
     {
         ensureInit();
-        BLOCKS_LIST.with(|list| list.borrow()[index(id)].clone())
+        read(&BLOCKS_LIST, id)
     }
 
     fn named(id: i32) -> Rc<Self>
@@ -230,47 +246,54 @@ impl Block
         }
     }
 
-    // an item id that names a block, vanilla ones are below 256 and 12-bit mod blocks reach 4095
-    pub fn isBlockItem(id: i32) -> bool { (0..BLOCK_IDS as i32).contains(&id) && Self::byId(id).is_some() }
+    // an item id that names a block, vanilla ones are below 256 and mod blocks take any id below the limit
+    pub fn isBlockItem(id: i32) -> bool { (0..BLOCK_LIMIT).contains(&id) && Self::byId(id).is_some() }
+
+    // one past the highest id a table holds, the size of a table indexed by block id
+    pub fn count() -> usize
+    {
+        ensureInit();
+        BLOCKS_LIST.with(|list| list.borrow().len())
+    }
 
     pub fn generation() -> u32 { GENERATION.with(Cell::get) }
 
-    pub fn exists(id: i32) -> bool { BLOCKS_LIST.with(|list| list.borrow()[index(id)].is_some()) }
+    pub fn exists(id: i32) -> bool { read(&BLOCKS_LIST, id).is_some() }
 
     pub fn tickOnLoad(id: i32) -> bool
     {
         ensureInit();
-        TICK_ON_LOAD.with(|table| table.borrow()[index(id)])
+        read(&TICK_ON_LOAD, id)
     }
 
     pub fn opaqueCubeLookup(id: i32) -> bool
     {
         ensureInit();
-        OPAQUE_CUBE_LOOKUP.with(|table| table.borrow()[index(id)])
+        read(&OPAQUE_CUBE_LOOKUP, id)
     }
 
     pub fn isBlockContainer(id: i32) -> bool
     {
         ensureInit();
-        IS_BLOCK_CONTAINER.with(|table| table.borrow()[index(id)])
+        read(&IS_BLOCK_CONTAINER, id)
     }
 
     pub fn lightOpacity(id: i32) -> i32
     {
         ensureInit();
-        LIGHT_OPACITY.with(|table| table.borrow()[index(id)])
+        read(&LIGHT_OPACITY, id)
     }
 
     pub fn canBlockGrass(id: i32) -> bool
     {
         ensureInit();
-        CAN_BLOCK_GRASS.with(|table| table.borrow()[index(id)])
+        read(&CAN_BLOCK_GRASS, id)
     }
 
     pub fn lightValue(id: i32) -> i32
     {
         ensureInit();
-        LIGHT_VALUE.with(|table| table.borrow()[index(id)])
+        read(&LIGHT_VALUE, id)
     }
 
     // the raw light table entries, for the loader to put a block's lighting back exactly
@@ -283,7 +306,7 @@ impl Block
     pub fn updateClients(id: i32) -> bool
     {
         ensureInit();
-        UPDATE_CLIENTS.with(|table| table.borrow()[index(id)])
+        read(&UPDATE_CLIENTS, id)
     }
 
     pub fn setIsBlockContainerEntry(id: i32, value: bool) { setIsBlockContainer(id, value); }
@@ -291,16 +314,16 @@ impl Block
     // the mod loader rebuilds mod blocks when a world or server maps them to other ids
     pub fn unregister(id: i32)
     {
-        BLOCKS_LIST.with(|list| list.borrow_mut()[index(id)] = None);
+        reset(&BLOCKS_LIST, id);
         GENERATION.with(|generation| generation.update(|value| value.wrapping_add(1)));
 
         for table in [&TICK_ON_LOAD, &OPAQUE_CUBE_LOOKUP, &IS_BLOCK_CONTAINER, &CAN_BLOCK_GRASS, &UPDATE_CLIENTS]
         {
-            table.with(|table| table.borrow_mut()[index(id)] = false);
+            reset(table, id);
         }
 
-        LIGHT_OPACITY.with(|table| table.borrow_mut()[index(id)] = 0);
-        LIGHT_VALUE.with(|table| table.borrow_mut()[index(id)] = 0);
+        reset(&LIGHT_OPACITY, id);
+        reset(&LIGHT_VALUE, id);
     }
 
     pub fn setTickOnLoadFlag(id: i32, value: bool) { setTickOnLoadEntry(id, value); }
@@ -796,6 +819,6 @@ fn initBlocks()
         .disableStats()
         .disableNeighborNotifyOnMetadataChange();
     crate::item::Item::registerBlockItems();
-    CAN_BLOCK_GRASS.with(|table| table.borrow_mut()[0] = true);
+    write(&CAN_BLOCK_GRASS, 0, true);
     crate::stats::StatList::initBlockStats();
 }

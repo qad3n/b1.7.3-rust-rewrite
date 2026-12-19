@@ -96,7 +96,7 @@ fn fallback(block: i32) -> i32
         .unwrap_or(FALLBACK_BLOCK)
 }
 
-// the low byte of a 12-bit id would show another block, so the packet carries a fallback and the extension follows
+// the low byte of a wide id would show another block, so the packet carries a fallback and the extension follows
 pub fn outgoing(player: &Rc<Entity>, mut packet: Box<dyn Packet>) -> (Box<dyn Packet>, Option<ChunkExt>)
 {
     let Some(world) = player.m_worldObj.get()

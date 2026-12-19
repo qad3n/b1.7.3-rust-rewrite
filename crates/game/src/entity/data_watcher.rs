@@ -1,5 +1,5 @@
 use crate::item::ItemStack;
-use crate::network::packet;
+use crate::network::{ids, packet};
 use crate::world::ChunkCoordinates;
 use jvm::field::Field;
 use jvm::hash_map::JHashMap;
@@ -223,7 +223,7 @@ impl DataWatcher
 
             WatchedValue::ItemStack(itemstack) =>
             {
-                output.writeShort(itemstack.getItem().m_shiftedIndex)?;
+                ids::writeItem(output, itemstack.getItem().m_shiftedIndex)?;
                 output.writeByte(itemstack.m_stackSize.get())?;
                 output.writeShort(itemstack.getItemDamage())
             }
@@ -259,10 +259,10 @@ impl DataWatcher
 
                 5 =>
                 {
-                    let short1: i16 = input.readShort()?;
+                    let short1: i32 = ids::readItem(input)?;
                     let b1: i8 = input.readByte()?;
                     let short2: i16 = input.readShort()?;
-                    Some(WatchedValue::ItemStack(ItemStack::withDamage(short1 as i32, b1 as i32, short2 as i32)))
+                    Some(WatchedValue::ItemStack(ItemStack::withDamage(short1, b1 as i32, short2 as i32)))
                 }
 
                 6 =>

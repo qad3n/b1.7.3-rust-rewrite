@@ -23,7 +23,7 @@ mod world_provider;
 // the vanilla world height, every vanilla dimension and the default for mod dimensions
 pub const HEIGHT: i32 = 128;
 
-pub use chunk::{CHUNK, COLUMNS, Chunk, ChunkClass, EMPTY_CHUNK, IS_LIT};
+pub use chunk::{CHUNK, COLUMNS, Chunk, ChunkClass, EMPTY_CHUNK, High, IS_LIT};
 pub use chunk_block_map::ChunkBlockMap;
 pub use chunk_cache::ChunkCache;
 pub use chunk_coordinates::ChunkCoordinates;

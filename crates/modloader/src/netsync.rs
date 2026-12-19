@@ -447,7 +447,7 @@ pub fn loginPacket(mut packet: game::network::packets::Packet1Login) -> game::ne
     if state::hasMods()
     {
         packet.m_mapSeed = LOADER_MAGIC;
-        packet.m_dimension = mod_protocol::handshake::LOADER_PROTOCOL;
+        packet.m_dimension = mod_protocol::handshake::LOADER_PROTOCOL as i32;
     }
 
     packet

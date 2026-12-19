@@ -1,6 +1,7 @@
 use crate::entity::{Entity, entity_player};
 use crate::item::ItemStack;
 use crate::math::math_helper;
+use crate::network::ids;
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{self, Packet, PacketBase, PacketInput, PacketOutput};
 use jvm::io::IoResult;
@@ -59,7 +60,7 @@ impl Packet for Packet20NamedEntitySpawn
         self.m_zPosition = input.readInt()?;
         self.m_rotation = input.readByte()?;
         self.m_pitch = input.readByte()?;
-        self.m_currentItem = input.readShort()? as i32;
+        self.m_currentItem = ids::readItem(input)?;
         Ok(())
     }
 
@@ -72,7 +73,7 @@ impl Packet for Packet20NamedEntitySpawn
         output.writeInt(self.m_zPosition)?;
         output.writeByte(self.m_rotation as i32)?;
         output.writeByte(self.m_pitch as i32)?;
-        output.writeShort(self.m_currentItem)
+        ids::writeItem(output, self.m_currentItem)
     }
 
     fn processPacket(&self, handler: &dyn NetHandler) { handler.handleNamedEntitySpawn(self); }

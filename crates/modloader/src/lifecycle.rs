@@ -22,11 +22,12 @@ use std::time::Instant;
 
 pub mod ids
 {
-    // the first 256 ids fit vanilla chunk bytes, the rest use the Add nibbles of 12-bit chunks
+    // the first 256 ids fit vanilla chunk bytes, the rest keep their upper bits beside them up to 24 bits
     pub const BLOCK_FIRST_FREE: i32 = 97;
-    pub const BLOCK_LIMIT: i32 = game::block::BLOCK_IDS as i32;
+    pub const BLOCK_LIMIT: i32 = game::block::BLOCK_LIMIT;
+    // blocks and items share one number space since a block's item form takes the block's id, items only start
+    // here so small packs keep the ids older saves hold
     pub const ITEM_FIRST: i32 = 4096;
-    pub const ITEM_LIMIT: i32 = 32000;
     pub const ENTITY_FIRST: i32 = 1000;
     pub const TILE_ENTITY_FIRST: i32 = 100;
     pub const RECIPE_FIRST: i32 = 10000;
@@ -43,12 +44,12 @@ pub mod ids
 
     pub const RANGES: [Range; 8] = [
         Range { m_registry: "block", m_first: BLOCK_FIRST_FREE, m_limit: BLOCK_LIMIT },
-        Range { m_registry: "item", m_first: ITEM_FIRST, m_limit: ITEM_LIMIT },
+        Range { m_registry: "item", m_first: ITEM_FIRST, m_limit: i32::MAX },
         Range { m_registry: "entity", m_first: ENTITY_FIRST, m_limit: i32::MAX },
         Range { m_registry: "tile_entity", m_first: TILE_ENTITY_FIRST, m_limit: i32::MAX },
         Range { m_registry: "recipe", m_first: RECIPE_FIRST, m_limit: i32::MAX },
         Range { m_registry: "smelting", m_first: RECIPE_FIRST, m_limit: i32::MAX },
-        Range { m_registry: "dimension", m_first: DIMENSION_FIRST, m_limit: i8::MAX as i32 },
+        Range { m_registry: "dimension", m_first: DIMENSION_FIRST, m_limit: i32::MAX },
         Range { m_registry: "biome", m_first: BIOME_FIRST, m_limit: i32::MAX },
     ];
 }
@@ -159,14 +160,29 @@ fn instantiate(runtime: &mut ModRuntime, paths: &LoaderPaths) -> Result<(), Stri
     Ok(())
 }
 
-// skip is checked per candidate since most ranges run to i32::MAX
+// ids are only ever taken during a freeze, so the lowest free one never moves back and a big pack stays linear
 fn allocate(
     first: i32,
     limit: i32,
     skip: impl Fn(i32) -> bool,
 ) -> impl FnMut(&Identifier, &dyn Fn(i32) -> bool) -> Option<i32>
 {
-    move |_, taken| (first..limit).find(|candidate| !skip(*candidate) && !taken(*candidate))
+    let mut next: i32 = first;
+
+    move |_, taken| {
+        while next < limit && (skip(next) || taken(next))
+        {
+            next += 1;
+        }
+
+        if next >= limit
+        {
+            return None;
+        }
+
+        next += 1;
+        Some(next - 1)
+    }
 }
 
 // a mod with rows that do not fit below a registry's limit is failed and rolled back, then freeze starts over
@@ -211,7 +227,9 @@ fn freezeAll(registries: &mut Registries) -> Vec<(&'static str, String)>
     unplaced.extend(owners(&registries.m_blocks, blocks));
 
     let numbered: BTreeMap<Identifier, i32> = registries.m_blocks.snapshot();
-    let mut items = fresh("item", |_| false);
+    // an item that is no block takes no number a block holds, whose item form may only get its number later
+    let held: std::collections::HashSet<i32> = numbered.values().copied().collect();
+    let mut items = fresh("item", move |id| held.contains(&id));
     let rows: Vec<Identifier> =
         registries.m_items.freeze(|id, taken| numbered.get(id).copied().or_else(|| items(id, taken)));
     unplaced.extend(owners(&registries.m_items, rows));

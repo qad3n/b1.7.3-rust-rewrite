@@ -1,5 +1,5 @@
+use crate::block::Block;
 use crate::block::map_color::MapColor;
-use crate::block::{BLOCK_IDS, Block};
 use crate::entity::Entity;
 use crate::item::{Item, ItemClass, ItemStack, MapData, item_map_base};
 use crate::math::math_helper;
@@ -38,7 +38,7 @@ pub fn getSavedMapData(item: &ItemStack, world: &Rc<World>) -> Rc<MapDataBase>
         data.m_map.m_centerX.set(world.getWorldInfo().getSpawnX());
         data.m_map.m_centerZ.set(world.getWorldInfo().getSpawnZ());
         data.m_map.m_scale.set(3);
-        data.m_map.m_dimension.set(world.worldProvider().m_worldType.get() as i8);
+        data.m_map.m_dimension.set(world.worldProvider().m_worldType.get());
         data.markDirty();
         world.setItemData(&string, Rc::clone(&data));
         mapData = Some(data);
@@ -51,7 +51,7 @@ pub fn update(world: &Rc<World>, entity: &Rc<Entity>, base: &MapDataBase)
 {
     let data: &MapData = &base.m_map;
     let provider: Rc<WorldProvider> = world.worldProvider();
-    if provider.m_worldType.get() != data.m_dimension.get() as i32
+    if provider.m_worldType.get() != data.m_dimension.get()
     {
         return;
     }
@@ -71,6 +71,9 @@ pub fn update(world: &Rc<World>, entity: &Rc<Entity>, base: &MapDataBase)
     }
 
     data.m_ticks.set(data.m_ticks.get() + 1);
+
+    // counts every block id so mod blocks past beta's 256 fit
+    let mut nArray: Vec<i32> = vec![0; Block::count()];
 
     for i in n6 - n8 + 1..n6 + n8
     {
@@ -95,8 +98,7 @@ pub fn update(world: &Rc<World>, entity: &Rc<Entity>, base: &MapDataBase)
             let bl: bool = n16 * n16 + n17 * n17 > (n8 - 2) * (n8 - 2);
             let n18: i32 = (n4 / n3 + i - n / 2) * n3;
             let n19: i32 = (n5 / n3 + j - n2 / 2) * n3;
-            // counts every block id so mod blocks past beta's 256 fit
-            let mut nArray: [i32; BLOCK_IDS] = [0; BLOCK_IDS];
+            nArray.fill(0);
             let chunk: Rc<Chunk> = world.getChunkFromBlockCoords(n18, n19);
             let n23: i32 = n18 & 0xF;
             let n24: i32 = n19 & 0xF;
@@ -299,7 +301,7 @@ pub const CLASS: ItemClass = ItemClass {
         mapData.m_map.m_centerX.set(math_helper::floor_double(player.m_posX.get()));
         mapData.m_map.m_centerZ.set(math_helper::floor_double(player.m_posZ.get()));
         mapData.m_map.m_scale.set(3);
-        mapData.m_map.m_dimension.set(world.worldProvider().m_worldType.get() as i8);
+        mapData.m_map.m_dimension.set(world.worldProvider().m_worldType.get());
         mapData.markDirty();
     },
 

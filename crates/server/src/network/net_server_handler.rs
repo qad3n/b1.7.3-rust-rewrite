@@ -145,7 +145,7 @@ impl NetServerHandler
 
     pub fn sendPacket(&self, packet: Box<dyn Packet>)
     {
-        // 12-bit block ids reach modded clients through a loader extension after the vanilla packet
+        // block ids past 255 reach modded clients through a loader extension after the vanilla packet
         let (packet, extension) = modloader::network::blocks::outgoing(&self.player(), packet);
         let chunkData: bool = packet.base().m_isChunkDataPacket;
         let stacks: Option<modloader::network::stacks::StackBatch> =

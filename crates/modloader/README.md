@@ -45,7 +45,7 @@ Logs go to `logs/client.log` in the game folder and `logs/server.log` next to `s
 - On start the loader reads every mod, checks versions and dependencies, and sorts them into load order. Then it adds their blocks, items, recipes and other content to the game's registries.
 - Blocks and items have names like `ruby:ruby_ore`, not fixed numbers. The loader picks the numbers and saves them in each world, so adding or removing mods doesn't scramble a save. Content from a removed mod becomes a placeholder, and the loader makes one backup of the world first.
 - With mods installed, worlds save blocks and items by name. Chunks store a palette of block names per 16-high section, and item stacks store their item's name. If a world is opened without mods, it still loads from the saved numbers.
-- Blocks can have named states such as `facing=north,lit=true`. A block can have up to 256 states. Past 16, the loader uses extra hidden ids.
+- Blocks can have named states such as `facing=north,lit=true`. A block can have up to 65536 states. Past 16, the loader uses extra hidden ids, which are not scarce: block ids run to 16.7 million.
 - Mods never overwrite each other's data:
   - Data a mod keeps on entities, players, tile entities, chunks, the world and item stacks has one slot per mod.
   - Item stacks with different mod data don't stack together.

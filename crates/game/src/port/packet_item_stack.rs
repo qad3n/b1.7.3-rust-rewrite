@@ -1,4 +1,5 @@
 use crate::item::ItemStack;
+use crate::network::ids;
 use crate::network::packet::{PacketInput, PacketOutput};
 use jvm::io::IoResult;
 use std::rc::Rc;
@@ -29,12 +30,12 @@ impl PacketItemStack
 
     pub fn read(input: &mut PacketInput) -> IoResult<Option<Self>>
     {
-        let s: i16 = input.readShort()?;
+        let s: i32 = ids::readItem(input)?;
         if s >= 0
         {
             let by: i8 = input.readByte()?;
             let s2: i16 = input.readShort()?;
-            return Ok(Some(Self { m_itemID: s as i32, m_stackSize: by as i32, m_itemDamage: s2 as i32 }));
+            return Ok(Some(Self { m_itemID: s, m_stackSize: by as i32, m_itemDamage: s2 as i32 }));
         }
 
         Ok(None)
@@ -48,7 +49,7 @@ impl PacketItemStack
 
             Some(item) =>
             {
-                output.writeShort(item.m_itemID)?;
+                ids::writeItem(output, item.m_itemID)?;
                 output.writeByte(item.m_stackSize)?;
                 output.writeShort(item.m_itemDamage)
             }

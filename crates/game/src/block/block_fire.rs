@@ -3,21 +3,39 @@ use crate::gamerule::GameRule;
 use crate::tags::{self, Tag};
 use crate::world::{IBlockAccess, World};
 use jvm::random::Random;
-use std::cell::RefCell;
+use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
 pub struct FireExt
 {
-    m_chanceToEncourageFire: RefCell<[i32; crate::block::BLOCK_IDS]>,
-    m_abilityToCatchFire: RefCell<[i32; crate::block::BLOCK_IDS]>,
+    // both grow to the highest block id given a rate, a block past the end does not burn
+    m_chanceToEncourageFire: RefCell<Vec<i32>>,
+    m_abilityToCatchFire: RefCell<Vec<i32>>,
+}
+
+fn rate(table: &RefCell<Vec<i32>>, block: i32) -> i32
+{
+    usize::try_from(block).ok().and_then(|slot| table.borrow().get(slot).copied()).unwrap_or(0)
+}
+
+fn setRate(table: &RefCell<Vec<i32>>, block: i32, value: i32)
+{
+    let slot: usize = block as usize;
+    let mut table: RefMut<'_, Vec<i32>> = table.borrow_mut();
+    if table.len() <= slot
+    {
+        table.resize(slot + 1, 0);
+    }
+
+    table[slot] = value;
 }
 
 fn ext(this: &Block) -> &FireExt { this.ext::<FireExt>() }
 
 fn setBurnRate(this: &Block, block: i32, flammability: i32, burnChance: i32)
 {
-    ext(this).m_chanceToEncourageFire.borrow_mut()[block as usize] = flammability;
-    ext(this).m_abilityToCatchFire.borrow_mut()[block as usize] = burnChance;
+    setRate(&ext(this).m_chanceToEncourageFire, block, flammability);
+    setRate(&ext(this).m_abilityToCatchFire, block, burnChance);
 }
 
 // how readily a block spreads fire and catches it
@@ -25,8 +43,8 @@ pub fn burnRates(block: i32) -> (i32, i32)
 {
     let fire: Rc<Block> = Block::fire();
     let rates: &FireExt = ext(&fire);
-    let encourage: i32 = rates.m_chanceToEncourageFire.borrow()[block as usize];
-    let catches: i32 = rates.m_abilityToCatchFire.borrow()[block as usize];
+    let encourage: i32 = rate(&rates.m_chanceToEncourageFire, block);
+    let catches: i32 = rate(&rates.m_abilityToCatchFire, block);
     (encourage, catches)
 }
 
@@ -178,7 +196,7 @@ fn tryToCatchBlockOnFire(
     metadata: i32,
 )
 {
-    let i: i32 = ext(this).m_abilityToCatchFire.borrow()[world.getBlockId(x, y, z) as usize];
+    let i: i32 = rate(&ext(this).m_abilityToCatchFire, world.getBlockId(x, y, z));
     if random.nextIntBounded(chance) >= i
     {
         return;
@@ -237,12 +255,12 @@ fn getChanceOfNeighborsEncouragingFire(this: &Block, world: &Rc<World>, x: i32, 
 
 pub fn canBlockCatchFire(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> bool
 {
-    ext(this).m_chanceToEncourageFire.borrow()[world.getBlockId(x, y, z) as usize] > 0
+    rate(&ext(this).m_chanceToEncourageFire, world.getBlockId(x, y, z)) > 0
 }
 
 pub fn getChanceToEncourageFire(this: &Block, world: &World, x: i32, y: i32, z: i32, min: i32) -> i32
 {
-    let n: i32 = ext(this).m_chanceToEncourageFire.borrow()[world.getBlockId(x, y, z) as usize];
+    let n: i32 = rate(&ext(this).m_chanceToEncourageFire, world.getBlockId(x, y, z));
     if n > min { n } else { min }
 }
 
@@ -382,9 +400,7 @@ pub const CLASS: BlockClass = BlockClass {
 
 pub fn create(id: i32, sprite: i32) -> Rc<Block>
 {
-    let ext: FireExt = FireExt {
-        m_chanceToEncourageFire: RefCell::new([0; crate::block::BLOCK_IDS]),
-        m_abilityToCatchFire: RefCell::new([0; crate::block::BLOCK_IDS]),
-    };
+    let ext: FireExt =
+        FireExt { m_chanceToEncourageFire: RefCell::new(Vec::new()), m_abilityToCatchFire: RefCell::new(Vec::new()) };
     Block::constructWithSprite(&CLASS, Box::new(ext), id, sprite, Material::fire()).setTickOnLoad(true)
 }

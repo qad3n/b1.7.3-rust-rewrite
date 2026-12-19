@@ -1,4 +1,5 @@
 use crate::item::ItemStack;
+use crate::network::ids;
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{Packet, PacketBase, PacketInput, PacketOutput};
 // item stacks cross the network threads as plain port data
@@ -47,17 +48,13 @@ impl Packet for Packet104WindowItems
         let mut items: Vec<Option<PacketItemStack>> = vec![None; short1 as usize];
         for item in &mut items
         {
-            let short2: i16 = input.readShort()?;
+            let short2: i32 = ids::readItem(input)?;
             if short2 >= 0
             {
                 let b0: i8 = input.readByte()?;
                 let short3: i16 = input.readShort()?;
 
-                *item = Some(PacketItemStack {
-                    m_itemID: short2 as i32,
-                    m_stackSize: b0 as i32,
-                    m_itemDamage: short3 as i32,
-                });
+                *item = Some(PacketItemStack { m_itemID: short2, m_stackSize: b0 as i32, m_itemDamage: short3 as i32 });
             }
         }
 
@@ -80,7 +77,7 @@ impl Packet for Packet104WindowItems
 
                 Some(item) =>
                 {
-                    output.writeShort(item.m_itemID as i16 as i32)?;
+                    ids::writeItem(output, item.m_itemID)?;
                     output.writeByte(item.m_stackSize as i8 as i32)?;
                     output.writeShort(item.m_itemDamage as i16 as i32)?;
                 }

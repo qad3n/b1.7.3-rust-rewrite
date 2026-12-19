@@ -2,7 +2,7 @@ use crate::entity::{Entity, EntityList};
 // java.io.File calls are port stand-ins
 use crate::port::file;
 use crate::tileentity::TileEntity;
-use crate::world::{Chunk, IChunkLoader, World, WorldInfo};
+use crate::world::{Chunk, High, IChunkLoader, World, WorldInfo};
 use common::nbt::{CompressedStreamTools, NBTBase, NBTTagCompound, NBTTagList};
 use common::world::NibbleArray;
 use jvm::io::{FileInputStream, FileOutputStream, IoResult};
@@ -16,6 +16,17 @@ const HEIGHT_MAP_SIZE: usize = 256;
 const WIDE_HEIGHT_MAP_SIZE: usize = HEIGHT_MAP_SIZE * 2;
 const BYTE_MASK: i32 = 0xFF;
 const FOLDER_MASK: i32 = 63;
+const ADD: &str = "Add";
+// rewrite: block id bits above the low byte as two big endian bytes a cell, written once an id passes 4095
+const ADD_WIDE: &str = "AddWide";
+
+// half bytes a cell takes in a saved array
+mod width
+{
+    pub const NIBBLE: usize = 1;
+    pub const BYTE: usize = 2;
+    pub const WIDE: usize = 4;
+}
 
 pub struct ChunkLoader
 {
@@ -68,14 +79,14 @@ fn readHeights(bytes: &[i8]) -> Option<Vec<i16>>
 
 fn nibbles(chunk: &Chunk, nbt: &NBTTagCompound, key: &str) -> Vec<i8>
 {
-    refit(chunk, (*nbt.getByteArray(key).orNpe()).clone(), 2)
+    refit(chunk, (*nbt.getByteArray(key).orNpe()).clone(), width::NIBBLE)
 }
 
-// a dimension whose height changed since the save keeps each column's bottom, cells per byte is 1 or 2
-fn refit(chunk: &Chunk, data: Vec<i8>, cellsPerByte: usize) -> Vec<i8>
+// a dimension whose height changed since the save keeps each column's bottom, a cell is width half bytes
+fn refit(chunk: &Chunk, data: Vec<i8>, width: usize) -> Vec<i8>
 {
     let columns: usize = crate::world::COLUMNS as usize;
-    let wanted: usize = chunk.volume() as usize / cellsPerByte;
+    let wanted: usize = chunk.volume() as usize * width / width::BYTE;
     if data.len() == wanted || !data.len().is_multiple_of(columns)
     {
         return data;
@@ -85,7 +96,7 @@ fn refit(chunk: &Chunk, data: Vec<i8>, cellsPerByte: usize) -> Vec<i8>
         "Chunk {},{} was saved {} high, refitting to {}",
         chunk.m_xPosition,
         chunk.m_zPosition,
-        data.len() * cellsPerByte / columns,
+        data.len() * width::BYTE / width / columns,
         chunk.height()
     );
 
@@ -99,6 +110,16 @@ fn refit(chunk: &Chunk, data: Vec<i8>, cellsPerByte: usize) -> Vec<i8>
     }
 
     fitted
+}
+
+fn wideBytes(cells: &[u16]) -> Vec<i8>
+{
+    cells.iter().flat_map(|cell| cell.to_be_bytes()).map(|byte| byte as i8).collect()
+}
+
+fn wideCells(bytes: &[i8]) -> Vec<u16>
+{
+    bytes.chunks_exact(2).map(|pair| u16::from_be_bytes([pair[0] as u8, pair[1] as u8])).collect()
 }
 
 impl ChunkLoader
@@ -159,10 +180,13 @@ impl ChunkLoader
         {
             nbt.setByteArray("Blocks", Rc::new(chunk.m_blocks.get()));
 
-            // 12-bit block ids store their high nibbles under Add, which vanilla readers ignore
-            if let Some(add) = chunk.m_addBlocks.get()
+            // block ids store their bits above the low byte under Add or AddWide, which vanilla readers ignore
+            match chunk.m_high.get()
             {
-                nbt.setByteArray("Add", Rc::new(add.iter().map(|byte| *byte as i8).collect()));
+                High::Empty =>
+                {}
+                High::Narrow(add) => nbt.setByteArray(ADD, Rc::new(add.iter().map(|byte| *byte as i8).collect())),
+                High::Wide(add) => nbt.setByteArray(ADD_WIDE, Rc::new(wideBytes(&add))),
             }
 
             nbt.setByteArray("Data", Rc::new(chunk.data().m_data.get()));
@@ -226,14 +250,18 @@ impl ChunkLoader
         }
         else
         {
-            chunk.m_blocks.set(refit(&chunk, (*nbt.getByteArray("Blocks").orNpe()).clone(), 1));
+            chunk.m_blocks.set(refit(&chunk, (*nbt.getByteArray("Blocks").orNpe()).clone(), width::BYTE));
 
-            if nbt.hasKey("Add")
+            // a missing byte array reads as an empty one so the key is checked first
+            if nbt.hasKey(ADD_WIDE)
             {
-                chunk.m_addBlocks.set(
-                    nbt.getByteArray("Add")
-                        .map(|add| refit(&chunk, (*add).clone(), 2).iter().map(|byte| *byte as u8).collect()),
-                );
+                let add: Vec<i8> = refit(&chunk, (*nbt.getByteArray(ADD_WIDE).orNpe()).clone(), width::WIDE);
+                chunk.m_high.set(High::Wide(wideCells(&add)));
+            }
+            else if nbt.hasKey(ADD)
+            {
+                let add: Vec<i8> = refit(&chunk, (*nbt.getByteArray(ADD).orNpe()).clone(), width::NIBBLE);
+                chunk.m_high.set(High::Narrow(add.iter().map(|byte| *byte as u8).collect()));
             }
 
             chunk.m_data.set(Some(Rc::new(NibbleArray::withData(nibbles(&chunk, nbt, "Data")))));

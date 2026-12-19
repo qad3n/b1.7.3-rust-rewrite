@@ -125,7 +125,7 @@ impl NetClientHandler
         let login: Packet1Login = Packet1Login::new(JString::from(self.username().as_str()), 14);
         let mut login: Packet1Login = modloader::netsync::loginPacket(login);
         // the loader sets this byte first so the flag is or'ed on top
-        login.m_dimension |= auth::LOGIN_FLAG;
+        login.m_dimension |= auth::LOGIN_FLAG as i32;
         login
     }
 
@@ -336,13 +336,13 @@ impl NetClientHandler
         world_client::getEntity(&self.worldClient(), networkId)
     }
 
-    fn changeToWorldClient(self: &Rc<Self>, seed: i64, dimension: i8)
+    fn changeToWorldClient(self: &Rc<Self>, seed: i64, dimension: i32)
     {
-        let worldClient: Rc<World> = world_client::new(self, seed, dimension as i32);
+        let worldClient: Rc<World> = world_client::new(self, seed, dimension);
         worldClient.m_multiplayerWorld.set(true);
         self.m_worldClient.set(Some(Rc::clone(&worldClient)));
         self.m_mc.changeWorld1(Some(worldClient));
-        entity_player::fields(&self.thePlayer()).m_dimension.set(dimension as i32);
+        entity_player::fields(&self.thePlayer()).m_dimension.set(dimension);
         self.m_mc.displayGuiScreen(Some(GuiDownloadTerrain::new(self)));
     }
 
@@ -925,7 +925,7 @@ impl NetHandler for NetClientHandler
     {
         debug!("Respawning in dimension {}", packet.m_dimension);
 
-        if packet.m_dimension as i32 != entity_player::fields(&self.thePlayer()).m_dimension.get()
+        if packet.m_dimension != entity_player::fields(&self.thePlayer()).m_dimension.get()
         {
             self.m_started.set(false);
 
@@ -933,7 +933,7 @@ impl NetHandler for NetClientHandler
             self.rc().changeToWorldClient(seed, packet.m_dimension);
         }
 
-        self.m_mc.respawn(true, packet.m_dimension as i32);
+        self.m_mc.respawn(true, packet.m_dimension);
     }
 
     fn handleExplosion(&self, packet: &Packet60Explosion)

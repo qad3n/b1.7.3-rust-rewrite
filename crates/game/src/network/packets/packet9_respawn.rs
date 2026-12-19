@@ -1,3 +1,4 @@
+use crate::network::ids;
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{Packet, PacketBase, PacketInput, PacketOutput};
 use jvm::io::IoResult;
@@ -6,12 +7,12 @@ use jvm::io::IoResult;
 pub struct Packet9Respawn
 {
     m_base: PacketBase,
-    pub m_dimension: i8,
+    pub m_dimension: i32,
 }
 
 impl Packet9Respawn
 {
-    pub fn new(dimensionId: i8) -> Self { Self { m_dimension: dimensionId, ..Self::default() } }
+    pub fn new(dimensionId: i32) -> Self { Self { m_dimension: dimensionId, ..Self::default() } }
 }
 
 impl Packet for Packet9Respawn
@@ -20,11 +21,14 @@ impl Packet for Packet9Respawn
 
     fn readPacketData(&mut self, input: &mut PacketInput) -> IoResult<()>
     {
-        self.m_dimension = input.readByte()?;
+        self.m_dimension = ids::readDimension(input)?;
         Ok(())
     }
 
-    fn writePacketData(&self, output: &mut PacketOutput) -> IoResult<()> { output.writeByte(self.m_dimension as i32) }
+    fn writePacketData(&self, output: &mut PacketOutput) -> IoResult<()>
+    {
+        ids::writeDimension(output, self.m_dimension)
+    }
 
     fn processPacket(&self, handler: &dyn NetHandler) { handler.handlePlayerRespawn(self); }
 

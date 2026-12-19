@@ -216,7 +216,7 @@ pub const CLASS: EntityClass = EntityClass {
     respawnPlayer: |this| {
         sendInventoryChanged(this);
 
-        let dimension: i8 = entity_player::fields(this).m_dimension.get() as i8;
+        let dimension: i32 = entity_player::fields(this).m_dimension.get();
         sendQueue(this).addToSendQueue(Box::new(Packet9Respawn::new(dimension)));
     },
 

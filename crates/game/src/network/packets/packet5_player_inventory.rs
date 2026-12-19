@@ -1,4 +1,5 @@
 use crate::item::ItemStack;
+use crate::network::ids;
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{Packet, PacketBase, PacketInput, PacketOutput};
 use jvm::io::IoResult;
@@ -47,7 +48,7 @@ impl Packet for Packet5PlayerInventory
     {
         self.m_entityID = input.readInt()?;
         self.m_slot = input.readShort()? as i32;
-        self.m_itemID = input.readShort()? as i32;
+        self.m_itemID = ids::readItem(input)?;
         self.m_itemDamage = input.readShort()? as i32;
         Ok(())
     }
@@ -56,7 +57,7 @@ impl Packet for Packet5PlayerInventory
     {
         output.writeInt(self.m_entityID)?;
         output.writeShort(self.m_slot)?;
-        output.writeShort(self.m_itemID)?;
+        ids::writeItem(output, self.m_itemID)?;
         output.writeShort(self.m_itemDamage)
     }
 

@@ -247,7 +247,7 @@ pub(crate) fn setBlockIDWithMetadata(
     let l: i32 = this.m_zPosition * 16 + localZ;
 
     this.m_blocks.update(|blocks| blocks[index as usize] = (b0 as i32 & 0xFF) as i8);
-    // ids above 255 keep their high bits in the Add nibbles
+    // ids above 255 keep their high bits beside the low byte
     this.setBlockHigh(index, block);
 
     if j != 0 && !world.m_multiplayerWorld.get()
@@ -303,7 +303,7 @@ pub(crate) fn setBlockID(this: &Rc<Chunk>, localX: i32, y: i32, localZ: i32, blo
     let l: i32 = this.m_zPosition * 16 + localZ;
 
     this.m_blocks.update(|blocks| blocks[index as usize] = (b0 as i32 & 0xFF) as i8);
-    // ids above 255 keep their high bits in the Add nibbles
+    // ids above 255 keep their high bits beside the low byte
     this.setBlockHigh(index, block);
 
     if j != 0

@@ -144,8 +144,7 @@ fn travel(player: &Rc<Entity>, from: i32, to: i32, pos: [f64; 3]) -> Result<(), 
     let target: Rc<game::world::World> = server.getWorldManager(to);
 
     entity_player::fields(player).m_dimension.set(to);
-    entity_player_mp::netServerHandler(player)
-        .sendPacket(Box::new(game::network::packets::Packet9Respawn::new(to as i8)));
+    entity_player_mp::netServerHandler(player).sendPacket(Box::new(game::network::packets::Packet9Respawn::new(to)));
     source.removePlayer(player);
     player.m_isDead.set(false);
     player.setLocationAndAngles(pos[0], pos[1], pos[2], player.m_rotationYaw.get(), player.m_rotationPitch.get());

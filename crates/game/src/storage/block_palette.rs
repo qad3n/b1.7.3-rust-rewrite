@@ -1,4 +1,5 @@
-use crate::world::Chunk;
+use crate::block::BLOCK_LIMIT;
+use crate::world::{Chunk, High};
 use common::nbt::{NBTBase, NBTTagCompound, NBTTagList};
 use common::world::NibbleArray;
 use jvm::string::JString;
@@ -16,6 +17,8 @@ mod keys
     pub const PROPERTIES: &str = "Properties";
     // the numeric id and metadata at save time, what a reader without the names falls back to
     pub const ID: &str = "Id";
+    // the whole id of a block past what the short holds
+    pub const WIDE_ID: &str = "WideId";
     pub const META: &str = "Meta";
 }
 
@@ -38,8 +41,6 @@ mod bits
     pub const BYTE: usize = 8;
     pub const BYTE_SHIFT: usize = 3;
     pub const BIT_IN_BYTE: usize = 7;
-    // block ids are 12 bits, the Add nibble over the base byte
-    pub const BLOCK_ID_MASK: i32 = 0xFFF;
 }
 
 type Properties = Vec<(String, String)>;
@@ -107,6 +108,12 @@ fn entryTag(stored: Stored) -> Rc<NBTBase>
         .unwrap_or_else(|| (format!("loader:numeric/{}", stored.m_block), Vec::new()));
     compound.setString(keys::NAME, Some(JString::from(name.as_str())));
     compound.setShort(keys::ID, stored.m_block as i16);
+
+    if stored.m_block > i16::MAX as i32
+    {
+        compound.setInteger(keys::WIDE_ID, stored.m_block);
+    }
+
     compound.setByte(keys::META, stored.m_meta as i8);
 
     if !properties.is_empty()
@@ -127,8 +134,16 @@ fn entryTag(stored: Stored) -> Rc<NBTBase>
 // a name the loader knows wins, otherwise the saved id and metadata come back as they were
 fn entryState(compound: &NBTTagCompound) -> Stored
 {
+    let block: i32 = if compound.hasKey(keys::WIDE_ID)
+    {
+        compound.getInteger(keys::WIDE_ID)
+    }
+    else
+    {
+        compound.getShort(keys::ID) as i32
+    };
     let hint: Stored = Stored {
-        m_block: compound.getShort(keys::ID) as i32 & bits::BLOCK_ID_MASK,
+        m_block: block.clamp(0, BLOCK_LIMIT - 1),
         m_meta: compound.getByte(keys::META) as i32 & bits::NIBBLE_MASK,
     };
 
@@ -166,7 +181,7 @@ pub(crate) fn present(nbt: &NBTTagCompound) -> bool { nbt.hasKey(keys::SECTIONS)
 pub(crate) fn write(chunk: &Chunk, nbt: &NBTTagCompound)
 {
     let blocks: Vec<i8> = chunk.m_blocks.get();
-    let add: Option<Vec<u8>> = chunk.m_addBlocks.get();
+    let high: High = chunk.m_high.get();
     let data: Vec<u8> = chunk.data().m_data.get().into_iter().map(|byte| byte as u8).collect();
     let height: usize = chunk.height() as usize;
     let sections: Rc<NBTBase> = NBTTagList::create();
@@ -178,9 +193,8 @@ pub(crate) fn write(chunk: &Chunk, nbt: &NBTTagCompound)
         let indices: Vec<usize> = (0..layout::SECTION_VOLUME)
             .map(|entry| {
                 let at: usize = chunkIndex(height, section, entry);
-                let high: i32 = add.as_deref().map_or(0, |add| nibble(add, at));
                 let low: i32 = blocks[at] as i32 & bits::LOW_BYTE_MASK;
-                let stored: Stored = Stored { m_block: low | high << bits::BYTE, m_meta: nibble(&data, at) };
+                let stored: Stored = Stored { m_block: low | high.get(at) << bits::BYTE, m_meta: nibble(&data, at) };
                 *lookup.entry(stored).or_insert_with(|| {
                     palette.push(stored);
                     palette.len() - 1
@@ -221,9 +235,8 @@ pub(crate) fn read(chunk: &Chunk, nbt: &NBTTagCompound)
     let height: usize = chunk.height() as usize;
     let volume: usize = chunk.volume() as usize;
     let mut blocks: Vec<i8> = vec![0; volume];
-    let mut add: Vec<u8> = vec![0; volume / 2];
+    let mut high: High = High::Empty;
     let mut data: Vec<u8> = vec![0; volume / 2];
-    let mut high: bool = false;
     let sections: Rc<NBTBase> = nbt.getTagList(keys::SECTIONS);
     for slot in 0..sections.list().tagCount()
     {
@@ -252,13 +265,12 @@ pub(crate) fn read(chunk: &Chunk, nbt: &NBTTagCompound)
                 packed.as_ref().and_then(|packed| palette.get(unpack(packed, width, entry)).copied()).unwrap_or(first);
             let at: usize = chunkIndex(height, section, entry);
             blocks[at] = stored.m_block as i8;
-            setNibble(&mut add, at, stored.m_block >> bits::BYTE);
+            high.set(at, High::of(stored.m_block), volume);
             setNibble(&mut data, at, stored.m_meta);
-            high |= stored.m_block > bits::LOW_BYTE_MASK;
         }
     }
 
     chunk.m_blocks.set(blocks);
-    chunk.m_addBlocks.set(high.then_some(add));
+    chunk.m_high.set(high);
     chunk.m_data.set(Some(Rc::new(NibbleArray::withData(data.into_iter().map(|byte| byte as i8).collect()))));
 }

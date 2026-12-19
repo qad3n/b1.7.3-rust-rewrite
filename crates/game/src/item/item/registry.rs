@@ -3,13 +3,15 @@ use crate::item::item::EnumToolMaterial;
 use crate::item::{ITEM, Item};
 use jvm::random::Random;
 use jvm::throwable::OrNpe;
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell, RefMut};
 use std::rc::Rc;
+
+const VANILLA_ITEMS: usize = 32000;
 
 thread_local! {
     static INIT: Cell<u8> = const { Cell::new(0) };
     static ITEM_RAND: OnceCell<Rc<Random>> = const { OnceCell::new() };
-    static ITEMS_LIST: RefCell<Vec<Option<Rc<Item>>>> = RefCell::new(vec![None; 32000]);
+    static ITEMS_LIST: RefCell<Vec<Option<Rc<Item>>>> = RefCell::new(vec![None; VANILLA_ITEMS]);
 }
 
 pub(crate) fn ensureInit()
@@ -26,7 +28,7 @@ pub(crate) fn ensureInit()
 
 fn index(id: i32) -> usize
 {
-    if !(0..32000).contains(&id)
+    if id < 0
     {
         jvm::throwable::throw(&jvm::throwable::ARRAY_INDEX, &id.to_string());
     }
@@ -34,9 +36,20 @@ fn index(id: i32) -> usize
     id as usize
 }
 
+// the list starts at beta's 32000 and grows to the highest id a mod item takes
 pub(crate) fn register(id: i32, item: &Rc<Item>)
 {
-    ITEMS_LIST.with(|list| list.borrow_mut()[index(id)] = Some(Rc::clone(item)));
+    let slot: usize = index(id);
+
+    ITEMS_LIST.with(|list| {
+        let mut list: RefMut<'_, Vec<Option<Rc<Item>>>> = list.borrow_mut();
+        if list.len() <= slot
+        {
+            list.resize(slot + 1, None);
+        }
+
+        list[slot] = Some(Rc::clone(item));
+    });
 }
 
 macro_rules! named_items
@@ -169,13 +182,21 @@ impl Item
     pub fn byId(id: i32) -> Option<Rc<Self>>
     {
         ensureInit();
-        ITEMS_LIST.with(|list| list.borrow()[index(id)].clone())
+        ITEMS_LIST.with(|list| list.borrow().get(index(id)).cloned().flatten())
     }
 
     pub fn byIdOrNpe(id: i32) -> Rc<Self> { Self::byId(id).orNpe() }
 
     // the mod loader rebuilds mod items when a world or server maps them to other ids
-    pub fn unregister(id: i32) { ITEMS_LIST.with(|list| list.borrow_mut()[index(id)] = None); }
+    pub fn unregister(id: i32)
+    {
+        ITEMS_LIST.with(|list| {
+            if let Some(slot) = list.borrow_mut().get_mut(index(id))
+            {
+                *slot = None;
+            }
+        });
+    }
 
     pub fn itemRand() -> Rc<Random>
     {

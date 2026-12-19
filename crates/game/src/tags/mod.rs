@@ -1,11 +1,10 @@
-use crate::block::{BLOCK_IDS, Block};
+use crate::block::Block;
 use std::collections::BTreeSet;
 use std::sync::{LazyLock, PoisonError, RwLock, RwLockReadGuard};
 
 // item ids sit past the 256 block ids
 const PORK_RAW: i32 = 256 + 63;
 const PORK_COOKED: i32 = 256 + 64;
-const ITEM_IDS: usize = 32000;
 const WORD_BITS: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -188,20 +187,20 @@ pub fn byName(name: &str) -> Option<Tag> { ROWS.iter().find(|row| row.m_name == 
 
 pub fn has(tag: Tag, id: i32) -> bool
 {
-    let Some(index) = slot(row(tag).m_registry, id)
+    let Ok(index) = usize::try_from(id)
     else
     {
         return false;
     };
 
     let sets: RwLockReadGuard<'_, Vec<Vec<u64>>> = SETS.read().unwrap_or_else(PoisonError::into_inner);
-    sets[tag as usize][index / WORD_BITS] & (1 << (index % WORD_BITS)) != 0
+    sets[tag as usize].get(index / WORD_BITS).is_some_and(|word| word & (1 << (index % WORD_BITS)) != 0)
 }
 
 // the loader's resolved members replace the beta seeds of one tag
 pub fn set(tag: Tag, ids: &[i32])
 {
-    let bits: Vec<u64> = build(row(tag).m_registry, ids);
+    let bits: Vec<u64> = build(ids);
     SETS.write().unwrap_or_else(PoisonError::into_inner)[tag as usize] = bits;
 }
 
@@ -211,31 +210,19 @@ pub fn reset()
     *SETS.write().unwrap_or_else(PoisonError::into_inner) = seeds;
 }
 
-fn seeded(row: &TagRow) -> Vec<u64> { build(row.m_registry, row.m_seeds) }
+fn seeded(row: &TagRow) -> Vec<u64> { build(row.m_seeds) }
 
-fn build(registry: Registry, ids: &[i32]) -> Vec<u64>
+// sized by the highest member, an id past the end is in no tag
+fn build(ids: &[i32]) -> Vec<u64>
 {
-    let mut bits: Vec<u64> = vec![0; limit(registry).div_ceil(WORD_BITS)];
+    let members: Vec<usize> = ids.iter().filter_map(|id| usize::try_from(*id).ok()).collect();
+    let words: usize = members.iter().max().map_or(0, |highest| highest / WORD_BITS + 1);
+    let mut bits: Vec<u64> = vec![0; words];
 
-    for index in ids.iter().filter_map(|id| slot(registry, *id))
+    for index in members
     {
         bits[index / WORD_BITS] |= 1 << (index % WORD_BITS);
     }
 
     bits
-}
-
-fn slot(registry: Registry, id: i32) -> Option<usize>
-{
-    let index: usize = usize::try_from(id).ok()?;
-    (index < limit(registry)).then_some(index)
-}
-
-fn limit(registry: Registry) -> usize
-{
-    match registry
-    {
-        Registry::Block => BLOCK_IDS,
-        Registry::Item => ITEM_IDS,
-    }
 }

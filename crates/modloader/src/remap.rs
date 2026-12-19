@@ -214,16 +214,27 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
     crate::content::reset();
 
     registry::with(|registries| {
-        // a block's item form shares its id, so a moved block may not land on a vanilla item
+        // a block's item form shares its id, so a moved block may not land on a vanilla item or on a saved one
         let vanillaItems: BTreeSet<i32> =
             registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
-        let reserved = |name: &str| -> BTreeSet<i32> {
-            let mut taken: BTreeSet<i32> =
-                snapshot.registries.get(name).map(|map| map.values().copied().collect()).unwrap_or_default();
+        let savedIds = |name: &str| -> BTreeSet<i32> {
+            snapshot.registries.get(name).map(|map| map.values().copied().collect()).unwrap_or_default()
+        };
+        let reserved = |name: &str, blocks: &BTreeMap<Identifier, i32>| -> BTreeSet<i32> {
+            let mut taken: BTreeSet<i32> = savedIds(name);
 
-            if name == "block"
+            match name
             {
-                taken.extend(vanillaItems.iter().copied());
+                "block" =>
+                {
+                    taken.extend(vanillaItems.iter().copied());
+                    taken.extend(savedIds("item"));
+                }
+
+                // an item that is no block moves off every number a block now holds
+                "item" => taken.extend(blocks.values().copied()),
+                _ =>
+                {}
             }
 
             taken
@@ -250,7 +261,7 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
             }
 
             let limit: i32 = crate::lifecycle::range(registry.name()).map_or(i32::MAX, |(_, limit)| limit);
-            let unplaced: Vec<Identifier> = registry.reassign(&map, &reserved(registry.name()), limit);
+            let unplaced: Vec<Identifier> = registry.reassign(&map, &reserved(registry.name(), &blocks), limit);
             for id in &unplaced
             {
                 let reason: String = format!("no free {} id for {id}, it is not built this session", registry.name());

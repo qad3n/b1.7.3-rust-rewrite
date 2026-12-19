@@ -9,7 +9,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 pub mod pages
 {
     pub const STATES_PER_ID: usize = 16;
-    pub const MAX_PAGES: usize = 16;
+    // only a guard against a runaway property product, ids are not scarce
+    pub const MAX_PAGES: usize = 4096;
     pub const MARKER: &str = "/state_page_";
 }
 

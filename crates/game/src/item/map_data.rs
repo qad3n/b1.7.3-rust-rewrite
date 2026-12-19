@@ -6,6 +6,8 @@ use std::cell::{Cell, RefCell, RefMut};
 use std::collections::HashMap;
 use std::rc::Rc;
 
+const WIDE_DIMENSION: &str = "WideDimension";
+
 #[derive(Clone, Copy, Debug)]
 pub struct MapCoord
 {
@@ -137,7 +139,8 @@ pub struct MapData
 {
     pub m_centerX: Cell<i32>,
     pub m_centerZ: Cell<i32>,
-    pub m_dimension: Cell<i8>,
+    // rewrite: wider than beta's byte so a map made in any mod dimension knows where it belongs
+    pub m_dimension: Cell<i32>,
     pub m_scale: Cell<i8>,
     pub m_colors: RefCell<Vec<i8>>,
     pub m_ticks: Cell<i32>,
@@ -165,7 +168,13 @@ impl MapData
 
     pub fn readFromNBT(&self, nbt: &NBTTagCompound)
     {
-        self.m_dimension.set(nbt.getByte("dimension"));
+        self.m_dimension.set(nbt.getByte("dimension") as i32);
+
+        if nbt.hasKey(WIDE_DIMENSION)
+        {
+            self.m_dimension.set(nbt.getInteger(WIDE_DIMENSION));
+        }
+
         self.m_centerX.set(nbt.getInteger("xCenter"));
         self.m_centerZ.set(nbt.getInteger("zCenter"));
         self.m_scale.set(nbt.getByte("scale"));
@@ -211,7 +220,13 @@ impl MapData
 
     pub fn writeToNBT(&self, nbt: &NBTTagCompound)
     {
-        nbt.setByte("dimension", self.m_dimension.get());
+        nbt.setByte("dimension", self.m_dimension.get() as i8);
+
+        if i8::try_from(self.m_dimension.get()).is_err()
+        {
+            nbt.setInteger(WIDE_DIMENSION, self.m_dimension.get());
+        }
+
         nbt.setInteger("xCenter", self.m_centerX.get());
         nbt.setInteger("zCenter", self.m_centerZ.get());
         nbt.setByte("scale", self.m_scale.get());
@@ -269,7 +284,7 @@ impl MapData
                     ((n3.wrapping_mul(n3).wrapping_mul(34187121).wrapping_add(n3.wrapping_mul(121)) >> 15) & 0xF) as i8;
             }
 
-            if entity_player::fields(holder).m_dimension.get() != self.m_dimension.get() as i32
+            if entity_player::fields(holder).m_dimension.get() != self.m_dimension.get()
             {
                 continue;
             }

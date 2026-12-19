@@ -1,6 +1,7 @@
 use crate::entity::{Entity, entity_item};
 use crate::item::ItemStack;
 use crate::math::math_helper;
+use crate::network::ids;
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{Packet, PacketBase, PacketInput, PacketOutput};
 use jvm::io::IoResult;
@@ -52,7 +53,7 @@ impl Packet for Packet21PickupSpawn
     fn readPacketData(&mut self, input: &mut PacketInput) -> IoResult<()>
     {
         self.m_entityId = input.readInt()?;
-        self.m_itemID = input.readShort()? as i32;
+        self.m_itemID = ids::readItem(input)?;
         self.m_count = input.readByte()? as i32;
         self.m_itemDamage = input.readShort()? as i32;
         self.m_xPosition = input.readInt()?;
@@ -67,7 +68,7 @@ impl Packet for Packet21PickupSpawn
     fn writePacketData(&self, output: &mut PacketOutput) -> IoResult<()>
     {
         output.writeInt(self.m_entityId)?;
-        output.writeShort(self.m_itemID)?;
+        ids::writeItem(output, self.m_itemID)?;
         output.writeByte(self.m_count)?;
         output.writeShort(self.m_itemDamage)?;
         output.writeInt(self.m_xPosition)?;

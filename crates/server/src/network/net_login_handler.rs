@@ -204,7 +204,7 @@ impl NetLoginHandler
                 Some(JString::from("")),
                 entityPlayerMP.m_entityId.get(),
                 worldServer.getRandomSeed(),
-                worldServer.worldProvider().m_worldType.get() as i8,
+                worldServer.worldProvider().m_worldType.get(),
             )));
             netServerHandler.sendPacket(Box::new(Packet6SpawnPosition::new(
                 chunkCoordinates.m_x,
@@ -270,7 +270,7 @@ impl NetLoginHandler
             return;
         };
 
-        if packet.m_dimension & auth::LOGIN_FLAG == 0
+        if packet.m_dimension & auth::LOGIN_FLAG as i32 == 0
         {
             self.kickUser("This server needs the b1.7.3 rewrite client to log in with a password");
             return;
