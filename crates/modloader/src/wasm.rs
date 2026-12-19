@@ -81,6 +81,8 @@ pub struct HostState
     m_entries: Vec<Entry>,
     // call kinds that ran past the warning, each warned once a session
     m_slow: HashSet<String>,
+    // the guest memory and allocator a host call answers through, looked up by name until the instance is linked
+    m_bridge: Option<(Memory, TypedFunc<u32, u32>)>,
 }
 
 impl HostState
@@ -96,6 +98,7 @@ impl HostState
                 .build(),
             m_entries: Vec::with_capacity(budget::DEPTH),
             m_slow: HashSet::new(),
+            m_bridge: None,
         }
     }
 
@@ -410,12 +413,28 @@ impl Drop for GuestFrame<'_>
 
 fn clip(text: &str) -> &str { text.char_indices().nth(TRACE_CALL_CHARS).map_or(text, |(end, _)| &text[..end]) }
 
-fn hostCall(mut caller: Caller<'_, HostState>, pointer: u32, length: u32) -> wasmtime::Result<u64>
+fn bridge(caller: &mut Caller<'_, HostState>) -> wasmtime::Result<(Memory, TypedFunc<u32, u32>)>
 {
+    if let Some(bridge) = &caller.data().m_bridge
+    {
+        return Ok(bridge.clone());
+    }
+
     let memory: Memory = caller
         .get_export(exports::MEMORY)
         .and_then(Extern::into_memory)
         .ok_or_else(|| wasmtime::Error::msg("guest exports no memory"))?;
+    let alloc: TypedFunc<u32, u32> = caller
+        .get_export(exports::ALLOC)
+        .and_then(Extern::into_func)
+        .ok_or_else(|| wasmtime::Error::msg("guest exports no allocator"))?
+        .typed(&*caller)?;
+    Ok((memory, alloc))
+}
+
+fn hostCall(mut caller: Caller<'_, HostState>, pointer: u32, length: u32) -> wasmtime::Result<u64>
+{
+    let (memory, alloc): (Memory, TypedFunc<u32, u32>) = bridge(&mut caller)?;
     let bytes: Vec<u8> = readGuest(&memory, &caller, pointer, length).map_err(wasmtime::Error::msg)?;
     let modIndex: usize = caller.data().m_mod;
     caller.data_mut().pause();
@@ -438,11 +457,6 @@ fn hostCall(mut caller: Caller<'_, HostState>, pointer: u32, length: u32) -> was
     let out: Vec<u8> = wire::encode(&reply);
     caller.data_mut().resume();
 
-    let alloc: TypedFunc<u32, u32> = caller
-        .get_export(exports::ALLOC)
-        .and_then(Extern::into_func)
-        .ok_or_else(|| wasmtime::Error::msg("guest exports no allocator"))?
-        .typed(&caller)?;
     let outPointer: u32 = alloc.call(&mut caller, out.len() as u32)?;
     memory.write(&mut caller, outPointer as usize, &out)?;
     Ok(abi::packBuffer(outPointer, out.len() as u32))
@@ -576,6 +590,8 @@ impl ModInstance
                 .get_typed_func(&mut store, exports::DISPATCH)
                 .map_err(|_| missing(exports::DISPATCH))?,
         };
+
+        store.data_mut().m_bridge = Some((exports.m_memory, exports.m_alloc.clone()));
 
         Ok(Self {
             m_modIndex: modIndex,
