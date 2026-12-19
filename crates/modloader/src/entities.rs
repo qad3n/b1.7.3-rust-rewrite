@@ -12,7 +12,7 @@ use jvm::string::JString;
 use mod_protocol::Identifier;
 use mod_protocol::abi::{BlockPos, EntityCall, GuestCall, GuestReply};
 use mod_protocol::spec::{AttachmentSpec, EntityMethod, EntitySpec};
-use std::cell::{OnceCell, RefCell};
+use std::cell::{OnceCell, RefCell, RefMut};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
@@ -25,6 +25,8 @@ type OwnedBytes = (String, Vec<u8>);
 const LEGACY_SYNCED_KEY: &str = "loader:synced";
 // the loader namespace is reserved, so no mod's own data key can take this form
 const SYNCED_PREFIX: &str = "loader:synced/";
+// the loader's own synced bytes on an entity hold its uid as 8 bytes little endian
+const UID_OWNER: &str = "loader";
 const PATH_RANGE: f32 = 16.0;
 
 type Constructor = fn(Option<Rc<World>>) -> Rc<Entity>;
@@ -326,6 +328,8 @@ thread_local! {
     static DATA: RefCell<EntityValues> = RefCell::new(HashMap::new());
     // per entity mod values that live only while the entity is in a world
     static TRANSIENT: RefCell<EntityValues> = RefCell::new(HashMap::new());
+    // the id each uid of the open save goes by, a row is trusted only while that entity still holds the uid
+    static UIDS: RefCell<HashMap<u64, i32>> = RefCell::new(HashMap::new());
 }
 
 // saved entity values go in ModData, a player's kept ones survive death as well
@@ -687,8 +691,116 @@ pub fn data(entity: &Entity, key: &str) -> Vec<u8>
 
 pub fn setData(entity: &Entity, key: &str, bytes: Vec<u8>)
 {
+    let uidKey: bool = key.strip_prefix(SYNCED_PREFIX) == Some(UID_OWNER);
+    if uidKey && !index(entity, &bytes)
+    {
+        return;
+    }
+
     DATA.with(|data| data.borrow_mut().entry(entity.m_entityId.get()).or_default().insert(key.to_owned(), bytes));
 }
+
+fn decodeUid(bytes: &[u8]) -> Option<u64> { Some(u64::from_le_bytes(bytes.try_into().ok()?)) }
+
+fn storedUid(id: i32) -> Option<u64>
+{
+    let key: String = syncedKey(UID_OWNER);
+    DATA.with(|data| data.borrow().get(&id).and_then(|map| map.get(&key)).and_then(|bytes| decodeUid(bytes)))
+}
+
+// the entity that goes by id in a loaded world and still holds uid
+fn holder(uid: u64, id: i32) -> Option<Rc<Entity>>
+{
+    if storedUid(id) != Some(uid)
+    {
+        return None;
+    }
+
+    crate::host::context::worlds().iter().find_map(|world| crate::host::context::entityById(world, id))
+}
+
+// an entity still being read is in no world yet, the game still knows it exists unless its ids are the server's
+fn holds(uid: u64, id: i32) -> bool
+{
+    if storedUid(id) != Some(uid)
+    {
+        return false;
+    }
+
+    let held: bool = !crate::host::context::mirroring() && Entity::held(id);
+    held || holder(uid, id).is_some()
+}
+
+// a uid read or set on an entity names it from now on, refused while another loaded entity holds the same uid
+fn index(entity: &Entity, bytes: &[u8]) -> bool
+{
+    let id: i32 = entity.m_entityId.get();
+    let Some(uid) = decodeUid(bytes)
+    else
+    {
+        crate::log::warn(crate::log::LOADER, &format!("entity {id} has a uid of {} bytes, it is dropped", bytes.len()));
+        return false;
+    };
+
+    crate::entity_ids::seen(uid);
+
+    let other: Option<i32> = UIDS.with(|uids| uids.borrow().get(&uid).copied());
+    if let Some(other) = other
+        && other != id
+        && holds(uid, other)
+    {
+        let message: String = format!("entity {id} read uid {uid} that entity {other} holds, it gets a new one");
+        crate::log::warn(crate::log::LOADER, &message);
+        return false;
+    }
+
+    if let Some(old) = storedUid(id)
+    {
+        unindex(old, id);
+    }
+
+    UIDS.with(|uids| uids.borrow_mut().insert(uid, id));
+    true
+}
+
+fn unindex(uid: u64, id: i32)
+{
+    UIDS.with(|uids| {
+        let mut uids: RefMut<'_, HashMap<u64, i32>> = uids.borrow_mut();
+        if uids.get(&uid) == Some(&id)
+        {
+            uids.remove(&uid);
+        }
+    });
+}
+
+// the uid that names an entity for the life of the save, given on first ask in a world that owns its entities
+pub fn uid(entity: &Rc<Entity>) -> Option<u64>
+{
+    if let Some(uid) = storedUid(entity.m_entityId.get())
+    {
+        return Some(uid);
+    }
+
+    let world: Rc<World> = entity.m_worldObj.get()?;
+    if !crate::side::isAuthority(&world)
+    {
+        return None;
+    }
+
+    let uid: u64 = crate::entity_ids::uid()?;
+    publishSynced(entity, UID_OWNER, uid.to_le_bytes().to_vec());
+    Some(uid)
+}
+
+pub fn byUid(uid: u64) -> Option<Rc<Entity>>
+{
+    let id: i32 = UIDS.with(|uids| uids.borrow().get(&uid).copied())?;
+    holder(uid, id)
+}
+
+// uids name entities of one save, so rows of the save open before mean nothing
+pub fn clearUids() { UIDS.with(|uids| uids.borrow_mut().clear()); }
 
 // a mod's seat height on a mount, kept beside the mods' own entity data
 const SEAT_KEY: &str = "loader:seat";
@@ -811,13 +923,25 @@ pub fn pose(entity: &Rc<Entity>, input: mod_protocol::abi::PoseInput) -> Option<
     }
 }
 
-pub fn forget(entity: &Entity) { DATA.with(|data| data.borrow_mut().remove(&entity.m_entityId.get())); }
+pub fn forget(entity: &Entity) { forgetId(entity.m_entityId.get()); }
+
+fn forgetId(id: i32)
+{
+    if let Some(uid) = storedUid(id)
+    {
+        unindex(uid, id);
+    }
+
+    DATA.with(|data| data.borrow_mut().remove(&id));
+}
 
 // drops every value kept for an entity that is gone for good
-pub fn release(entity: &Entity)
+pub fn release(entity: &Entity) { releaseId(entity.m_entityId.get()); }
+
+fn releaseId(id: i32)
 {
-    forget(entity);
-    TRANSIENT.with(|values| values.borrow_mut().remove(&entity.m_entityId.get()));
+    forgetId(id);
+    TRANSIENT.with(|values| values.borrow_mut().remove(&id));
 }
 
 // a client drops what it holds for the entities of a server world it leaves, their ids mean nothing after
@@ -826,6 +950,19 @@ pub fn reset()
     STASHED.with(|stash| stash.borrow_mut().clear());
     DATA.with(|data| data.borrow_mut().clear());
     TRANSIENT.with(|values| values.borrow_mut().clear());
+    clearUids();
+}
+
+// ids started over and one an entity that is gone went by names a new one, nothing kept for the old one may stay
+pub fn recycle(id: i32)
+{
+    // a mirroring client goes by the server's ids and its own counter names nothing
+    if crate::host::context::mirroring()
+    {
+        return;
+    }
+
+    releaseId(id);
 }
 
 fn stateKey(owner: &str, key: &str, kept: bool) -> String

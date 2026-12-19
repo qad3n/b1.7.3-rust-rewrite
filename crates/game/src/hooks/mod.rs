@@ -220,6 +220,9 @@ pub trait LoaderHooks
     // the next entity id is past the ids set aside on disk for the open save
     fn reserveEntityIds(&self) {}
 
+    // ids started over and this one, free again, is handed to a new entity, nothing kept for it may remain
+    fn entityIdReused(&self, _id: i32) {}
+
     // a mod dimension may name what can spawn at a spot instead of its biome, as Forge's getPossibleCreatures
     fn ownsSpawns(&self, _world: &World) -> bool { false }
 

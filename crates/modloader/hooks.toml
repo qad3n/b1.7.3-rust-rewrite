@@ -862,7 +862,16 @@ kind = "storage"
 side = "both"
 cancellable = false
 result = false
-fires_in = "Entity::alloc via LoaderHooks::reserveEntityIds, before an id past those set aside on disk for the save"
+fires_in = "Entity::alloc via LoaderHooks::reserveEntityIds, before an id past those set aside on disk for the save and when ids start over"
+
+[[hook]]
+name = "entity_id_reuse"
+version = 1
+kind = "storage"
+side = "both"
+cancellable = false
+result = false
+fires_in = "Entity::alloc via LoaderHooks::entityIdReused, an id handed out again after ids started over"
 
 [[hook]]
 name = "entity_key"

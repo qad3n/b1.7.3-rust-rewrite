@@ -282,7 +282,7 @@ impl ServerConfigurationManager
             playerFields.m_username.get(),
             &ItemInWorldManager::new(&self.m_mcServer.getWorldManager(playerFields.m_dimension.get())),
         );
-        entityplayermp.m_entityId.set(player.m_entityId.get());
+        entityplayermp.takeId(player.m_entityId.get());
         entity_player::fields(&entityplayermp).m_progress.copyFrom(&entity_player::fields(player).m_progress);
         entity_player::keepInventory(player, &entityplayermp);
         entity_player_mp::fields(&entityplayermp)

@@ -425,7 +425,7 @@ impl Minecraft
         self.playerController().flipPlayer(&player);
         world.spawnPlayerWithLoadedChunks(&player);
         setMovementInputFromOptions(self, &player);
-        player.m_entityId.set(i);
+        player.takeId(i);
         player.addRespawnParticles();
         self.playerController().adjustPlayer(&player);
         self.prepareWorld("Respawning");

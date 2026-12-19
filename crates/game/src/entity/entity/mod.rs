@@ -16,17 +16,24 @@ use jvm::random::Random;
 use jvm::string::JString;
 use jvm::throwable::OrNpe;
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 // rewrite: with mods loaded particles count down from here, below every id that means an entity or none
 const FIRST_EFFECT_ID: i32 = -2;
+// rewrite: with mods loaded ids run from 0 to this one and then start over, passing every id still in use
+const LAST_ID: i32 = i32::MAX - 1;
 
 thread_local! {
     static NEXT_ENTITY_ID: Cell<i32> = const { Cell::new(0) };
     static NEXT_EFFECT_ID: Cell<i32> = const { Cell::new(FIRST_EFFECT_ID) };
     // rewrite: the first id the loader has not set aside on disk for the open save
     static RESERVED_UNTIL: Cell<i32> = const { Cell::new(i32::MAX) };
+    // rewrite: with mods loaded every id an entity that still exists goes by and how many go by it
+    static HELD: RefCell<HashMap<i32, u32>> = RefCell::new(HashMap::new());
+    // rewrite: ids have started over, so one handed out now may have named an entity that is gone
+    static LAPPED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub trait EntityExt: Any
@@ -60,6 +67,8 @@ pub struct Entity
     pub m_class: &'static EntityClass,
     pub m_ext: Box<dyn EntityExt>,
     pub m_entityId: Cell<i32>,
+    // rewrite: the id this entity holds out of the ids in use, none without mods and for particles
+    m_issued: Cell<Option<i32>>,
     pub m_renderDistanceWeight: Cell<f64>,
     pub m_preventEntitySpawning: Cell<bool>,
     pub m_riddenByEntity: Field<Option<Rc<Self>>>,
@@ -135,7 +144,7 @@ impl Entity
     pub fn nextId() -> i32 { NEXT_ENTITY_ID.with(Cell::get) }
 
     // rewrite: the loader starts each session of a save past the ids its earlier sessions used
-    pub fn raiseNextId(first: i32) { NEXT_ENTITY_ID.with(|next| next.set(next.get().max(first))); }
+    pub fn raiseNextId(first: i32) { NEXT_ENTITY_ID.with(|next| next.set(next.get().max(first).min(LAST_ID))); }
 
     // rewrite: the loader is asked for more before an id at or past this one is handed out
     pub fn setReserved(until: i32) { RESERVED_UNTIL.with(|reserved| reserved.set(until)); }
@@ -152,7 +161,13 @@ impl Entity
 
         hooks.entityDiscarded(self);
 
-        let id: i32 = self.m_entityId.get();
+        let Some(id) = self.m_issued.take()
+        else
+        {
+            return;
+        };
+
+        release(id);
         NEXT_ENTITY_ID.with(|next| {
             if next.get() == id + 1
             {
@@ -161,16 +176,32 @@ impl Entity
         });
     }
 
-    // rewrite: with mods loaded a particle hands its id back, so particles never drain the ids a save can use
-    pub fn allocEffect(class: &'static EntityClass, ext: Box<dyn EntityExt>) -> Rc<Self>
+    // rewrite: a respawned player goes by the id of the body it replaces, which may still exist beside it
+    pub fn takeId(&self, id: i32)
     {
-        let this: Rc<Self> = Self::alloc(class, ext);
+        self.m_entityId.set(id);
         if crate::hooks::active().is_none()
         {
-            return this;
+            return;
         }
 
-        NEXT_ENTITY_ID.with(|next| next.set(this.m_entityId.get()));
+        claim(id);
+        if let Some(own) = self.m_issued.replace(Some(id))
+        {
+            release(own);
+        }
+    }
+
+    // rewrite: true while an entity that exists goes by the id, never without mods
+    pub fn held(id: i32) -> bool { HELD.with(|held| held.borrow().contains_key(&id)) }
+
+    // rewrite: with mods loaded a particle takes an id below zero, so particles use up no entity ids
+    pub fn allocEffect(class: &'static EntityClass, ext: Box<dyn EntityExt>) -> Rc<Self>
+    {
+        if crate::hooks::active().is_none()
+        {
+            return Self::alloc(class, ext);
+        }
 
         let id: i32 = NEXT_EFFECT_ID.with(|next| {
             let id: i32 = next.get();
@@ -186,29 +217,31 @@ impl Entity
             );
             id
         });
-        this.m_entityId.set(id);
-        this
+
+        Self::build(class, ext, id, None)
     }
 
     pub fn alloc(class: &'static EntityClass, ext: Box<dyn EntityExt>) -> Rc<Self>
     {
-        let entityId: i32 = NEXT_ENTITY_ID.with(|next| {
-            let id: i32 = next.get();
-            next.set(id + 1);
-            id
-        });
-
-        if entityId >= RESERVED_UNTIL.with(Cell::get)
-            && let Some(hooks) = crate::hooks::active()
+        let Some(hooks) = crate::hooks::active()
+        else
         {
-            hooks.reserveEntityIds();
-        }
+            let id: i32 = NEXT_ENTITY_ID.with(|next| next.replace(next.get().wrapping_add(1)));
+            return Self::build(class, ext, id, None);
+        };
 
+        let id: i32 = issue(hooks);
+        Self::build(class, ext, id, Some(id))
+    }
+
+    fn build(class: &'static EntityClass, ext: Box<dyn EntityExt>, entityId: i32, issued: Option<i32>) -> Rc<Self>
+    {
         Rc::new(Self {
             // mod content reuses a vanilla constructor with a class derived from it
             m_class: crate::hooks::entityClass(class),
             m_ext: ext,
             m_entityId: Cell::new(entityId),
+            m_issued: Cell::new(issued),
             m_renderDistanceWeight: Cell::new(1.0),
             m_preventEntitySpawning: Cell::new(false),
             m_riddenByEntity: Field::new(None),
@@ -551,4 +584,73 @@ impl JavaObject for Entity
     fn javaHash(&self) -> i32 { self.hashCode() }
 }
 
+impl Drop for Entity
+{
+    fn drop(&mut self)
+    {
+        if let Some(id) = self.m_issued.take()
+        {
+            release(id);
+        }
+    }
+}
+
 pub(crate) fn setWorld(this: &Rc<Entity>, world: Option<Rc<World>>) { this.m_worldObj.set(world); }
+
+fn claim(id: i32) { HELD.with(|held| *held.borrow_mut().entry(id).or_insert(0) += 1); }
+
+fn release(id: i32)
+{
+    // entities that outlive the thread's ids drop after the map is gone and have nothing left to give back
+    let _gone: Result<(), std::thread::AccessError> = HELD.try_with(|held| {
+        let mut held: std::cell::RefMut<'_, HashMap<i32, u32>> = held.borrow_mut();
+        let Some(count) = held.get_mut(&id)
+        else
+        {
+            return;
+        };
+
+        *count -= 1;
+        if *count == 0
+        {
+            held.remove(&id);
+        }
+    });
+}
+
+// rewrite: the next id no entity goes by, the loader hears of one that named another entity before
+fn issue(hooks: &dyn crate::hooks::LoaderHooks) -> i32
+{
+    loop
+    {
+        let id: i32 = NEXT_ENTITY_ID.with(Cell::get);
+        if id >= RESERVED_UNTIL.with(Cell::get)
+        {
+            hooks.reserveEntityIds();
+        }
+
+        if id == LAST_ID
+        {
+            NEXT_ENTITY_ID.with(|next| next.set(0));
+            LAPPED.with(|lapped| lapped.set(true));
+            hooks.reserveEntityIds();
+        }
+        else
+        {
+            NEXT_ENTITY_ID.with(|next| next.set(id + 1));
+        }
+
+        if Entity::held(id)
+        {
+            continue;
+        }
+
+        claim(id);
+        if LAPPED.with(Cell::get)
+        {
+            hooks.entityIdReused(id);
+        }
+
+        return id;
+    }
+}

@@ -5,14 +5,23 @@ use std::cell::{RefCell, RefMut};
 use std::path::PathBuf;
 
 const FILE: &str = "entity_ids.dat";
+const UID_FILE: &str = "entity_uids.dat";
 // ids set aside on disk ahead of the counter, a crash skips at most this many
 const BLOCK: i32 = 1 << 14;
-// a save that ever reaches this starts over, a session hands out a few ids a second
-const WRAP: i32 = 1 << 30;
+const UID_BLOCK: u64 = 1 << 14;
+
+struct Uids
+{
+    m_dir: PathBuf,
+    m_next: u64,
+    m_until: u64,
+}
 
 thread_local! {
     // the save folder ids are reserved in and the first id not reserved there yet
     static RESERVED: RefCell<Option<(PathBuf, i32)>> = const { RefCell::new(None) };
+    // the save folder uids are counted in, the next uid and the first one not reserved there yet
+    static UIDS: RefCell<Option<Uids>> = const { RefCell::new(None) };
 }
 
 // beta numbers entities from 0 every session, so an id a mod saved would name another entity after a reload, each
@@ -32,14 +41,11 @@ pub fn load(world: &World)
     }
 
     let saved: i32 = persist::loadFrom(&dir, FILE).unwrap_or(0);
-    if saved >= WRAP
-    {
-        crate::log::warn(crate::log::LOADER, "this save used up its entity ids, they start over");
-    }
-    else
-    {
-        Entity::raiseNextId(saved);
-    }
+    Entity::raiseNextId(saved);
+
+    let next: u64 = persist::loadFrom(&dir, UID_FILE).unwrap_or(0);
+    UIDS.with(|uids| *uids.borrow_mut() = Some(Uids { m_dir: dir.clone(), m_next: next, m_until: next }));
+    crate::entities::clearUids();
 
     RESERVED.with(|reserved| *reserved.borrow_mut() = Some((dir, 0)));
     reserve();
@@ -49,6 +55,7 @@ pub fn load(world: &World)
 pub fn release()
 {
     RESERVED.with(|reserved| *reserved.borrow_mut() = None);
+    UIDS.with(|uids| *uids.borrow_mut() = None);
     Entity::setReserved(i32::MAX);
 }
 
@@ -69,6 +76,42 @@ pub fn reserve()
         if let Err(error) = persist::saveTo(dir, FILE, until)
         {
             crate::log::error(crate::log::LOADER, &format!("could not reserve entity ids: {error}"));
+        }
+    });
+}
+
+// a new uid for the open save, none when no save is open or the uid could not be set aside on disk first
+pub fn uid() -> Option<u64>
+{
+    UIDS.with(|uids| {
+        let mut uids: RefMut<'_, Option<Uids>> = uids.borrow_mut();
+        let uids: &mut Uids = uids.as_mut()?;
+
+        if uids.m_next >= uids.m_until
+        {
+            let until: u64 = uids.m_next.checked_add(UID_BLOCK)?;
+            if let Err(error) = persist::saveTo(&uids.m_dir, UID_FILE, &until)
+            {
+                crate::log::error(crate::log::LOADER, &format!("could not reserve entity uids: {error}"));
+                return None;
+            }
+
+            uids.m_until = until;
+        }
+
+        let uid: u64 = uids.m_next;
+        uids.m_next += 1;
+        Some(uid)
+    })
+}
+
+// a uid read from disk is never handed out again, even one copied in from another save
+pub fn seen(uid: u64)
+{
+    UIDS.with(|uids| {
+        if let Some(uids) = uids.borrow_mut().as_mut()
+        {
+            uids.m_next = uids.m_next.max(uid.saturating_add(1));
         }
     });
 }

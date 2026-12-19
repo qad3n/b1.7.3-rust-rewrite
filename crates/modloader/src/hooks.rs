@@ -102,6 +102,8 @@ impl LoaderHooks for Hooks
 
     fn reserveEntityIds(&self) { crate::entity_ids::reserve(); }
 
+    fn entityIdReused(&self, id: i32) { crate::entities::recycle(id); }
+
     fn ownsSpawns(&self, world: &World) -> bool
     {
         crate::dimensions::hasSpawnList(crate::host::context::dimension(world))
