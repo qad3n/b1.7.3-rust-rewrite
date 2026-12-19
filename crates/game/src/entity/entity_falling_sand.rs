@@ -1,6 +1,7 @@
 use crate::block::block_sand;
 use crate::entity::{ENTITY, Entity, EntityClass, EntityExt};
 use crate::math::math_helper::floor_double;
+use crate::storage::block_tag;
 use crate::world::World;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -115,8 +116,8 @@ pub const CLASS: EntityClass = EntityClass {
     entityInit: |_| {},
     canBeCollidedWith: |this| !this.m_isDead.get(),
     onUpdate,
-    writeEntityToNBT: |this, nbt| nbt.setByte("Tile", fields(this).m_blockID.get() as i8),
-    readEntityFromNBT: |this, nbt| fields(this).m_blockID.set(nbt.getByte("Tile") as i32 & 0xFF),
+    writeEntityToNBT: |this, nbt| block_tag::write(nbt, "Tile", fields(this).m_blockID.get()),
+    readEntityFromNBT: |this, nbt| fields(this).m_blockID.set(block_tag::read(nbt, "Tile")),
     getShadowSize: |_| 0.0,
     ..ENTITY
 };

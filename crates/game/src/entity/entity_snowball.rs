@@ -6,6 +6,7 @@ use crate::entity::entity_arrow::{
 use crate::entity::{ENTITY, Entity, EntityClass, EntityExt, entity_player};
 use crate::item::{Item, ItemStack};
 use crate::math::{MovingObjectPosition, Vec3D};
+use crate::storage::block_tag;
 use crate::world::World;
 use common::nbt::NBTTagCompound;
 use jvm::field::Field;
@@ -281,7 +282,7 @@ pub(crate) fn writeEntityToNBT(this: &Rc<Entity>, nbt: &NBTTagCompound)
     nbt.setShort("xTile", fields.m_xTile.get() as i16);
     nbt.setShort("yTile", fields.m_yTile.get() as i16);
     nbt.setShort("zTile", fields.m_zTile.get() as i16);
-    nbt.setByte("inTile", fields.m_inTile.get() as i8);
+    block_tag::write(nbt, "inTile", fields.m_inTile.get());
     nbt.setByte("shake", fields.m_shake.get() as i8);
     nbt.setByte("inGround", if fields.m_inGround.get() { 1 } else { 0 });
 }
@@ -292,7 +293,7 @@ pub(crate) fn readEntityFromNBT(this: &Rc<Entity>, nbt: &NBTTagCompound)
     fields.m_xTile.set(nbt.getShort("xTile") as i32);
     fields.m_yTile.set(nbt.getShort("yTile") as i32);
     fields.m_zTile.set(nbt.getShort("zTile") as i32);
-    fields.m_inTile.set(nbt.getByte("inTile") as i32 & 255);
+    fields.m_inTile.set(block_tag::read(nbt, "inTile"));
     fields.m_shake.set(nbt.getByte("shake") as i32 & 255);
     fields.m_inGround.set(nbt.getByte("inGround") == 1);
 }

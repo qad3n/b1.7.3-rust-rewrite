@@ -1,4 +1,5 @@
 mod block_palette;
+pub(crate) mod block_tag;
 mod chunk_file;
 mod chunk_loader;
 mod i_player_file_data;

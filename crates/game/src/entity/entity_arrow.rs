@@ -4,6 +4,7 @@ use crate::entity::{ENTITY, Entity, EntityClass, EntityExt, entity_player};
 use crate::item::{Item, ItemStack};
 use crate::math::math_helper::{cos, sin, sqrt_double};
 use crate::math::{AxisAlignedBB, MovingObjectPosition, Vec3D};
+use crate::storage::block_tag;
 use crate::world::World;
 use common::nbt::NBTTagCompound;
 use jvm::field::Field;
@@ -471,7 +472,7 @@ pub const CLASS: EntityClass = EntityClass {
         nbt.setShort("xTile", arrow.m_xTile.get() as i16);
         nbt.setShort("yTile", arrow.m_yTile.get() as i16);
         nbt.setShort("zTile", arrow.m_zTile.get() as i16);
-        nbt.setByte("inTile", arrow.m_inTile.get() as i8);
+        block_tag::write(nbt, "inTile", arrow.m_inTile.get());
         nbt.setByte("inData", arrow.m_blockData.get() as i8);
         nbt.setByte("shake", arrow.m_arrowShake.get() as i8);
         nbt.setByte("inGround", if arrow.m_inGround.get() { 1 } else { 0 });
@@ -483,7 +484,7 @@ pub const CLASS: EntityClass = EntityClass {
         arrow.m_xTile.set(nbt.getShort("xTile") as i32);
         arrow.m_yTile.set(nbt.getShort("yTile") as i32);
         arrow.m_zTile.set(nbt.getShort("zTile") as i32);
-        arrow.m_inTile.set(nbt.getByte("inTile") as i32 & 0xFF);
+        arrow.m_inTile.set(block_tag::read(nbt, "inTile"));
         arrow.m_blockData.set(nbt.getByte("inData") as i32 & 0xFF);
         arrow.m_arrowShake.set(nbt.getByte("shake") as i32 & 0xFF);
         arrow.m_inGround.set(nbt.getByte("inGround") == 1);
