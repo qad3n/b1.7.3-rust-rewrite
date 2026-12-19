@@ -66,6 +66,48 @@ impl World
         self.getChunkFromChunkCoords(x >> 4, z >> 4).getBlockID(x & 0xF, y, z & 0xF)
     }
 
+    // rewrite: id * 16 + metadata of every cell of a box, x fastest then z then y, with one chunk lookup for each
+    // run of cells inside a chunk; cells read as getBlockId and getBlockMetadata read them
+    pub fn blockStates(&self, low: [i32; 3], high: [i32; 3]) -> Vec<u32>
+    {
+        const META_BITS: u32 = 4;
+        let span = |axis: usize| (i64::from(high[axis]) - i64::from(low[axis]) + 1).max(0) as usize;
+        let mut states: Vec<u32> = Vec::with_capacity(span(0) * span(1) * span(2));
+        let mut held: Option<((i32, i32), Rc<Chunk>)> = None;
+
+        for y in low[1]..=high[1]
+        {
+            for z in low[2]..=high[2]
+            {
+                for x in low[0]..=high[0]
+                {
+                    if outside(x, z) || y < 0 || y >= self.height()
+                    {
+                        states.push(0);
+                        continue;
+                    }
+
+                    let key: (i32, i32) = (x >> 4, z >> 4);
+                    if held.as_ref().is_none_or(|(at, _)| *at != key)
+                    {
+                        held = Some((key, self.getChunkFromChunkCoords(key.0, key.1)));
+                    }
+
+                    let Some((_, chunk)) = &held
+                    else
+                    {
+                        continue;
+                    };
+
+                    let id: u32 = chunk.getBlockID(x & 15, y, z & 15) as u32;
+                    states.push(id << META_BITS | chunk.getBlockMetadata(x & 15, y, z & 15) as u32);
+                }
+            }
+        }
+
+        states
+    }
+
     pub fn isAirBlock(&self, x: i32, y: i32, z: i32) -> bool { self.getBlockId(x, y, z) == 0 }
 
     pub fn blockExists(&self, x: i32, y: i32, z: i32) -> bool

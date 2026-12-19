@@ -4,7 +4,7 @@ use mod_protocol::abi::{BLOCKS_LIMIT, BlockPos};
 // a state is id * 16 + meta
 const META_BITS: u32 = 4;
 
-// a box, x fastest then z then y, read cell by cell as GetBlock and GetMeta read so an unloaded chunk loads
+// a box, x fastest then z then y, read as GetBlock and GetMeta read so an unloaded chunk loads
 pub(crate) fn read(world: &World, min: BlockPos, max: BlockPos) -> Result<Vec<u32>, String>
 {
     let low: BlockPos = BlockPos::new(min.x.min(max.x), min.y.min(max.y), min.z.min(max.z));
@@ -12,18 +12,7 @@ pub(crate) fn read(world: &World, min: BlockPos, max: BlockPos) -> Result<Vec<u3
     let cells: i64 = span(low.x, high.x) * span(low.y, high.y) * span(low.z, high.z);
     check(cells)?;
 
-    let mut states: Vec<u32> = Vec::with_capacity(cells as usize);
-    for y in low.y..=high.y
-    {
-        for z in low.z..=high.z
-        {
-            for x in low.x..=high.x
-            {
-                states.push(state(world, x, y, z));
-            }
-        }
-    }
-    Ok(states)
+    Ok(world.blockStates([low.x, low.y, low.z], [high.x, high.y, high.z]))
 }
 
 pub(crate) fn readAt(world: &World, positions: &[BlockPos]) -> Result<Vec<u32>, String>
