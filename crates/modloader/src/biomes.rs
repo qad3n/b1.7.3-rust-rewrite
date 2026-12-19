@@ -16,7 +16,7 @@ const CACHE_LIMIT: usize = 4096;
 // what a biome source said about one chunk, x fastest
 struct Columns
 {
-    m_biomes: Vec<u8>,
+    m_biomes: Vec<u32>,
 }
 
 // a mod dimension whose biomes the mod names column by column, one per world chunk manager
@@ -71,7 +71,12 @@ impl Source
         });
         match reply
         {
-            Some(GuestReply::Biomes { biomes }) if biomes.len() == COLUMNS => Columns { m_biomes: biomes },
+            Some(GuestReply::Biomes { biomes }) if biomes.len() == COLUMNS =>
+            {
+                Columns { m_biomes: biomes.into_iter().map(u32::from).collect() }
+            }
+
+            Some(GuestReply::BiomesWide { biomes }) if biomes.len() == COLUMNS => Columns { m_biomes: biomes },
 
             _ =>
             {
@@ -112,13 +117,15 @@ impl Source
         OVERRIDES.with(|overrides| {
             for ((_, x, z), biome) in overrides.borrow().range(from..=to)
             {
-                let Some(index) = self.m_ids.iter().position(|id| id == biome).filter(|_| (z0..z0 + 16).contains(z))
+                let index: Option<usize> = self.m_ids.iter().position(|id| id == biome);
+                let Some(index) =
+                    index.and_then(|index| u32::try_from(index).ok()).filter(|_| (z0..z0 + 16).contains(z))
                 else
                 {
                     continue;
                 };
 
-                columns.m_biomes[((z - z0) * 16 + (x - x0)) as usize] = index as u8;
+                columns.m_biomes[((z - z0) * 16 + (x - x0)) as usize] = index;
             }
         });
     }
@@ -126,7 +133,7 @@ impl Source
     fn index(&self, x: i32, z: i32) -> usize
     {
         let columns: Rc<Columns> = self.chunk(x >> 4, z >> 4);
-        let biome: usize = usize::from(columns.m_biomes[((z & 15) * 16 + (x & 15)) as usize]);
+        let biome: usize = columns.m_biomes[((z & 15) * 16 + (x & 15)) as usize] as usize;
         biome.min(self.m_biomes.len() - 1)
     }
 

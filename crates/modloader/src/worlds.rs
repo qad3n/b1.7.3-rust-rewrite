@@ -310,7 +310,7 @@ impl FlatGenerator
             return None;
         }
 
-        let blocks: Vec<u16> = pad(&blocks, world.height() as usize);
+        let blocks: Vec<u32> = pad(&blocks, world.height() as usize);
         let meta: Vec<u8> = pad(&meta, world.height() as usize);
         let low: Vec<i8> = blocks.iter().map(|block| (*block & 0xFF) as i8).collect();
         let result: Rc<Chunk> = Chunk::withBlocks(world, low, chunkX, chunkZ);
