@@ -187,7 +187,12 @@ impl Chunk
     // McRegion order, x << 11 | z << 7 | y at the vanilla height
     pub fn index(&self, x: i32, y: i32, z: i32) -> i32 { (x << 4 | z) * self.m_height + y }
 
-    pub fn fill(&self) { self.m_blocks.update(|blocks| crate::world::ChunkBlockMap::fill(blocks)); }
+    pub fn fill(&self)
+    {
+        self.m_blocks.update(|blocks| {
+            self.m_addBlocks.update(|add| crate::world::ChunkBlockMap::fill(blocks, add.as_deref_mut()));
+        });
+    }
 
     pub fn getRandomForSlimeImpl(&self, seed: i64) -> Random
     {

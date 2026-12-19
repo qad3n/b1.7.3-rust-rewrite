@@ -1,56 +1,68 @@
-use crate::block::Block;
-use std::cell::Cell;
+use crate::block::{BLOCK_IDS, Block};
+use std::cell::RefCell;
+use std::rc::Rc;
 
-const LOW_IDS: usize = 256;
+const NIBBLE: u8 = 0xF;
+const NIBBLE_BITS: usize = 4;
+const BYTE_BITS: usize = 8;
 
 thread_local! {
     // rebuilt whenever the block list changes, mods register and remap blocks after the first chunk loads
-    static TABLE: Cell<Option<(u32, [i8; LOW_IDS])>> = const { Cell::new(None) };
+    static TABLE: RefCell<Option<(u32, Rc<Vec<bool>>)>> = const { RefCell::new(None) };
 }
 
-fn build() -> [i8; LOW_IDS]
-{
-    let mut blocks: [i8; LOW_IDS] = [0; LOW_IDS];
+// air has no block object and always stays
+fn build() -> Vec<bool> { (0..BLOCK_IDS as i32).map(|id| id == 0 || Block::exists(id)).collect() }
 
-    for i in 0..LOW_IDS
-    {
-        let mut by: i8 = i as i8;
-        if by != 0 && !Block::exists(by as i32 & 0xFF)
-        {
-            by = 0;
-        }
-
-        blocks[i] = by;
-    }
-
-    blocks
-}
-
-fn table() -> [i8; LOW_IDS]
+fn table() -> Rc<Vec<bool>>
 {
     let generation: u32 = Block::generation();
-    if let Some((built, blocks)) = TABLE.get()
-        && built == generation
-    {
-        return blocks;
-    }
 
-    let blocks: [i8; LOW_IDS] = build();
-    TABLE.set(Some((generation, blocks)));
-    blocks
+    TABLE.with(|table| {
+        let mut table: std::cell::RefMut<Option<(u32, Rc<Vec<bool>>)>> = table.borrow_mut();
+        if let Some((built, known)) = table.as_ref()
+            && *built == generation
+        {
+            return Rc::clone(known);
+        }
+
+        let known: Rc<Vec<bool>> = Rc::new(build());
+        *table = Some((generation, Rc::clone(&known)));
+        known
+    })
 }
 
 pub struct ChunkBlockMap;
 
 impl ChunkBlockMap
 {
-    pub fn fill(blocks: &mut [i8])
+    // a 12-bit id is judged whole since its low byte alone names another block
+    pub fn fill(blocks: &mut [i8], add: Option<&mut [u8]>)
     {
-        let map: [i8; LOW_IDS] = table();
+        let known: Rc<Vec<bool>> = table();
 
-        for value in blocks.iter_mut()
+        let Some(add) = add
+        else
         {
-            *value = map[(*value as i32 & 0xFF) as usize];
+            for value in blocks.iter_mut().filter(|value| !known[**value as u8 as usize])
+            {
+                *value = 0;
+            }
+
+            return;
+        };
+
+        for (index, value) in blocks.iter_mut().enumerate()
+        {
+            let shift: usize = (index & 1) * NIBBLE_BITS;
+            let high: usize = (add[index >> 1] >> shift & NIBBLE) as usize;
+            if known[high << BYTE_BITS | *value as u8 as usize]
+            {
+                continue;
+            }
+
+            *value = 0;
+            add[index >> 1] &= !(NIBBLE << shift);
         }
     }
 }
