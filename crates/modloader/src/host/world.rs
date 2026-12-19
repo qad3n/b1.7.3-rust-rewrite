@@ -1308,6 +1308,17 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             HostReply::Stack(stack.map(|stack| stackData(&stack)))
         }),
 
+        HostCall::Inventory(InventoryRequest::OpenGrid { player: id }) => ok(player(id), |player| {
+            let side: i32 = whole::grid(&player).map_or(0, |grid| grid.getSizeInventory().isqrt());
+            HostReply::Size(side, side)
+        }),
+        HostCall::Inventory(InventoryRequest::GridSlot { player, slot }) =>
+        {
+            ok(whole::Place::at(StackRef::Grid { player, slot }), |place| {
+                HostReply::Stack(place.get().map(|stack| stackData(&stack)))
+            })
+        }
+
         HostCall::Registry(RegistryRequest::DisplayName { stack }) =>
         {
             HostReply::Text(stackFrom(&stack).map(|stack| crate::viewer::displayName(&stack)).unwrap_or_default())

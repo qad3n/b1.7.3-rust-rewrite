@@ -37,6 +37,12 @@ fn fields(this: &Slot) -> &CraftingExt { this.ext::<CraftingExt>() }
 
 pub fn player(this: &Slot) -> Rc<Entity> { fields(this).m_thePlayer.upgrade().expect("the player outlives its slots") }
 
+// the grid a craft result slot takes from, none for any other slot
+pub fn grid(this: &Slot) -> Option<Rc<dyn IInventory>>
+{
+    (this.m_class.m_name == CLASS.m_name).then(|| Rc::clone(&fields(this).m_craftMatrix))
+}
+
 fn onPickupFromSlot(this: &Rc<Slot>, item: Option<Rc<ItemStack>>)
 {
     let item: Rc<ItemStack> = item.orNpe();

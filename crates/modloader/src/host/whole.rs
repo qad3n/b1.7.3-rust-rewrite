@@ -1,4 +1,5 @@
 use super::context;
+use game::container::{Container, slot_crafting};
 use game::entity::{Entity, entity_item, entity_player};
 use game::inventory::IInventory;
 use game::item::ItemStack;
@@ -45,6 +46,11 @@ impl Place
             StackRef::Cursor { player } => Self::Cursor(super::world::player(player)?),
             StackRef::Entity { world, id, slot } => Self::Slot(crate::tech::entityInventory(world, id)?, slot),
             StackRef::Item { world, id } => Self::Item(droppedItem(world, id)?),
+            StackRef::Grid { player, slot } => Self::Slot(
+                grid(&*super::world::player(player)?)
+                    .ok_or_else(|| "the open window has no crafting grid".to_owned())?,
+                slot,
+            ),
         };
 
         if let Self::Slot(inventory, slot) = &place
@@ -107,6 +113,13 @@ impl Place
             _ => Ok(()),
         }
     }
+}
+
+// the crafting grid the result slot of a player's open window takes from
+pub(crate) fn grid(player: &Entity) -> Option<Rc<dyn IInventory>>
+{
+    let open: Rc<Container> = entity_player::fields(player).m_craftingInventory.get()?;
+    (0..open.m_slots.size()).find_map(|index| slot_crafting::grid(&open.m_slots.get(index)))
 }
 
 pub(crate) fn toWhole(stack: &ItemStack, count: i32) -> Result<WholeStack, String>
