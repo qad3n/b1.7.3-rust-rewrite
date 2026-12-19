@@ -91,10 +91,18 @@ pub fn fire(event: GameEvent<'_>) -> bool
     }
 
     let line: Option<String> = gamelog::describe(&event);
-    if let GameEvent::ChunkLoad { world, x, z } = &event
+    match &event
     {
-        crate::worlds::mendSky(world, *x, *z);
-        crate::content::retrogen::backfill(world, *x, *z);
+        GameEvent::ChunkGenerate { world, x, z } => crate::biomes::surface(world, *x, *z),
+
+        GameEvent::ChunkLoad { world, x, z } =>
+        {
+            crate::worlds::mendSky(world, *x, *z);
+            crate::content::retrogen::backfill(world, *x, *z);
+        }
+
+        _ =>
+        {}
     }
 
     let removing: Option<Rc<Entity>> = match &event

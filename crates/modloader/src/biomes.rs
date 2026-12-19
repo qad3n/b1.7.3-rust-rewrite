@@ -1,5 +1,5 @@
 use crate::dimensions::{self, ModDimension};
-use game::world::World;
+use game::world::{Chunk, World};
 use game::worldgen::{BiomeGenBase, WORLD_CHUNK_MANAGER_HELL, WorldChunkManager, WorldChunkManagerClass};
 use mod_protocol::Identifier;
 use mod_protocol::abi::{ChunkInfo, GuestCall, GuestReply, Handle, SpawnEntry};
@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::rc::{Rc, Weak};
 
 const COLUMNS: usize = 256;
+const CHUNK_SHIFT: i32 = 4;
+const CHUNK_WIDTH: i32 = 16;
 // chunks of biome columns a source keeps before it starts over
 const CACHE_LIMIT: usize = 4096;
 
@@ -417,6 +419,8 @@ struct Placed
     m_climate: (f64, f64),
     m_reach: f64,
     m_biome: Rc<BiomeGenBase>,
+    // the vanilla blocks its surface generated as and the mod blocks that take their place
+    m_swaps: Vec<(i32, Identifier)>,
 }
 
 thread_local! {
@@ -448,12 +452,74 @@ fn placed() -> Rc<Vec<Placed>>
         .filter_map(|biome| {
             let reach: f64 = CLIMATE_REACH * (f64::from(biome.m_spec.weight.max(1)) / BASE_WEIGHT).sqrt();
             let climate: (f64, f64) = (f64::from(biome.m_spec.temperature), f64::from(biome.m_spec.rainfall));
-            Some(Placed { m_climate: climate, m_reach: reach, m_biome: crate::worlds::modBiome(&biome.m_id)? })
+            Some(Placed {
+                m_climate: climate,
+                m_reach: reach,
+                m_biome: crate::worlds::modBiome(&biome.m_id)?,
+                m_swaps: crate::worlds::surface(&biome.m_spec).m_swaps,
+            })
         })
         .collect();
     let list: Rc<Vec<Placed>> = Rc::new(list);
     OVERWORLD.with(|slot| *slot.borrow_mut() = Some(Rc::clone(&list)));
     list
+}
+
+// a fresh overworld chunk gets each mod biome's surface blocks in place of the vanilla ones they generated as,
+// found by name at this moment so the terrain is the same whatever numbers the blocks hold
+pub(crate) fn surface(world: &Rc<World>, chunkX: i32, chunkZ: i32)
+{
+    let list: Rc<Vec<Placed>> = placed();
+    if list.iter().all(|placed| placed.m_swaps.is_empty())
+        || dimensions::isModded(crate::host::context::dimension(world))
+    {
+        return;
+    }
+
+    let columns: Vec<Option<Rc<BiomeGenBase>>> =
+        world.getWorldChunkManager().getBiomes(chunkX << CHUNK_SHIFT, chunkZ << CHUNK_SHIFT, CHUNK_WIDTH, CHUNK_WIDTH);
+    let chunk: Rc<Chunk> = world.getChunkFromChunkCoords(chunkX, chunkZ);
+    let height: i32 = chunk.height();
+    let mut swapped: bool = false;
+
+    // columns run x first then z, as the generator reads them
+    for (column, biome) in columns.iter().enumerate()
+    {
+        let Some(placed) =
+            biome.as_ref().and_then(|biome| list.iter().find(|placed| Rc::ptr_eq(&placed.m_biome, biome)))
+        else
+        {
+            continue;
+        };
+
+        for (shown, id) in &placed.m_swaps
+        {
+            let Some(block) = crate::registry::with(|registries| registries.blockId(id))
+            else
+            {
+                continue;
+            };
+
+            let base: i32 = column as i32 * height;
+            for index in base..base + height
+            {
+                if chunk.blockAt(index) != *shown
+                {
+                    continue;
+                }
+
+                chunk.m_blocks.update(|blocks| blocks[index as usize] = block as i8);
+                chunk.setBlockHigh(index, block);
+                swapped = true;
+            }
+        }
+    }
+
+    // the blocks changed under a finished light map
+    if swapped
+    {
+        chunk.populateHeightMap();
+    }
 }
 
 // the nearest overworld mod biome whose reach covers the climate, beta's biome otherwise

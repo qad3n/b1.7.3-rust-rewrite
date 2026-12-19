@@ -5,7 +5,7 @@ use game::block::Block;
 use game::math::Vec3D;
 use game::world::{Chunk, IChunkProvider, WORLD_PROVIDER, World, WorldProvider, WorldProviderClass};
 use game::worldgen::{BiomeGenBase, BiomeGenBaseClass, WorldChunkManager};
-use mod_protocol::abi::{ChunkInfo, GuestCall, GuestReply, Handle};
+use mod_protocol::abi::{BiomeSpec, ChunkInfo, GuestCall, GuestReply, Handle};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
@@ -63,6 +63,57 @@ fn blockId(id: Option<&mod_protocol::Identifier>, fallback: i32) -> i32
     id.and_then(|id| crate::registry::with(|registries| registries.blockId(id))).unwrap_or(fallback)
 }
 
+// what a biome's two surface layers generate as, with the mod block each stand-in gives way to
+pub(crate) struct Surface
+{
+    pub m_top: i32,
+    pub m_filler: i32,
+    pub m_swaps: Vec<(i32, mod_protocol::Identifier)>,
+}
+
+// beta's generator holds one byte a block and a mod block's number can change with the save, so a mod block
+// generates as grass or dirt and takes its place by name once the chunk exists
+pub(crate) fn surface(spec: &BiomeSpec) -> Surface
+{
+    let vanilla = |id: Option<&mod_protocol::Identifier>, fallback: i32| match id
+    {
+        None => Some(fallback),
+        Some(id) if id.isVanilla() => Some(blockId(Some(id), fallback)),
+        Some(_) => None,
+    };
+    let top: Option<i32> = vanilla(spec.top_block.as_ref(), Block::GRASS);
+    let filler: Option<i32> = vanilla(spec.filler_block.as_ref(), Block::DIRT);
+    // a stand-in never matches what the other layer generates as, so each swap takes only its own layer
+    let upper: i32 = top.unwrap_or(
+        if filler == Some(Block::GRASS)
+        {
+            Block::DIRT
+        }
+        else
+        {
+            Block::GRASS
+        },
+    );
+    let lower: i32 = filler.unwrap_or(
+        if upper == Block::DIRT
+        {
+            Block::GRASS
+        }
+        else
+        {
+            Block::DIRT
+        },
+    );
+
+    let swaps: Vec<(i32, mod_protocol::Identifier)> =
+        [(top, upper, &spec.top_block), (filler, lower, &spec.filler_block)]
+            .into_iter()
+            .filter(|(vanilla, _, _)| vanilla.is_none())
+            .filter_map(|(_, shown, id)| Some((shown, id.clone()?)))
+            .collect();
+    Surface { m_top: upper, m_filler: lower, m_swaps: swaps }
+}
+
 thread_local! {
     // one biome object per mod biome, shared by every dimension that lists it
     static MOD_BIOMES: RefCell<HashMap<mod_protocol::Identifier, Rc<BiomeGenBase>>> = RefCell::new(HashMap::new());
@@ -92,8 +143,9 @@ fn build(id: &mod_protocol::Identifier) -> Option<Rc<BiomeGenBase>>
     let modBiome: ModBiome = dimensions::biomes().into_iter().find(|biome| biome.m_id == *id)?;
     let biome: Rc<BiomeGenBase> = BiomeGenBase::alloc(&MOD_BIOME);
     biome.m_biomeName.set(Box::leak(modBiome.m_spec.name.clone().into_boxed_str()));
-    biome.m_topBlock.set(blockId(modBiome.m_spec.top_block.as_ref(), Block::GRASS) as i8);
-    biome.m_fillerBlock.set(blockId(modBiome.m_spec.filler_block.as_ref(), Block::DIRT) as i8);
+    let surface: Surface = surface(&modBiome.m_spec);
+    biome.m_topBlock.set(surface.m_top as i8);
+    biome.m_fillerBlock.set(surface.m_filler as i8);
     // a mod biome spawns only what mods list for it, never the vanilla default animals and monsters
     biome.m_spawnableMonsterList.clear();
     biome.m_spawnableCreatureList.clear();
