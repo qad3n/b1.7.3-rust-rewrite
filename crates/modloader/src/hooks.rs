@@ -58,10 +58,13 @@ impl LoaderHooks for Hooks
 
     fn populate(&self, world: &Rc<World>, chunkX: i32, chunkZ: i32)
     {
-        content::worldgen::populate(world, chunkX, chunkZ);
-        content::features::populate(world, chunkX, chunkZ);
-        content::retrogen::record(world, chunkX, chunkZ);
-        crate::dimensions::populate(world, chunkX, chunkZ);
+        // a mod canopy grown block by block would take the light queue thousands of updates a chunk
+        world.skyBatch(|| {
+            content::worldgen::populate(world, chunkX, chunkZ);
+            content::features::populate(world, chunkX, chunkZ);
+            content::retrogen::record(world, chunkX, chunkZ);
+            crate::dimensions::populate(world, chunkX, chunkZ);
+        });
 
         if events::hasListeners(EventKind::ChunkPopulate)
         {

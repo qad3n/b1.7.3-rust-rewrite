@@ -4,6 +4,7 @@ mod entities;
 mod light;
 mod power;
 mod raytrace;
+mod sky_batch;
 mod ticks;
 mod weather;
 
@@ -23,6 +24,7 @@ use jvm::random::Random;
 use jvm::throwable::OrNpe;
 use jvm::{debug, trace};
 pub(crate) use light::LightReader;
+pub use sky_batch::SkyBatch;
 use std::any::Any;
 use std::cell::Cell;
 use std::collections::BTreeSet;
@@ -83,6 +85,8 @@ pub struct World
     pub m_buildLimit: Cell<i32>,
     // rewrite: true while a player's item use edits the world, which then stops at the build limit
     pub m_playerEdit: Cell<bool>,
+    // rewrite: sky light updates held back while mod generation edits blocks, innermost last
+    pub m_skyBatches: Field<Vec<SkyBatch>>,
 }
 
 impl World
@@ -141,6 +145,7 @@ impl World
             m_height: Cell::new(crate::world::HEIGHT),
             m_buildLimit: Cell::new(crate::world::HEIGHT),
             m_playerEdit: Cell::new(false),
+            m_skyBatches: Field::new(Vec::new()),
         }
     }
 

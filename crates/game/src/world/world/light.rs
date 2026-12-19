@@ -244,7 +244,11 @@ impl World
         };
 
         chunk.setLightValue(kind, x & 15, y, z & 15, light);
+        self.lightChanged(x, y, z);
+    }
 
+    pub(crate) fn lightChanged(&self, x: i32, y: i32, z: i32)
+    {
         let mut i: i32 = 0;
         while i < self.m_worldAccesses.size()
         {
@@ -335,6 +339,11 @@ impl World
     )
     {
         if self.worldProvider().m_hasNoSky.get() && kind == EnumSkyBlock::Sky
+        {
+            return;
+        }
+
+        if kind == EnumSkyBlock::Sky && self.batched(minX, minY, minZ, maxX, maxY, maxZ)
         {
             return;
         }
