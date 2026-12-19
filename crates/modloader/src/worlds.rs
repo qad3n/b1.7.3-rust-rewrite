@@ -176,7 +176,7 @@ impl FlatGenerator
 
         let packed: Vec<i8> = meta.chunks(2).map(|pair| ((pair[0] & 0xF) | (pair[1] & 0xF) << 4) as i8).collect();
         result.m_data.set(Some(Rc::new(NibbleArray::withData(packed))));
-        result.generateHeightMap();
+        result.populateHeightMap();
         Some(result)
     }
 }
@@ -221,7 +221,7 @@ impl IChunkProvider for FlatGenerator
             }
         }
 
-        chunk.generateHeightMap();
+        chunk.populateHeightMap();
 
         // a stand in for a terrain mod that failed is never saved, so the real terrain comes back once the mod works
         if self.m_terrain.is_some()
