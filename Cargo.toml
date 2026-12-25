@@ -57,18 +57,24 @@ too_many_arguments = "allow"
 unnecessary_cast = "allow"
 
 [profile.dev]
+# full debug info grew the build cache past 100 GB
+debug = "line-tables-only"
 overflow-checks = false
 panic = "unwind"
 
 # cranelift built without optimization takes over a minute to compile one mod
 [profile.dev.package."*"]
 opt-level = 3
+debug = false
 
 [profile.release]
 # file and line numbers in crash traces
 debug = "line-tables-only"
 overflow-checks = false
 panic = "unwind"
+
+[profile.release.package."*"]
+debug = false
 
 [profile.test]
 overflow-checks = false
