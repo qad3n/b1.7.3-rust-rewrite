@@ -1,4 +1,4 @@
-use crate::state::ModRuntime;
+use crate::state::{self, ModRuntime, Phase};
 use mod_protocol::abi::{ConfigKind, ConfigOption, ConfigScope, GuestCall, Lifecycle};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -18,6 +18,21 @@ pub struct ModConfig
     m_values: BTreeMap<String, String>,
     // server scope values received from a server win over local ones while connected
     m_synced: BTreeMap<String, String>,
+    // options changed while mods register, written once the mod defined all of them
+    m_waiting: bool,
+    // the file exists but could not be read, so it is never written over
+    m_unreadable: bool,
+}
+
+// a comment of any text, every line marked and free of the control characters toml refuses
+fn commented(text: &str) -> String
+{
+    text.lines()
+        .map(|line| {
+            let line: String = line.chars().filter(|character| !character.is_control() || *character == '\t').collect();
+            format!("# {line}\n")
+        })
+        .collect()
 }
 
 fn validName(name: &str) -> bool
@@ -161,6 +176,8 @@ impl ModConfig
             m_file: None,
             m_values: BTreeMap::new(),
             m_synced: BTreeMap::new(),
+            m_waiting: false,
+            m_unreadable: false,
         }
     }
 
@@ -207,24 +224,53 @@ impl ModConfig
 
         self.m_file = Some(file);
         self.m_options = merged;
+        self.store()
+    }
+
+    // a mod may define options in several calls and fail between two, so the file waits until it registered them all
+    fn store(&mut self) -> Result<(), String>
+    {
+        if state::phase() == Phase::Register
+        {
+            self.m_waiting = true;
+            return Ok(());
+        }
+
+        self.save()
+    }
+
+    pub fn settle(&mut self) -> Result<(), String>
+    {
+        if !std::mem::take(&mut self.m_waiting)
+        {
+            return Ok(());
+        }
+
         self.save()
     }
 
     // a file that is not valid toml is kept as a backup before defaults replace it
-    fn read(&self) -> toml::Table
+    fn read(&mut self) -> toml::Table
     {
-        let text: String = match std::fs::read_to_string(&self.m_path)
+        let bytes: Vec<u8> = match std::fs::read(&self.m_path)
         {
-            Ok(text) => text,
+            Ok(bytes) => bytes,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return toml::Table::new(),
 
             Err(error) =>
             {
-                crate::log::warn(&self.m_modId, &format!("could not read {}: {error}", self.fileName()));
+                self.m_unreadable = true;
+                crate::log::warn(
+                    &self.m_modId,
+                    &format!("could not read {}, using defaults and leaving it as it is: {error}", self.fileName()),
+                );
                 return toml::Table::new();
             }
         };
-        toml::from_str(&text).unwrap_or_else(|error| {
+        let parsed: Result<toml::Table, String> = String::from_utf8(bytes)
+            .map_err(|error| error.to_string())
+            .and_then(|text| toml::from_str(&text).map_err(|error| error.to_string()));
+        parsed.unwrap_or_else(|error| {
             let backup: PathBuf = self.m_path.with_extension(BACKUP_EXTENSION);
             crate::log::error(
                 &self.m_modId,
@@ -242,14 +288,9 @@ impl ModConfig
 
     fn optionText(&self, option: &ConfigOption) -> String
     {
-        let mut text: String = String::new();
+        let mut text: String = commented(&option.comment);
 
-        if !option.comment.is_empty()
-        {
-            text.push_str(&format!("# {}\n", option.comment));
-        }
-
-        text.push_str(&format!("# {}\n", describe(option)));
+        text.push_str(&commented(&describe(option)));
 
         let value: String = self.m_values.get(&option.key).cloned().unwrap_or_else(|| option.kind.defaultText());
         text.push_str(&format!("{} = {}\n\n", name(option), literal(&option.kind, &value)));
@@ -291,6 +332,11 @@ impl ModConfig
     // written beside the file and renamed so a crash never leaves half of it
     fn save(&self) -> Result<(), String>
     {
+        if self.m_unreadable
+        {
+            return Ok(());
+        }
+
         let temp: PathBuf = self.m_path.with_extension(TEMP_EXTENSION);
         std::fs::write(&temp, self.render())
             .and_then(|()| std::fs::rename(&temp, &self.m_path))
@@ -314,7 +360,7 @@ impl ModConfig
         }
 
         self.m_values.insert(key.to_owned(), canonical);
-        self.save().map(|()| true)
+        self.store().map(|()| true)
     }
 
     pub fn options(&self) -> &[ConfigOption] { &self.m_options }

@@ -803,6 +803,11 @@ fn window(mods: &[Rc<ModRuntime>], runtime: &Rc<ModRuntime>) -> bool
     runtime.register();
     if runtime.isActive()
     {
+        if let Err(reason) = runtime.m_config.borrow_mut().settle()
+        {
+            state::problem(runtime.id(), &runtime.m_file, &reason);
+        }
+
         return false;
     }
 
