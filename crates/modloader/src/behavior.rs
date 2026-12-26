@@ -564,7 +564,11 @@ fn useOnBlock(
     {
         Some(GuestReply::Use { handled, stack: reply }) =>
         {
-            applyStack(stack, &reply);
+            if handled
+            {
+                heldAfter(stack, player, &reply);
+            }
+
             handled
         }
 
