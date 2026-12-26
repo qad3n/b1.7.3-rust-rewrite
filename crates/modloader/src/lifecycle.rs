@@ -339,12 +339,26 @@ fn buildRegistered()
             .map(|row| (row.m_id.clone(), row.m_owner.clone()))
             .collect()
     });
-    for (id, owner) in itemIds
+    let items: Vec<(Row<ItemEntry>, String)> = registry::with(|registries| {
+        itemIds
+            .into_iter()
+            .map(|(id, owner)| (cloneItem(registries.m_items.get(&id).expect("listed")), owner))
+            .collect()
+    });
+    for (row, owner) in &items
     {
-        let row: Row<ItemEntry> = registry::with(|registries| cloneItem(registries.m_items.get(&id).expect("listed")));
-        if let Err(reason) = content::items::build(&row, ownerIndex(&owner))
+        if let Err(reason) = content::items::build(row, ownerIndex(owner))
         {
-            fail(&owner, format!("item {id}: {reason}"));
+            fail(owner, format!("item {}: {reason}", row.m_id));
+        }
+    }
+
+    // an item may leave a container that registers after it, so containers link once every item exists
+    for (row, owner) in &items
+    {
+        if let Err(reason) = content::items::link(row)
+        {
+            fail(owner, format!("item {}: {reason}", row.m_id));
         }
     }
 }

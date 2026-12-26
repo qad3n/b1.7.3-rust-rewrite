@@ -1,5 +1,6 @@
 use super::{ItemData, templates};
 use crate::atlas::Atlas;
+use crate::host::context;
 use crate::registry::{ItemEntry, Row};
 use game::block::Block;
 use game::item::item_sword::SwordExt;
@@ -172,14 +173,28 @@ fn applyCommon(mut item: Rc<Item>, spec: &ItemSpec, id: &Identifier) -> Result<R
         super::lang::addDefault(&format!("item.{key}.name"), name);
     }
 
-    if let Some(container) = &spec.container_item
+    Ok(item)
+}
+
+pub fn link(row: &Row<ItemEntry>) -> Result<(), String>
+{
+    let spec: Option<&ItemSpec> = row.m_value.m_spec.as_ref().filter(|_| row.m_value.m_block.is_none());
+    let (Some(container), Some(item)) =
+        (spec.and_then(|spec| spec.container_item.as_ref()), context::itemById(row.m_numeric))
+    else
     {
-        let numeric: i32 = crate::registry::with(|registries| registries.itemId(container))
-            .ok_or_else(|| format!("container item {container} is not registered"))?;
-        item = item.setContainerItem(Item::byId(numeric));
+        return Ok(());
+    };
+
+    let numeric: i32 = crate::registry::with(|registries| registries.itemId(container))
+        .ok_or_else(|| format!("container item {container} is not registered"))?;
+    if item.m_maxStackSize.get() > 1
+    {
+        return Err(format!("container item {container} needs max_stack = 1"));
     }
 
-    Ok(item)
+    item.setContainerItem(context::itemById(numeric));
+    Ok(())
 }
 
 pub fn build(row: &Row<ItemEntry>, owner: usize) -> Result<(), String>
