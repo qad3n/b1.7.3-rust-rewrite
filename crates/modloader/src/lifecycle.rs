@@ -424,9 +424,10 @@ fn removeRecipes()
     content::recipes::removeVanilla(&mut vanilla);
 }
 
-fn applyRecipes()
+// owner, name and unified spec of every mod recipe in play, the ones a data file removed left out
+pub(crate) fn recipes() -> Vec<(String, Identifier, mod_protocol::spec::RecipeSpec)>
 {
-    let recipes: Vec<(String, Identifier, mod_protocol::spec::RecipeSpec)> = registry::with(|registries| {
+    let rows: Vec<(String, Identifier, mod_protocol::spec::RecipeSpec)> = registry::with(|registries| {
         registries
             .m_recipes
             .modded()
@@ -435,10 +436,17 @@ fn applyRecipes()
             .collect()
     });
     let removed: BTreeSet<Identifier> = REMOVED_RECIPES.with(|removed| removed.borrow().clone());
+    rows.into_iter()
+        .filter(|(_, id, _)| !removed.contains(id))
+        .map(|(owner, id, spec)| (owner, id, crate::unify::recipe(spec)))
+        .collect()
+}
 
-    for (owner, id, spec) in recipes.into_iter().filter(|(_, id, _)| !removed.contains(id))
+fn applyRecipes()
+{
+    for (owner, id, spec) in recipes()
     {
-        if let Err(reason) = content::recipes::apply(&id, &crate::unify::recipe(spec))
+        if let Err(reason) = content::recipes::apply(&id, &spec)
         {
             fail(&owner, format!("recipe {id}: {reason}"));
         }

@@ -1,5 +1,5 @@
+use crate::network;
 use crate::state::{self, ModRuntime};
-use crate::{network, registry};
 use mod_protocol::Identifier;
 pub use mod_protocol::handshake::LOADER_MAGIC;
 use mod_protocol::handshake::{
@@ -221,14 +221,7 @@ pub fn kickMessage(problems: &[String]) -> String { format!("Mod mismatch: {}", 
 
 fn recipeTable() -> Vec<(Identifier, RecipeSpec)>
 {
-    registry::with(|registries| {
-        registries
-            .m_recipes
-            .modded()
-            .chain(registries.m_smelting.modded())
-            .filter_map(|row| row.m_value.m_spec.clone().map(|spec| (row.m_id.clone(), spec)))
-            .collect()
-    })
+    crate::lifecycle::recipes().into_iter().map(|(_, id, spec)| (id, spec)).collect()
 }
 
 type DataTable = (Vec<(Identifier, RecipeSpec)>, String);
