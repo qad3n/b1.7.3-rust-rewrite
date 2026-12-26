@@ -14,7 +14,6 @@ pub const CHUNK_EXT: &str = "loader:chunk_ext";
 const VANILLA_LIMIT: i32 = 256;
 const FALLBACK_BLOCK: i32 = 1;
 
-// block ids above 255 that a vanilla chunk or block change packet cannot carry
 #[derive(Serialize, Deserialize, Default)]
 pub struct ChunkExt
 {
@@ -32,8 +31,7 @@ fn apply(message: ChunkExt)
         return;
     };
 
-    // WorldClient.setBlockAndMetadata takes a change for the client's own guess and undoes it 80 ticks later, so
-    // these go in through the base method as the blocks of a server packet do
+    // the WorldClient override undoes changes after 80 ticks
     for (x, y, z, block, meta) in message.blocks
     {
         (WORLD.setBlockAndMetadata)(&world, x, y, z, block, meta);
@@ -96,7 +94,7 @@ fn fallback(block: i32) -> i32
         .unwrap_or(FALLBACK_BLOCK)
 }
 
-// the low byte of a wide id would show another block, so the packet carries a fallback and the extension follows
+// the packet carries a fallback id
 pub fn outgoing(player: &Rc<Entity>, mut packet: Box<dyn Packet>) -> (Box<dyn Packet>, Option<ChunkExt>)
 {
     let Some(world) = player.m_worldObj.get()

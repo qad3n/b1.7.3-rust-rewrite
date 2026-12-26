@@ -5,16 +5,15 @@ use mod_protocol::spec::{BlockStatesSpec, PropertySpec, StateVariantSpec};
 use std::cell::{RefCell, RefMut};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-// a chunk stores 4 bits of metadata, so each block id carries 16 states and larger blocks span more ids
+// each block id carries 16 states
 pub mod pages
 {
     pub const STATES_PER_ID: usize = 16;
-    // only a guard against a runaway property product, ids are not scarce
     pub const MAX_PAGES: usize = 4096;
     pub const MARKER: &str = "/state_page_";
 }
 
-// a block's properties with each value list rotated to start at its default, so state 0 is the default state
+// state 0 is the default state
 #[derive(Clone)]
 pub struct StateTable
 {
@@ -74,7 +73,7 @@ impl StateTable
 
     pub fn pages(&self) -> usize { self.count().div_ceil(pages::STATES_PER_ID) }
 
-    // the last property changes fastest, an absent or unknown value counts as the default
+    // last property changes fastest and unknowns use default
     pub fn index(&self, values: &BTreeMap<String, String>) -> usize
     {
         self.m_properties.iter().fold(0, |index, property| {
@@ -109,14 +108,11 @@ impl StateTable
 struct State
 {
     m_tables: BTreeMap<Identifier, StateTable>,
-    // numeric id to the block it carries states for and which page of 16 states it is
     m_pages: HashMap<i32, (Identifier, usize)>,
     m_ids: HashMap<Identifier, Vec<i32>>,
-    // numeric id to the metadata step of its check_decay flag, read on first use
     m_decay: HashMap<i32, Option<i32>>,
 }
 
-// the named state leaves of any mod keep beta's check decay flag in, false then true
 const CHECK_DECAY: &str = "check_decay";
 
 thread_local! {
@@ -165,7 +161,7 @@ fn pageId(block: &Identifier, page: usize) -> Option<Identifier>
     Identifier::new(block.namespace(), &format!("{}{}{page}", block.path(), pages::MARKER)).ok()
 }
 
-// blocks past 16 states take hidden rows for their extra ids before the registries freeze
+// must run before the registries freeze
 pub fn registerPages() -> Vec<(String, String)>
 {
     let tables: Vec<(Identifier, usize)> =
@@ -208,7 +204,6 @@ pub fn clearBindings()
     });
 }
 
-// how far apart a block's states with check_decay false and true lie in metadata, none without the property
 pub fn decayStride(numeric: i32) -> Option<i32>
 {
     if let Some(stride) = STATE.with(|state| state.borrow().m_decay.get(&numeric).copied())
@@ -235,10 +230,9 @@ fn measureDecay(numeric: i32) -> Option<i32>
     (idle == numeric && checking == numeric && checkingMeta > idleMeta).then_some(checkingMeta - idleMeta)
 }
 
-// every numeric id a block spans, its base id first and then its hidden pages
 pub fn pageIds(block: &Identifier) -> Vec<i32>
 {
-    // unbound pages hold 0, which is air
+    // unbound pages hold 0
     STATE.with(|state| {
         state
             .borrow()
@@ -249,14 +243,12 @@ pub fn pageIds(block: &Identifier) -> Vec<i32>
     })
 }
 
-// every numeric id a block holds, its base id first and then its hidden state pages
 pub fn blockIds(registries: &Registries, block: &Identifier) -> Vec<i32>
 {
     let base: Option<i32> = registries.blockId(block);
     base.into_iter().chain(pageIds(block).into_iter().filter(|id| Some(*id) != base)).collect()
 }
 
-// whether a numeric id is the block or one of its state pages
 pub fn isPageOf(numeric: i32, block: &Identifier) -> bool
 {
     STATE.with(|state| state.borrow().m_pages.get(&numeric).is_some_and(|(base, _)| base == block))
@@ -288,21 +280,19 @@ pub fn bindPage(numeric: i32, block: &Identifier, page: usize)
     });
 }
 
-// the block and state index a numeric id and metadata hold, for blocks with named states
 pub fn stateAt(numeric: i32, meta: i32) -> Option<(Identifier, usize)>
 {
     STATE.with(|state| {
         let state: std::cell::Ref<crate::states::State> = state.borrow();
         let (block, page): (Identifier, usize) = state.m_pages.get(&numeric).cloned()?;
         let index: usize = page * pages::STATES_PER_ID + (meta as usize & (pages::STATES_PER_ID - 1));
-        // metadata past the named states, as an older version of the mod wrote, stays raw metadata
+        // metadata past the named states stays raw
         (index < state.m_tables.get(&block)?.count()).then_some((block, index))
     })
 }
 
 pub fn page(numeric: i32) -> Option<usize> { STATE.with(|state| state.borrow().m_pages.get(&numeric).map(|row| row.1)) }
 
-// the numeric id and metadata a state of a block is stored as
 pub fn locate(block: &Identifier, index: usize) -> Option<(i32, i32)>
 {
     STATE.with(|state| {
@@ -311,7 +301,6 @@ pub fn locate(block: &Identifier, index: usize) -> Option<(i32, i32)>
     })
 }
 
-// the snapshot entry naming each block's state count, peers with different state layouts must not play together
 pub const SNAPSHOT_KEY: &str = "block_state";
 
 pub fn counts() -> BTreeMap<Identifier, i32>
@@ -319,7 +308,6 @@ pub fn counts() -> BTreeMap<Identifier, i32>
     STATE.with(|state| state.borrow().m_tables.iter().map(|(id, table)| (id.clone(), table.count() as i32)).collect())
 }
 
-// blocks whose state count differs from the server's, named for the refusal message
 pub fn mismatches(server: Option<&BTreeMap<Identifier, i32>>) -> Vec<String>
 {
     let empty: BTreeMap<Identifier, i32> = BTreeMap::new();
@@ -333,9 +321,7 @@ pub fn mismatches(server: Option<&BTreeMap<Identifier, i32>>) -> Vec<String>
         .collect()
 }
 
-// blocks without named states, vanilla ones included, report their metadata under this property
 pub const META_PROPERTY: &str = "meta";
-// raw metadata on a hidden page names that page too, so it loads back on the same id
 pub const PAGE_PROPERTY: &str = "page";
 
 pub fn describe(numeric: i32, meta: i32) -> Option<StateData>
@@ -361,7 +347,6 @@ pub fn describe(numeric: i32, meta: i32) -> Option<StateData>
     Some(StateData { block, properties })
 }
 
-// air has no registry row, block 0 by name in both directions
 pub const AIR_BLOCK: i32 = 0;
 
 pub fn isAir(id: &Identifier) -> bool { id.isVanilla() && id.path() == "air" }
@@ -378,7 +363,7 @@ pub fn resolve(state: &StateData) -> Option<(i32, i32)>
     {
         return locate(&state.block, table.index(&state.properties));
     }
-    // a saved state from before pages were named has no page and loads on the base id as it always did
+    // older saves name no page
     let page: usize = state.properties.get(PAGE_PROPERTY).and_then(|page| page.parse().ok()).unwrap_or(0);
     if let Some(meta) = state.properties.get(META_PROPERTY).and_then(|meta| meta.parse::<i32>().ok())
         && let Some((numeric, _)) = locate(&state.block, page * pages::STATES_PER_ID)
@@ -391,7 +376,6 @@ pub fn resolve(state: &StateData) -> Option<(i32, i32)>
     Some((numeric, meta & 15))
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     STATE.with(|state| state.borrow_mut().m_tables.retain(|block, _| block.namespace() != owner));

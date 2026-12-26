@@ -8,7 +8,6 @@ use mod_protocol::Identifier;
 use mod_protocol::abi::{StackRef, WholeStack};
 use std::rc::Rc;
 
-// where a stack sits, read and written as the stack itself so its components travel with it
 pub(crate) enum Place
 {
     Slot(Rc<dyn IInventory>, i32),
@@ -115,7 +114,6 @@ impl Place
     }
 }
 
-// the crafting grid the result slot of a player's open window takes from
 pub(crate) fn grid(player: &Entity) -> Option<Rc<dyn IInventory>>
 {
     let open: Rc<Container> = entity_player::fields(player).m_craftingInventory.get()?;
@@ -172,7 +170,7 @@ pub(crate) fn take(at: StackRef, count: i32, simulate: bool) -> Result<Option<Wh
     Ok(Some(whole))
 }
 
-// answers what did not fit
+// returns what did not fit
 pub(crate) fn put(at: StackRef, whole: &WholeStack, simulate: bool) -> Result<i32, String>
 {
     let place: Place = Place::at(at)?;
@@ -210,7 +208,7 @@ pub(crate) fn put(at: StackRef, whole: &WholeStack, simulate: bool) -> Result<i3
     Ok(whole.count - moved)
 }
 
-// answers how many moved, only what the target takes leaves the source
+// returns how many moved
 pub(crate) fn moveStack(from: StackRef, to: StackRef, count: i32) -> Result<i32, String>
 {
     let Some(offered) = take(from, count, true)?
@@ -234,7 +232,7 @@ pub(crate) fn moveStack(from: StackRef, to: StackRef, count: i32) -> Result<i32,
     let left: i32 = put(to, &taken, false)?;
     if left > 0
     {
-        // a target that takes less than its simulation said sends the rest back
+        // a target may take less than simulated
         let back: WholeStack = WholeStack { count: left, ..taken.clone() };
         put(from, &back, false)?;
     }
@@ -245,7 +243,6 @@ pub(crate) fn give(player: &Rc<Entity>, stack: &Rc<ItemStack>)
 {
     entity_player::inventory(player).addItemStackToInventory(stack);
 
-    // a partial fit leaves the rest in the stack
     if stack.m_stackSize.get() > 0
     {
         entity_player::dropPlayerItem(player, Some(Rc::clone(stack)));

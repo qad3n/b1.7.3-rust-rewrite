@@ -10,7 +10,7 @@ fn pinPath() -> PathBuf { Minecraft::getMinecraftDir().join(PIN_FILE) }
 
 fn hex(key: &[u8]) -> String { key.iter().map(|byte| format!("{byte:02x}")).collect() }
 
-// trust on first use like ssh known hosts, server keys are public so the file needs no protection
+// trust on first use like ssh
 pub fn check(server: &str, key: &[u8]) -> Result<(), String>
 {
     let path: PathBuf = pinPath();

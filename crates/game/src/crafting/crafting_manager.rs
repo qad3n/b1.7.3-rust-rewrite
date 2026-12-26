@@ -17,7 +17,6 @@ pub enum Ingredient
     Item(Rc<Item>),
     Block(Rc<Block>),
     Stack(Rc<ItemStack>),
-    // rewrite: any one of these stacks, as tag ingredients resolve to
     Choice(Choice),
 }
 
@@ -443,7 +442,7 @@ impl CraftingManager
         self.m_recipes.add(Rc::new(ShapelessRecipes::new(result, ingredients)));
     }
 
-    // stable, so recipes added later lose ties against earlier ones
+    // must be stable for recipe ties
     pub fn sortRecipes(&self)
     {
         let mut recipes: Vec<Rc<dyn IRecipe>> = self.m_recipes.toVec();

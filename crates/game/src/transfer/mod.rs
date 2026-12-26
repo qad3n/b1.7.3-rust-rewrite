@@ -5,7 +5,6 @@ use crate::tileentity::tile_entity_furnace;
 use crate::world::World;
 use std::rc::Rc;
 
-// furnace slots by beta's layout, and the faces that reach them as later versions do
 mod furnace
 {
     pub const INPUT: i32 = 0;
@@ -15,7 +14,6 @@ mod furnace
     pub const TOP: i32 = 1;
 }
 
-// the inventory a block exposes, a chest joined with its neighbour, beta has no hoppers so only mods move items
 pub fn inventoryAt(world: &Rc<World>, x: i32, y: i32, z: i32) -> Option<Rc<dyn IInventory>>
 {
     let tile: Rc<crate::tileentity::TileEntity> = world.getBlockTileEntity(x, y, z)?;
@@ -36,7 +34,6 @@ fn furnaceAt(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
     world.getBlockTileEntity(x, y, z).is_some_and(|tile| tile.instanceOf("TileEntityFurnace"))
 }
 
-// the slots a face reaches, a furnace takes ore on top, fuel on the sides and gives smelted items below
 fn slots(world: &Rc<World>, x: i32, y: i32, z: i32, face: i32, inventory: &dyn IInventory) -> Vec<i32>
 {
     if !furnaceAt(world, x, y, z)
@@ -67,13 +64,12 @@ pub fn accepts(world: &Rc<World>, x: i32, y: i32, z: i32, slot: i32, stack: &Rc<
     }
 }
 
-// puts as much of the stack in as fits, joining equal stacks first, and gives back how many are left over
+// returns how many are left over
 pub fn insert(world: &Rc<World>, x: i32, y: i32, z: i32, face: i32, stack: &Rc<ItemStack>, simulate: bool) -> i32
 {
     insertWhere(world, [x, y, z], face, stack, simulate, |_| true)
 }
 
-// insert limited to the slots open says take items, as an output slot takes none
 pub fn insertWhere(
     world: &Rc<World>,
     pos: [i32; 3],
@@ -148,14 +144,12 @@ pub fn insertWhere(
     left
 }
 
-// takes up to max items from the first filled slot the face reaches
 pub fn extract(world: &Rc<World>, x: i32, y: i32, z: i32, face: i32, max: i32, simulate: bool)
 -> Option<Rc<ItemStack>>
 {
     extractWhere(world, [x, y, z], face, max, simulate, |_| true)
 }
 
-// as extract, skipping slots whose stack the filter refuses
 pub fn extractWhere(
     world: &Rc<World>,
     pos: [i32; 3],

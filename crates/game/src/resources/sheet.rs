@@ -30,10 +30,8 @@ struct Paint
 
 impl Paint
 {
-    // the tile size this sprite would need on its own
     fn tile(&self) -> i32 { self.m_image.getWidth() / self.m_span as i32 }
 
-    // the covered slots from the top left across and down
     fn slots(&self) -> impl Iterator<Item = usize> + '_
     {
         (0..self.m_span)
@@ -56,7 +54,6 @@ fn decode(location: &Location, bytes: Vec<u8>) -> Option<BufferedImage>
     }
 }
 
-// the top sprite of each slot when it comes from a pack above the pack that supplied the whole sheet
 fn find(sheet: &Sheet, stack: &Stack, base: usize) -> Vec<Paint>
 {
     let mut found: Vec<Paint> = Vec::new();
@@ -71,7 +68,7 @@ fn find(sheet: &Sheet, stack: &Stack, base: usize) -> Vec<Paint>
             continue;
         };
 
-        // a .mcmeta only counts from the pack serving the png or one above it
+        // must sit at or above the png's pack
         let meta: Location = Location::new(&location.m_namespace, &format!("{}.mcmeta", location.m_path));
         let metaOwner: Option<usize> = stack.owner(&meta).filter(|metaOwner| Some(*metaOwner) >= owner);
         let metaBytes: Option<Vec<u8>> = metaOwner.and_then(|metaOwner| stack.pack(metaOwner).read(&meta));
@@ -85,7 +82,6 @@ fn find(sheet: &Sheet, stack: &Stack, base: usize) -> Vec<Paint>
     found
 }
 
-// nearest neighbour copy of a square from the source into a square of the target
 fn blit(source: &BufferedImage, from: (i32, i32, i32), target: &BufferedImage, to: (i32, i32, i32))
 {
     let (sourceX, sourceY, sourceSize): (i32, i32, i32) = from;
@@ -113,7 +109,7 @@ fn paint(base: &BufferedImage, paints: &[Paint], tile: i32) -> BufferedImage
         blit(base, (x * baseTile, y * baseTile, baseTile), &image, (x * tile, y * tile, tile));
     }
 
-    // a sprite taller than wide is an animation strip and its first frame is shown
+    // strips show their first frame
     for paint in paints
     {
         let (x, y, size): (i32, i32, i32) = place(paint, tile);
@@ -124,14 +120,12 @@ fn paint(base: &BufferedImage, paints: &[Paint], tile: i32) -> BufferedImage
     image
 }
 
-// where a sprite sits on the sheet in pixels and its size there
 fn place(paint: &Paint, tile: i32) -> (i32, i32, i32)
 {
     let slot: i32 = paint.m_slot as i32;
     (slot % TILES * tile, slot / TILES * tile, tile * paint.m_span as i32)
 }
 
-// modern sprites painted over a beta sheet and the sheet comes back untouched when no pack above it has one
 pub(crate) fn overlay(stack: &Stack, path: &str, image: Rc<BufferedImage>) -> Rc<BufferedImage>
 {
     let path: &str = path.trim_start_matches('/');

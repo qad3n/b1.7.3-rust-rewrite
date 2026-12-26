@@ -8,7 +8,6 @@ use mod_protocol::spec::{
 };
 use std::cell::{Ref, RefCell};
 
-// vanilla categories mods may only add workstations to
 const VANILLA: [&str; 2] = ["crafting", "smelting"];
 
 #[derive(Clone)]
@@ -21,7 +20,6 @@ pub struct Machine
     pub m_fuels: Vec<MachineFuelSpec>,
 }
 
-// a job and the inputs that take any item but a tag's members
 #[derive(Clone)]
 pub struct Job
 {
@@ -46,14 +44,12 @@ impl Machine
 }
 
 thread_local! {
-    // in registration order, which recipe viewers keep for their tabs
     static MACHINES: RefCell<Vec<Machine>> = const { RefCell::new(Vec::new()) };
     static OWN: crate::stash::Stash<Vec<Machine>> = const { crate::stash::Stash::new() };
 }
 
 type WireJob = (MachineJobSpec, Vec<JobInputRule>);
 
-// every machine as specs, what a server sends a client so viewers and screens see the server's machines
 pub type MachineWire = Vec<(Identifier, MachineSpec, Vec<MachineRecipeSpec>, Vec<WireJob>, Vec<MachineFuelSpec>)>;
 
 pub fn snapshot() -> MachineWire
@@ -103,7 +99,6 @@ pub fn register(id: Identifier, spec: MachineSpec) -> Result<(), String>
     Ok(())
 }
 
-// a vanilla category gets its row the first time a mod adds a workstation to it
 fn with(id: &Identifier, change: impl FnOnce(&mut Machine)) -> Result<(), String>
 {
     MACHINES.with(|machines| {
@@ -147,7 +142,6 @@ pub fn addJob(id: &Identifier, job: MachineJobSpec, rules: Vec<JobInputRule>) ->
     with(id, |machine| machine.m_jobs.push(Job { m_spec: job, m_rules: rules }))
 }
 
-// a modify file drops every job of the machine that makes one of the items
 pub fn removeOutputs(id: &Identifier, outputs: &[Identifier]) -> Result<(), String>
 {
     with(id, |machine| {
@@ -167,7 +161,7 @@ pub fn addFuel(id: &Identifier, fuel: MachineFuelSpec) -> Result<(), String>
     with(id, |machine| machine.m_fuels.push(fuel))
 }
 
-// an item or tag with meta -1 for any damage, tested against a stack this session's ids name
+// meta -1 takes any damage
 fn takes(
     registries: &Registries,
     item: Option<&Identifier>,
@@ -199,7 +193,7 @@ fn fits(registries: &Registries, input: &JobInputSpec, rule: Option<&JobInputRul
     stack.count >= input.count && named
 }
 
-// each job input takes the first stack in order that still leaves every later input a stack of its own
+// leaves every later input a stack
 fn assign(registries: &Registries, job: &Job, stacks: &[Option<StackData>]) -> Option<Vec<u32>>
 {
     let fitting = |at: usize, input: &JobInputSpec| -> Option<Vec<usize>> {
@@ -235,14 +229,13 @@ fn assign(registries: &Registries, job: &Job, stacks: &[Option<StackData>]) -> O
     Some(slots)
 }
 
-// whether every input can hold an unused stack of its own
 fn coverable(choices: &[Vec<usize>], used: &[bool]) -> bool
 {
     let mut holders: Vec<Option<usize>> = vec![None; used.len()];
     (0..choices.len()).all(|input| hold(choices, &mut used.to_vec(), &mut holders, input))
 }
 
-// takes a stack for the input, an input already holding it moves to another one when it can
+// may move another input to free a stack
 fn hold(choices: &[Vec<usize>], tried: &mut [bool], holders: &mut [Option<usize>], input: usize) -> bool
 {
     for stack in choices[input].iter().copied()
@@ -274,7 +267,6 @@ fn pours(need: &JobFluidSpec, have: &FluidStack) -> bool
     named && have.amount >= need.amount
 }
 
-// each fluid input names the first given fluid that covers it
 fn covered(job: &MachineJobSpec, fluids: &[FluidStack]) -> Option<Vec<FluidStack>>
 {
     job.fluid_inputs
@@ -296,13 +288,12 @@ fn output(registries: &Registries, spec: &JobOutputSpec) -> JobOutput
     JobOutput { stack, count: spec.count, chance: spec.chance, from_input: spec.from_input, damage: spec.damage }
 }
 
-// an output names its fluid, a tag there gives nothing
+// a tag output gives nothing
 fn fluidStacks(specs: &[JobFluidSpec]) -> Vec<FluidStack>
 {
     specs.iter().filter_map(|spec| Some(FluidStack { fluid: spec.fluid.clone()?, amount: spec.amount })).collect()
 }
 
-// the first job in load order the stacks and fluids can run
 pub fn matchJob(id: &Identifier, stacks: &[Option<StackData>], fluids: &[FluidStack]) -> Option<JobMatch>
 {
     read(|machines| {
@@ -338,7 +329,6 @@ pub fn matchJob(id: &Identifier, stacks: &[Option<StackData>], fluids: &[FluidSt
     })
 }
 
-// the machine's own entry for the stack, else with furnace its furnace burn time
 fn fuelValue(registries: &Registries, machine: &Machine, stack: &StackData, furnace: bool) -> i32
 {
     let own: Option<i32> = machine
@@ -384,7 +374,6 @@ pub fn read<T>(reader: impl FnOnce(&[Machine]) -> T) -> T
     })
 }
 
-// puts the machines back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let saved: Vec<Machine> = MACHINES.with(|machines| machines.borrow().clone());

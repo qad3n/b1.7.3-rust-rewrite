@@ -36,7 +36,6 @@ fn index(id: i32) -> usize
     id as usize
 }
 
-// the list starts at beta's 32000 and grows to the highest id a mod item takes
 pub(crate) fn register(id: i32, item: &Rc<Item>)
 {
     let slot: usize = index(id);
@@ -58,7 +57,6 @@ macro_rules! named_items
     {
         impl Item
         {
-            // the registry name of every vanilla item beside its numeric id, in id order
             pub const NAMES: &'static [(i32, &'static str)] = &[$((256 + $id, $key),)*];
 
             $(pub fn $name() -> Rc<Item> { Item::byId(256 + $id).orNpe() })*
@@ -187,7 +185,6 @@ impl Item
 
     pub fn byIdOrNpe(id: i32) -> Rc<Self> { Self::byId(id).orNpe() }
 
-    // the mod loader rebuilds mod items when a world or server maps them to other ids
     pub fn unregister(id: i32)
     {
         ITEMS_LIST.with(|list| {

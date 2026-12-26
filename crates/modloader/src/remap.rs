@@ -18,10 +18,8 @@ pub const MISSING: &str = "loader:missing";
 const MISSING_SPRITE: i32 = 30;
 
 thread_local! {
-    // identifier and numeric id of every placeholder, kept in the snapshot so reinstalling restores content
     static MISSING_ROWS: RefCell<BTreeMap<String, BTreeMap<Identifier, i32>>> = const { RefCell::new(BTreeMap::new()) };
     static PLACEHOLDERS: RefCell<BTreeSet<(String, i32)>> = const { RefCell::new(BTreeSet::new()) };
-    // the map a dedicated server already applied before its worlds existed, the overworld load then skips it
     static PRELOADED: RefCell<Option<RegistrySnapshot>> = const { RefCell::new(None) };
 }
 
@@ -42,13 +40,11 @@ pub fn snapshot() -> RegistrySnapshot
     RegistrySnapshot { registries: maps }
 }
 
-// the registries in the snapshot, a mod owning rows in any of them cannot be missing on a client
 pub fn ownsSyncedRows(owner: &str) -> bool
 {
     registry::with(|registries| registries.synced().iter().any(|registry| registry.ownsAny(owner)))
 }
 
-// the identifier a placeholder id stands for, from the saved map of a removed mod
 pub fn missingName(registry: &str, numeric: i32) -> Option<Identifier>
 {
     MISSING_ROWS
@@ -60,7 +56,6 @@ fn modded(map: &BTreeMap<Identifier, i32>) -> BTreeMap<Identifier, i32>
     map.iter().filter(|(id, _)| !id.isVanilla()).map(|(id, numeric)| (id.clone(), *numeric)).collect()
 }
 
-// rows the snapshot names but no mod registered any more, the content those ids hold is kept as placeholders
 fn missingRows(registries: &Registries, snapshot: &RegistrySnapshot) -> BTreeMap<String, BTreeMap<Identifier, i32>>
 {
     let mut missing: BTreeMap<String, BTreeMap<Identifier, i32>> = BTreeMap::new();
@@ -84,7 +79,6 @@ fn missingRows(registries: &Registries, snapshot: &RegistrySnapshot) -> BTreeMap
 
 fn unregisterModded()
 {
-    // a row a remap could not place holds no game object
     let (blocks, items): (Vec<i32>, Vec<i32>) = registry::with(|registries| {
         (
             registries.m_blocks.modded().map(|row| row.m_numeric).filter(|id| *id != registry::UNASSIGNED).collect(),
@@ -118,7 +112,6 @@ fn unregisterPlaceholders()
     }
 }
 
-// a world without a saved map holds nothing of a removed mod, so the last world's placeholders must not follow it
 fn forgetMissing()
 {
     MISSING_ROWS.with(|rows| rows.borrow_mut().clear());
@@ -132,7 +125,7 @@ fn placeholders(missing: &BTreeMap<String, BTreeMap<Identifier, i32>>)
         if Block::byId(*numeric).is_none()
         {
             Block::basic(*numeric, MISSING_SPRITE, Material::rock()).setHardness(1.0).setBlockName("loader.missing");
-            // a removed mod's tile entity stays on its placeholder, the chunk refuses tiles on non container blocks
+            // chunks refuse tiles on non container blocks
             Block::setIsBlockContainerEntry(*numeric, true);
             game::item::item_block::create(numeric - 256);
             PLACEHOLDERS.with(|set| set.borrow_mut().insert(("block".to_owned(), *numeric)));
@@ -149,7 +142,7 @@ fn placeholders(missing: &BTreeMap<String, BTreeMap<Identifier, i32>>)
     }
 }
 
-// a saved block no mod knows whose old id now holds other content gets a placeholder of its own on a free id
+// for saved blocks whose id was taken
 pub(crate) fn placeholderFor(name: &str) -> Option<i32>
 {
     let id: Identifier = Identifier::parse(name).ok()?;
@@ -178,7 +171,6 @@ pub(crate) fn placeholderFor(name: &str) -> Option<i32>
     Some(numeric)
 }
 
-// a mod renames its own content through [remap] old = "new" in mod.toml
 pub fn rename(id: &Identifier) -> Identifier
 {
     let Some(runtime) = crate::state::byId(id.namespace())
@@ -187,7 +179,6 @@ pub fn rename(id: &Identifier) -> Identifier
         return id.clone();
     };
 
-    // a hidden state page keeps its number under the new name of its block
     let (base, page): (&str, &str) =
         id.path().find(crate::states::pages::MARKER).map_or((id.path(), ""), |at| id.path().split_at(at));
     let path: Option<String> = runtime.m_manifest.remap.get(base).map(|path| format!("{path}{page}"));
@@ -209,7 +200,6 @@ fn renamed(snapshot: &RegistrySnapshot) -> RegistrySnapshot
     RegistrySnapshot { registries }
 }
 
-// saved ids win, new content takes ids nothing saved uses, then every mod object is rebuilt at its id
 pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
 {
     let snapshot: &RegistrySnapshot = &renamed(snapshot);
@@ -219,7 +209,7 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
     crate::content::reset();
 
     registry::with(|registries| {
-        // a block's item form shares its id, so a moved block may not land on a vanilla item or on a saved one
+        // block and item forms share an id
         let vanillaItems: BTreeSet<i32> =
             registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
         let savedIds = |name: &str| -> BTreeSet<i32> {
@@ -236,11 +226,10 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
                     taken.extend(savedIds("item"));
                 }
 
-                // an item that is no block moves off every number a block now holds
                 "item" =>
                 {
                     taken.extend(blocks.values().copied());
-                    // the blocks of a removed mod keep their numbers for when it comes back
+                    // blocks of a removed mod keep their numbers
                     taken.extend(savedIds("block"));
                 }
 
@@ -265,7 +254,7 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
         {
             let mut map: BTreeMap<Identifier, i32> = saved(registry.name());
 
-            // a block item follows its block, which SYNCED_ORDER reassigns first
+            // blocks already moved under SYNCED_ORDER
             if registry.name() == "item"
             {
                 map.extend(blocks.iter().filter(|(id, _)| blockItems.contains(*id)).map(|(id, n)| (id.clone(), *n)));
@@ -279,7 +268,6 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
                 crate::state::problem(id.namespace(), "", &reason);
             }
 
-            // the item form of a block left without an id is left without one too
             if registry.name() == "block"
             {
                 blocks = registry.snapshot();
@@ -294,11 +282,9 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
     missing.iter().flat_map(|(name, rows)| rows.keys().map(move |id| format!("{name} {id}"))).collect()
 }
 
-// a dedicated server builds a tracker and player manager per dimension before any world exists, so the level's
-// saved map applies first and mod dimensions keep their saved numbers when another mod was added
+// must run before any world exists
 pub fn preload(worldDir: &std::path::Path)
 {
-    // a world without saved mod content in a game without mods stays vanilla, even after keeping an earlier one
     if !crate::state::hasMods()
     {
         crate::state::setKeeper(false);
@@ -332,7 +318,6 @@ pub fn preload(worldDir: &std::path::Path)
     PRELOADED.with(|preloaded| *preloaded.borrow_mut() = Some(saved));
 }
 
-// the first load that meets content of a removed mod backs the world up once and names what became placeholders
 fn applySaved(worldDir: Option<&std::path::Path>, saved: &RegistrySnapshot)
 {
     let missing: Vec<String> = registry::with(|registries| missingRows(registries, saved))
@@ -356,13 +341,11 @@ fn applySaved(worldDir: Option<&std::path::Path>, saved: &RegistrySnapshot)
     apply(saved);
 }
 
-// every authoritative world load applies its saved map and writes the merged one back
 pub fn onWorldLoad(world: &Rc<World>)
 {
     crate::palette::clear();
 
     let saved: Option<RegistrySnapshot> = persist::load(world, REGISTRY_FILE);
-    // the same map, as on a nether trip, needs no rebuild
     let preloaded: Option<RegistrySnapshot> = PRELOADED.with(|preloaded| preloaded.borrow_mut().take());
     if let Some(saved) = saved.as_ref().filter(|saved| **saved != snapshot() && Some(*saved) != preloaded.as_ref())
     {
@@ -380,7 +363,6 @@ pub fn onWorldLoad(world: &Rc<World>)
     }
 }
 
-// one copy of the world before the first load that holds content of a removed mod
 fn backup(dir: &std::path::Path)
 {
     let marker: std::path::PathBuf = dir.join(persist::LOADER_DIR).join("backed_up");
@@ -426,7 +408,6 @@ thread_local! {
     static MISSING_ENTITY_CLASS: OnceCell<&'static EntityClass> = const { OnceCell::new() };
 }
 
-// a tile entity of a removed mod keeps its whole compound and writes it back unchanged
 pub fn missingTile(id: &str) -> Option<Rc<TileEntity>>
 {
     let id: Identifier = Identifier::parse(id).ok()?;
@@ -472,7 +453,6 @@ impl EntityExt for MissingEntity
     fn asAny(&self) -> &dyn Any { self }
 }
 
-// an entity of a removed mod stands still and saves its original compound, key included
 pub fn missingEntity(key: &str, world: &Rc<World>) -> Option<Rc<Entity>>
 {
     let id: Identifier = Identifier::parse(key).ok()?;

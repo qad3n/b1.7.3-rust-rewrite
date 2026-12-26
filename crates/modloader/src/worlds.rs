@@ -12,24 +12,21 @@ use std::rc::{Rc, Weak};
 
 mod chunk
 {
-    // terrain handlers fill the vanilla 128 high layout, a taller dimension is padded with air above it
+    // taller dimensions get air above this
     pub const TERRAIN_HEIGHT: usize = 128;
     pub const COLUMNS: usize = game::world::COLUMNS as usize;
 }
 
 const DEFAULT_GROUND: i32 = 64;
 const FULL_SKY: i32 = 15;
-// both nibbles of a sky light byte at full light
+// full light in both nibbles
 const FULL_PAIR: i8 = -1;
 const CHUNK_SHIFT: i32 = 4;
 const CHUNK_WIDTH: i32 = 16;
 
 thread_local! {
-    // one biome per mod dimension, keyed by its identifier so a remapped numeric id never picks another's biome
     static BIOMES: RefCell<HashMap<mod_protocol::Identifier, Rc<BiomeGenBase>>> = RefCell::new(HashMap::new());
-    // sky color of each mod dimension biome, keyed by the biome object
     static SKIES: RefCell<HashMap<usize, i32>> = RefCell::new(HashMap::new());
-    // times mods pinned a dimension's sky to, by dimension
     static SKY_TIMES: RefCell<HashMap<i32, i64>> = RefCell::new(HashMap::new());
 }
 
@@ -44,7 +41,6 @@ pub fn setSkyTime(dimension: i32, time: Option<i64>)
 
 fn biomeKey(biome: &Rc<BiomeGenBase>) -> usize { Rc::as_ptr(biome) as usize }
 
-// a mod dimension's biome paints the sky with the dimension's color, as BiomeGenSky does for the sky dimension
 const MOD_BIOME: BiomeGenBaseClass = BiomeGenBaseClass {
     m_name: "BiomeGenMod",
     m_parent: Some(&game::worldgen::BIOME_GEN_BASE),
@@ -63,7 +59,6 @@ fn blockId(id: Option<&mod_protocol::Identifier>, fallback: i32) -> i32
     id.and_then(|id| crate::registry::with(|registries| registries.blockId(id))).unwrap_or(fallback)
 }
 
-// what a biome's two surface layers generate as, with the mod block each stand-in gives way to
 pub(crate) struct Surface
 {
     pub m_top: i32,
@@ -71,8 +66,7 @@ pub(crate) struct Surface
     pub m_swaps: Vec<(i32, mod_protocol::Identifier)>,
 }
 
-// beta's generator holds one byte a block and a mod block's number can change with the save, so a mod block
-// generates as grass or dirt and takes its place by name once the chunk exists
+// beta's generator holds one byte a block
 pub(crate) fn surface(spec: &BiomeSpec) -> Surface
 {
     let vanilla = |id: Option<&mod_protocol::Identifier>, fallback: i32| match id
@@ -83,7 +77,7 @@ pub(crate) fn surface(spec: &BiomeSpec) -> Surface
     };
     let top: Option<i32> = vanilla(spec.top_block.as_ref(), Block::GRASS);
     let filler: Option<i32> = vanilla(spec.filler_block.as_ref(), Block::DIRT);
-    // a stand-in never matches what the other layer generates as, so each swap takes only its own layer
+    // the two layers must never share a stand-in
     let upper: i32 = top.unwrap_or(
         if filler == Some(Block::GRASS)
         {
@@ -115,11 +109,9 @@ pub(crate) fn surface(spec: &BiomeSpec) -> Surface
 }
 
 thread_local! {
-    // one biome object per mod biome, shared by every dimension that lists it
     static MOD_BIOMES: RefCell<HashMap<mod_protocol::Identifier, Rc<BiomeGenBase>>> = RefCell::new(HashMap::new());
 }
 
-// a mod biome as a vanilla biome object, spawning only what mods list for it under the dimension's sky
 fn makeBiome(id: &mod_protocol::Identifier, sky: u32) -> Rc<BiomeGenBase>
 {
     if let Some(biome) = MOD_BIOMES.with(|biomes| biomes.borrow().get(id).cloned())
@@ -146,7 +138,6 @@ fn build(id: &mod_protocol::Identifier) -> Option<Rc<BiomeGenBase>>
     let surface: Surface = surface(&modBiome.m_spec);
     biome.m_topBlock.set(surface.m_top as i8);
     biome.m_fillerBlock.set(surface.m_filler as i8);
-    // a mod biome spawns only what mods list for it, never the vanilla default animals and monsters
     biome.m_spawnableMonsterList.clear();
     biome.m_spawnableCreatureList.clear();
     biome.m_spawnableWaterCreatureList.clear();
@@ -154,13 +145,11 @@ fn build(id: &mod_protocol::Identifier) -> Option<Rc<BiomeGenBase>>
     Some(biome)
 }
 
-// a mod biome's object as its worlds use it, or one built the same way before any world of it exists
 pub fn modBiome(id: &mod_protocol::Identifier) -> Option<Rc<BiomeGenBase>>
 {
     MOD_BIOMES.with(|biomes| biomes.borrow().get(id).cloned()).or_else(|| build(id))
 }
 
-// one biome object per mod dimension, built from its biome spec or plains
 fn biomeFor(dimension: &ModDimension) -> Rc<BiomeGenBase>
 {
     if let Some(biome) = BIOMES.with(|biomes| biomes.borrow().get(&dimension.m_id).cloned())
@@ -183,7 +172,6 @@ fn biomeFor(dimension: &ModDimension) -> Rc<BiomeGenBase>
     biome
 }
 
-// true when a cell of a run of sky light nibbles is below full light
 fn dark(light: &[i8], from: usize, to: usize) -> bool
 {
     let nibble = |index: usize| (light[index >> 1] as u8 >> ((index & 1) * 4)) & 0xF;
@@ -212,8 +200,7 @@ fn dark(light: &[i8], from: usize, to: usize) -> bool
     from < to && light[from >> 1..to >> 1].iter().any(|pair| *pair != FULL_PAIR)
 }
 
-// older loader builds gave mod terrain no sky light map, so a chunk saved by one can hold dark cells above its
-// columns; a loaded chunk gets full light there and every cell of it is queued once to take light from around it
+// older loader builds saved dark air
 pub(crate) fn mendSky(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     if !dimensions::isModded(crate::host::context::dimension(world)) || world.worldProvider().m_hasNoSky.get()
@@ -259,7 +246,7 @@ pub(crate) fn mendSky(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     chunk.m_isModified.set(true);
     let (minX, minZ): (i32, i32) = (chunkX << CHUNK_SHIFT, chunkZ << CHUNK_SHIFT);
 
-    // one light update holds at most a vanilla chunk of cells
+    // one update holds a vanilla chunk at most
     for minY in (0..height).step_by(chunk::TERRAIN_HEIGHT)
     {
         let maxY: i32 = (minY + chunk::TERRAIN_HEIGHT as i32).min(height) - 1;
@@ -275,7 +262,6 @@ pub(crate) fn mendSky(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     }
 }
 
-// fills each chunk with the dimension's block up to its ground height on bedrock, mods add the rest when populating
 struct FlatGenerator
 {
     m_world: Weak<World>,
@@ -288,7 +274,6 @@ struct FlatGenerator
 
 impl FlatGenerator
 {
-    // asks the mod that owns the dimension's terrain for every block of the chunk
     fn guestChunk(&self, world: &Rc<World>, chunkX: i32, chunkZ: i32) -> Option<Rc<Chunk>>
     {
         let (modIndex, handler) = self.m_terrain?;
@@ -372,7 +357,7 @@ impl IChunkProvider for FlatGenerator
 
         chunk.populateHeightMap();
 
-        // a stand in for a terrain mod that failed is never saved, so the real terrain comes back once the mod works
+        // stand-in chunks must never be saved
         if self.m_terrain.is_some()
         {
             chunk.m_neverSave.set(true);
@@ -411,7 +396,6 @@ impl IChunkProvider for FlatGenerator
     fn makeString(&self) -> String { "ModFlatLevelSource".to_owned() }
 }
 
-// a dimension with a sky dims its fog color through the day like the overworld, one without keeps it flat
 fn fogColor(this: &Rc<WorldProvider>, timeOfDay: f32, tickDelta: f32) -> Rc<Vec3D>
 {
     match spec(this).filter(|dimension| dimension.m_spec.fog_color != 0)
@@ -514,7 +498,6 @@ pub fn provider(dimension: i32) -> Option<Rc<WorldProvider>>
     Some(provider)
 }
 
-// a terrain handler's 128 high columns stretched to the dimension's height, air above
 fn pad<T: Copy + Default>(cells: &[T], height: usize) -> Vec<T>
 {
     if height == chunk::TERRAIN_HEIGHT

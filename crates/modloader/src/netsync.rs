@@ -11,8 +11,6 @@ use std::cell::{Cell, RefCell, RefMut};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-// a client must have a shared mod whose ids the server sends, a mod with channels unless its manifest makes
-// the client side optional, and any mod whose manifest asks for it, client and server only mods never
 pub fn isRequired(runtime: &ModRuntime) -> bool
 {
     if runtime.m_manifest.side.wire() != ModSide::Both
@@ -29,7 +27,7 @@ pub fn isRequired(runtime: &ModRuntime) -> bool
     runtime.m_manifest.network.required.unwrap_or(hasChannels)
 }
 
-// one side mods run without the other side, so ids they add would never reach or match the other side
+// one sided mods cannot add synced ids
 pub fn checkSides()
 {
     for runtime in state::mods().iter().filter(|runtime| runtime.isActive())
@@ -72,7 +70,6 @@ thread_local! {
     static STRICT_MODS: Cell<bool> = const { Cell::new(false) };
 }
 
-// a strict server wants the client list to equal its own, a normal one only its required shared mods
 pub fn setStrictMods(strict: bool) { STRICT_MODS.with(|cell| cell.set(strict)); }
 
 fn strictMods() -> bool { STRICT_MODS.with(Cell::get) }
@@ -86,7 +83,6 @@ fn checkMode() -> &'static str
     }
 }
 
-// what the server refuses, each entry names the mod and why
 pub fn serverCheck(server: &Hello, client: &Hello) -> Vec<String>
 {
     match strictMods()
@@ -96,10 +92,8 @@ pub fn serverCheck(server: &Hello, client: &Hello) -> Vec<String>
     }
 }
 
-// only a shared mod can be needed on the other side, a client or server only mod never is whatever its flag says
 fn needsPeer(entry: &ModEntry) -> bool { entry.required && entry.side == ModSide::Both }
 
-// client only and extra mods pass, shared mods that carry content or channels must match
 fn requiredCheck(server: &Hello, client: &Hello) -> Vec<String>
 {
     let mut problems: Vec<String> = Vec::new();
@@ -121,7 +115,6 @@ fn requiredCheck(server: &Hello, client: &Hello) -> Vec<String>
     problems
 }
 
-// every mod the server sends must be present as the same file and the client may have nothing else
 fn strictCheck(server: &Hello, client: &Hello) -> Vec<String>
 {
     let mut problems: Vec<String> = Vec::new();
@@ -155,7 +148,6 @@ fn strictCheck(server: &Hello, client: &Hello) -> Vec<String>
     problems
 }
 
-// what the client refuses, its own required mods the server lacks
 pub fn clientCheck(server: &Hello, client: &Hello) -> Vec<String>
 {
     client
@@ -236,7 +228,6 @@ fn dataHash() -> String
 fn configSync() -> ConfigSync
 {
     ConfigSync {
-        // a server only mod's options stay on the server
         values: state::mods()
             .iter()
             .filter(|runtime| runtime.m_manifest.side.wire() == ModSide::Both)
@@ -272,16 +263,13 @@ enum ServerStep
     Tasks,
 }
 
-// one modded client in the configuration phase, created when its login carried the loader magic
 pub struct ServerSession
 {
     m_who: String,
     m_step: ServerStep,
     m_peer: Option<Hello>,
     m_channels: Vec<Identifier>,
-    // the full data table goes out once, a client asking again is misbehaving
     m_dataSent: bool,
-    // mod configuration tasks still to run, the first one waits for its ack
     m_tasks: std::collections::VecDeque<Identifier>,
 }
 
@@ -305,7 +293,6 @@ impl ServerSession
 
     pub fn peer(&self) -> Option<&Hello> { self.m_peer.as_ref() }
 
-    // sends the next task that has something for this player, or finishes the configuration
     fn nextTask(&mut self, sender: &dyn Fn(u32, Vec<u8>)) -> Outcome
     {
         while let Some(task) = self.m_tasks.front().cloned()
@@ -417,7 +404,7 @@ struct ClientState
     m_modded: bool,
     m_channels: Vec<Identifier>,
     m_serverChannels: Vec<(Identifier, String)>,
-    // the mods the server's hello lists, a mod it disabled while loading is not among them
+    // mods the server disabled are not listed
     m_serverMods: Vec<String>,
     m_local: Option<RegistrySnapshot>,
 }
@@ -426,17 +413,14 @@ thread_local! {
     static CLIENT: RefCell<ClientState> = RefCell::new(ClientState::default());
 }
 
-// a row the client lacks matters only for a mod the server runs and this client cannot
 fn required(namespace: &str) -> bool
 {
     let active: bool = state::byId(namespace).is_some_and(|runtime| runtime.isActive());
     !active && CLIENT.with(|client| client.borrow().m_serverMods.iter().any(|id| id == namespace))
 }
 
-// the id map this client built for itself, restored when it leaves a server
 pub fn rememberLocalSnapshot() { CLIENT.with(|client| client.borrow_mut().m_local = Some(crate::remap::snapshot())); }
 
-// the client marks its login so a modded server starts the configuration phase
 pub fn loginPacket(mut packet: game::network::packets::Packet1Login) -> game::network::packets::Packet1Login
 {
     if state::hasMods()
@@ -476,7 +460,7 @@ pub fn clientConnected(raw: RawSender)
     })));
 }
 
-// Some(reason) when this client must leave a server that never spoke the loader protocol
+// a reason means leave the server
 pub fn clientLoggedIn() -> Option<String>
 {
     if !state::hasMods() || isModdedServer()
@@ -572,7 +556,7 @@ fn applyData(bytes: &[u8]) -> Result<(), String>
     Ok(())
 }
 
-// Some(reason) disconnects the client with that reason
+// a reason disconnects the client
 fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Option<String>
 {
     let frame: Frame = match wire::decompress(channel, body, limits::CLIENTBOUND_MAX)
@@ -742,7 +726,6 @@ fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Op
     None
 }
 
-// play traffic to the server goes out under the index the server assigned to the channel
 pub fn clientChannelIndex(id: &Identifier) -> Option<u32>
 {
     CLIENT.with(|client| {
@@ -750,7 +733,6 @@ pub fn clientChannelIndex(id: &Identifier) -> Option<u32>
     })
 }
 
-// a channel counts as shared only when both sides speak the same version of it
 fn sameVersion(id: &Identifier, version: &str) -> bool
 {
     network::channelInfo(id).is_some_and(|(local, _)| local == version)
@@ -774,7 +756,6 @@ thread_local! {
     static CONNECTIONS: RefCell<HashMap<i32, Connection>> = RefCell::new(HashMap::new());
 }
 
-// a modded player entered play, mod traffic now flows over its connection
 pub fn serverPlayerJoined(player: i32, session: &ServerSession, raw: Rc<dyn Fn(u32, Vec<u8>)>)
 {
     let channels: Vec<Identifier> = session.channels().to_vec();
@@ -804,7 +785,6 @@ pub fn serverPlayerJoined(player: i32, session: &ServerSession, raw: Rc<dyn Fn(u
             }
         })),
     );
-    // the columns mods turned so far, a joining client has none of them yet
     let biome: Identifier = network::loader::id(network::loader::BIOME);
 
     for column in crate::biomes::columns()
@@ -819,7 +799,6 @@ fn frame(channels: &[Identifier], id: &Identifier, data: &[u8]) -> Option<(u32, 
     Some(wire::compress(index as u32 + 1, data))
 }
 
-// the wire channel and body for a player connection, for callers that queue the payload packet themselves
 pub fn encode(player: i32, id: &Identifier, data: &[u8]) -> Option<(u32, Vec<u8>)>
 {
     CONNECTIONS.with(|connections| frame(&connections.borrow().get(&player)?.m_channels, id, data))
@@ -865,7 +844,6 @@ pub fn resetBudgets()
     });
 }
 
-// Err kicks the player, oversize payloads, unknown channels and a blown per tick budget all end the connection
 pub fn serverReceive(player: &Rc<game::entity::Entity>, channel: u32, body: &[u8]) -> Result<(), String>
 {
     let id: i32 = player.m_entityId.get();
@@ -874,7 +852,7 @@ pub fn serverReceive(player: &Rc<game::entity::Entity>, channel: u32, body: &[u8
     let target: Identifier = CONNECTIONS.with(|connections| {
         let mut connections: RefMut<HashMap<i32, Connection>> = connections.borrow_mut();
         let connection: &mut Connection = connections.get_mut(&id).ok_or("mod payload from a vanilla connection")?;
-        // a small deflated frame can inflate to the frame cap so the larger side is what costs
+        // small deflated frames can inflate a lot
         connection.m_budget += body.len().max(frame.m_data.len());
         if connection.m_budget > limits::SERVERBOUND_BUDGET_PER_TICK
         {

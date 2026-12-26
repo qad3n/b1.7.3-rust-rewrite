@@ -13,9 +13,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 pub const FACES: usize = 6;
-// render type the client draws as the cuboids of a block model
 pub const MODEL_RENDER_TYPE: i32 = 1000;
-// a model block whose item draws in 3d from its item model, the world draws it as any model block
 pub const ITEM_MODEL_RENDER_TYPE: i32 = 1001;
 const MODEL_UNITS: f64 = 16.0;
 const DEFAULT_SPRITE: i32 = 1;
@@ -43,7 +41,6 @@ fn faceTexture(this: &Rc<Block>, face: i32, metadata: i32) -> i32
     }
 }
 
-// BlockBed.getBlockTextureFromSideAndMetadata with the bed's own sprites instead of offsets on the terrain sheet
 fn bedTexture(bed: &[i32; 7], face: i32, metadata: i32) -> i32
 {
     let [topHead, topFoot, sideHead, sideFoot, endHead, endFoot, bottom] = *bed;
@@ -67,7 +64,6 @@ fn bedTexture(bed: &[i32; 7], face: i32, metadata: i32) -> i32
     }
 }
 
-// the side offsets of faces 2 to 5, as Facing.offsetsXForSide and offsetsZForSide
 const SIDE_OFFSETS: [[i32; 2]; 6] = [[0, 0], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]];
 
 fn connects(spec: &BlockSpec, world: &dyn IBlockAccess, own: i32, x: i32, y: i32, z: i32) -> bool
@@ -85,7 +81,6 @@ fn connects(spec: &BlockSpec, world: &dyn IBlockAccess, own: i32, x: i32, y: i32
     })
 }
 
-// the cuboids of a model for a metadata alone, as a block in flight shows with no neighbors to connect to
 pub fn metaCuboids(blockId: i32, meta: i32) -> Vec<Cuboid>
 {
     let Some(data) = super::blockData(blockId)
@@ -97,7 +92,6 @@ pub fn metaCuboids(blockId: i32, meta: i32) -> Vec<Cuboid>
     shown(&data, blockId, meta).into_iter().filter(|cuboid| cuboid.connect.is_none()).collect()
 }
 
-// the cuboids a stored id and metadata show before neighbors are asked, from the state model when the block has one
 fn shown(data: &BlockData, blockId: i32, meta: i32) -> Vec<Cuboid>
 {
     if let Some(cuboids) = stateCuboids(data, blockId, meta)
@@ -114,7 +108,6 @@ fn shown(data: &BlockData, blockId: i32, meta: i32) -> Vec<Cuboid>
     model.cuboids.iter().filter(|cuboid| cuboid.metas.is_empty() || cuboid.metas.contains(&meta)).cloned().collect()
 }
 
-// renderers and collisions ask every frame and tick, so each stored id and metadata is matched once per content build
 fn stateCuboids(data: &BlockData, blockId: i32, meta: i32) -> Option<Rc<Vec<Cuboid>>>
 {
     if let Some(cuboids) = STATE_CUBOIDS.with(|cache| cache.borrow().get(&(blockId, meta)).cloned())
@@ -141,10 +134,9 @@ pub fn setStateModel(id: Identifier, model: StateModelSpec)
     STATE_MODELS.with(|models| models.borrow_mut().insert(id, Rc::new(model)));
 }
 
-// matches hold numeric ids, so a new id map starts them over
+// must clear on every new id map
 pub fn clearStateCuboids() { STATE_CUBOIDS.with(|cache| cache.borrow_mut().clear()); }
 
-// the cuboids of a model that show at a spot, by its metadata and its neighbors
 pub fn activeCuboids(blockId: i32, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> Vec<Cuboid>
 {
     let Some(data) = super::blockData(blockId)
@@ -160,7 +152,6 @@ pub fn activeCuboids(blockId: i32, world: &dyn IBlockAccess, x: i32, y: i32, z: 
         .filter(|cuboid| {
             cuboid.connect.is_none_or(|face| match mask
             {
-                // a behavior that answers connections joins any of the six faces
                 Some(mask) => (0..FACES as i32).contains(&face) && mask & (1 << face) != 0,
 
                 None =>
@@ -188,7 +179,6 @@ fn modelRenderType(_this: &Rc<Block>) -> i32 { MODEL_RENDER_TYPE }
 
 fn itemModelRenderType(_this: &Rc<Block>) -> i32 { ITEM_MODEL_RENDER_TYPE }
 
-// a stored block id and metadata
 type StoredState = (i32, i32);
 
 thread_local! {
@@ -202,7 +192,7 @@ pub fn setItemModel(id: Identifier, model: ItemModelSpec)
     ITEM_MODELS.with(|models| models.borrow_mut().insert(id, Rc::new(model)));
 }
 
-// the item model of a block by its numeric id, through the registry since ids move on remaps
+// ids move on remaps
 pub fn itemModel(blockId: i32) -> Option<Rc<ItemModelSpec>>
 {
     let id: Identifier =
@@ -232,7 +222,6 @@ fn boxesAt(cuboids: &[Cuboid], x: i32, y: i32, z: i32) -> Vec<Rc<AxisAlignedBB>>
         .collect()
 }
 
-// collision comes from the model cuboids as data, never a wasm call, entities test it every tick
 fn modelCollisions(
     this: &Rc<Block>,
     world: &Rc<World>,
@@ -310,7 +299,6 @@ fn translucentPass(this: &Rc<Block>) -> i32
     i32::from(data(this).m_spec.model.as_ref().is_some_and(|model| model.translucent))
 }
 
-// spec drops replace the single idDropped path, each drop rolls its own chance and count
 fn dropItems(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, _metadata: i32, luck: f32)
 {
     if world.m_multiplayerWorld.get()
@@ -468,7 +456,6 @@ fn resolveDrops(drops: &[DropSpec]) -> Result<Vec<ResolvedDrop>, String>
         .collect()
 }
 
-// a variant's textures apply to every state whose properties match all of its when entries
 fn stateFaces(table: &crate::states::StateTable, base: [i32; FACES]) -> Option<Vec<[i32; FACES]>>
 {
     let turned: bool = table.has(FACING) || table.has(AXIS);
@@ -500,7 +487,6 @@ fn stateFaces(table: &crate::states::StateTable, base: [i32; FACES]) -> Option<V
     Some(faces)
 }
 
-// a facing state moves the front sprite onto that face, an axis state lays the top and bottom sprites along it
 const FACING: &str = "facing";
 const AXIS: &str = "axis";
 const SIDE_NAMES: [&str; FACES] = ["down", "up", "north", "south", "west", "east"];
@@ -532,7 +518,6 @@ fn turn(faces: [i32; FACES], values: &std::collections::BTreeMap<String, String>
     }
 }
 
-// a hidden page id has no item of its own, what its template would drop as itself drops as the base block
 fn pageIdDropped(this: &Rc<Block>, metadata: i32, random: &jvm::random::Random) -> i32
 {
     let parent: &BlockClass = this.m_class.m_parent.expect("a derived block class keeps its template");
@@ -617,7 +602,6 @@ fn patch(class: &mut BlockClass, spec: &BlockSpec, stated: bool, page: usize, mo
     }
 }
 
-// block spec flags join the engine tags vanilla reads, a leaves template counts as leaves
 fn flagTags(spec: &BlockSpec, id: &Identifier)
 {
     let leavesTemplate: bool =
@@ -634,7 +618,6 @@ fn flagTags(spec: &BlockSpec, id: &Identifier)
     }
 }
 
-// which extra models a block was given beside its spec
 #[derive(Clone, Copy)]
 struct Models
 {
@@ -642,7 +625,7 @@ struct Models
     m_state: bool,
 }
 
-// runs after every registry froze, so drop and tile entity references resolve to numeric ids
+// must run after every registry froze
 pub fn build(row: &Row<crate::registry::BlockEntry>, owner: usize) -> Result<(), String>
 {
     let spec: BlockSpec = row.m_value.m_spec.clone().ok_or("a modded block row has a spec")?;
@@ -657,7 +640,6 @@ pub fn build(row: &Row<crate::registry::BlockEntry>, owner: usize) -> Result<(),
         .unwrap_or_else(Material::rock);
     let sprite: i32 = slot(spec.texture.as_ref(), DEFAULT_SPRITE);
     let drops: Vec<ResolvedDrop> = resolveDrops(spec.drops.as_deref().unwrap_or_default())?;
-    // a hidden page id is the same block as its base, so it saves, drops and renders under the base identifier
     let (id, page): (Identifier, usize) = row.m_value.m_page.clone().unwrap_or_else(|| (row.m_id.clone(), 0));
     let table: Option<crate::states::StateTable> = crate::states::table(&id);
     if table.is_some()
@@ -778,7 +760,6 @@ pub fn build(row: &Row<crate::registry::BlockEntry>, owner: usize) -> Result<(),
     Ok(())
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     ITEM_MODELS.with(|models| models.borrow_mut().retain(|block, _| block.namespace() != owner));

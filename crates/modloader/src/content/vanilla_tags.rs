@@ -78,17 +78,14 @@ const SWORDS: &[&str] = &[
     "minecraft:diamond_sword",
 ];
 
-// modern minecraft and c tags over beta content so mods name groups instead of listing vanilla blocks
 pub(crate) const TAGS: &[VanillaTag] = &[
-    // damage types grouped as later versions group them, beta armor still reduces every one
     damage("minecraft:is_fire", &["minecraft:in_fire", "minecraft:on_fire", "minecraft:lava", "minecraft:fireball"]),
     damage("minecraft:is_explosion", &["minecraft:explosion"]),
     damage("minecraft:is_projectile", &["minecraft:arrow", "minecraft:thrown", "minecraft:fireball"]),
     damage("minecraft:is_fall", &["minecraft:fall"]),
     damage("minecraft:is_drowning", &["minecraft:drown"]),
     damage("minecraft:bypasses_armor", &[]),
-    // behaviour toward players so mods tell hostile from neutral from passive without naming mobs
-    // spider stays hostile alone since it hunts on sight in the dark where it spawns and only daylight calms it
+    // spiders count as hostile despite calming in daylight
     entity(
         "c:hostile",
         &[
@@ -104,12 +101,11 @@ pub(crate) const TAGS: &[VanillaTag] = &[
     ),
     entity("c:neutral", &["minecraft:pig_zombie", "minecraft:wolf"]),
     entity("c:passive", &["minecraft:pig", "minecraft:sheep", "minecraft:cow", "minecraft:chicken", "minecraft:squid"]),
-    // the giant is no undead in modern minecraft nor in the 1.7 mods that read this tag
+    // the giant is no undead in modern minecraft
     entity("minecraft:undead", &["minecraft:skeleton", "minecraft:zombie", "minecraft:pig_zombie"]),
     entity("minecraft:arthropod", &["minecraft:spider"]),
     entity("minecraft:skeletons", &["minecraft:skeleton"]),
     entity("minecraft:zombies", &["minecraft:zombie", "minecraft:pig_zombie"]),
-    // fluid tags name fluids, so mods' oils and fuels join shared groups machines take
     fluid("minecraft:water", &["minecraft:water"]),
     fluid("minecraft:lava", &["minecraft:lava"]),
     fluid("c:oil", &[]),

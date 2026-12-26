@@ -24,7 +24,6 @@ fn logEntity(world: &World, entity: &Entity, action: &str)
         world.worldProvider().m_worldType.get()
     );
 
-    // only players log at debug since natural spawning and despawning churn mobs every tick
     match isPlayer(entity)
     {
         true => debug!("{}", message),
@@ -34,7 +33,6 @@ fn logEntity(world: &World, entity: &Entity, action: &str)
 
 pub(crate) fn entityJoinedWorld(this: &Rc<World>, entity: &Rc<Entity>) -> bool
 {
-    // mods may refuse an entity before it joins
     if crate::hooks::fire(crate::hooks::GameEvent::EntityJoinWorld { world: this, entity })
     {
         return false;
@@ -72,7 +70,6 @@ pub(crate) fn obtainEntitySkin(this: &Rc<World>, entity: &Rc<Entity>)
 
 pub(crate) fn releaseEntitySkin(this: &Rc<World>, entity: &Rc<Entity>)
 {
-    // every way an entity leaves a world passes here, so mods and the loader drop what they keep for it
     crate::hooks::fire(crate::hooks::GameEvent::EntityRemove { world: this, entity });
 
     let mut i: i32 = 0;
@@ -936,7 +933,6 @@ impl World
         self.m_allPlayersSleeping.set(!players.is_empty() && sleeping >= self.sleepersNeeded(players.len()));
     }
 
-    // every player at the default of 100 percent as beta, at least one otherwise
     fn sleepersNeeded(&self, players: usize) -> usize
     {
         let percent: usize = self.rules().int(GameRule::SLEEPING_PERCENTAGE).max(0) as usize;
@@ -980,7 +976,6 @@ pub(crate) fn addWeatherEffect(this: &Rc<World>, entity: Rc<Entity>) -> bool
 
 pub(crate) fn updateEntityWithOptionalForce(this: &Rc<World>, entity: &Rc<Entity>, requireLoaded: bool)
 {
-    // mods observe each entity tick
     crate::hooks::fire(crate::hooks::GameEvent::EntityTick { entity });
 
     let i: i32 = floor_double(entity.posX());

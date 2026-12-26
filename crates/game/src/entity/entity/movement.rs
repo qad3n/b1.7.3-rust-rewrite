@@ -342,7 +342,6 @@ pub(crate) fn moveEntity(this: &Rc<Entity>, dx: f64, dy: f64, dz: f64)
 
 impl Entity {}
 
-// items projectiles and falling blocks keep predicting locally and only glide onto the server position
 pub(crate) fn setPositionAndRotation2(this: &Rc<Entity>, x: f64, y: f64, z: f64, yaw: f32, pitch: f32, _steps: i32)
 {
     this.setRotation(yaw, pitch);

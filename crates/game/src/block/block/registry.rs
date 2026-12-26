@@ -5,11 +5,11 @@ use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
 use std::thread::LocalKey;
 
-// block ids are 24 bit, a chunk keeps the low byte and the 16 bits above it apart
+// block ids are 24 bit
 pub const BLOCK_LIMIT: i32 = 1 << BREAK_META_SHIFT;
 
 pub const BREAK_EVENT: i32 = 2001;
-// the break event packs metadata above the 24-bit block id where vanilla shifted by 8
+// vanilla shifted by 8
 const BREAK_META_SHIFT: i32 = 24;
 const META_MASK: i32 = 0xF;
 
@@ -21,9 +21,7 @@ pub fn unpackBreak(data: i32) -> (i32, i32) { (data & (BLOCK_LIMIT - 1), data >>
 
 thread_local! {
     static INIT: Cell<u8> = const { Cell::new(0) };
-    // bumped on every register and unregister so tables derived from the list know when to rebuild
     static GENERATION: Cell<u32> = const { Cell::new(0) };
-    // every table grows to the highest id written, an id past its end reads as no block
     static BLOCKS_LIST: RefCell<Vec<Option<Rc<Block>>>> = const { RefCell::new(Vec::new()) };
     static TICK_ON_LOAD: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
     static OPAQUE_CUBE_LOOKUP: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
@@ -117,7 +115,6 @@ macro_rules! named_blocks
         {
             $(pub const $constant: i32 = $id;)*
 
-            // the registry name of every vanilla block beside its numeric id, in id order
             pub const NAMES: &'static [(i32, &'static str)] = &[$(($id, $key),)*];
 
             $(pub fn $name() -> Rc<Block> { Block::named($id) })*
@@ -246,10 +243,8 @@ impl Block
         }
     }
 
-    // an item id that names a block, vanilla ones are below 256 and mod blocks take any id below the limit
     pub fn isBlockItem(id: i32) -> bool { (0..BLOCK_LIMIT).contains(&id) && Self::byId(id).is_some() }
 
-    // one past the highest id a table holds, the size of a table indexed by block id
     pub fn count() -> usize
     {
         ensureInit();
@@ -296,7 +291,6 @@ impl Block
         read(&LIGHT_VALUE, id)
     }
 
-    // the raw light table entries, for the loader to put a block's lighting back exactly
     pub fn setLightEntries(id: i32, light: i32, opacity: i32)
     {
         setLightValueEntry(id, light);
@@ -311,7 +305,6 @@ impl Block
 
     pub fn setIsBlockContainerEntry(id: i32, value: bool) { setIsBlockContainer(id, value); }
 
-    // the mod loader rebuilds mod blocks when a world or server maps them to other ids
     pub fn unregister(id: i32)
     {
         reset(&BLOCKS_LIST, id);

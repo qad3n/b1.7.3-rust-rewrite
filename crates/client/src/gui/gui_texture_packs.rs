@@ -41,7 +41,6 @@ mod buttons
     pub const SCROLL_DOWN: i32 = 8;
 }
 
-// the folder is rescanned about once a second
 const RESCAN_TICKS: i32 = 20;
 
 mod colors
@@ -72,11 +71,11 @@ struct TexturePacksExt
     m_cooldown: Cell<i32>,
     m_fileLocation: Field<String>,
     m_guiTexturePackSlot: Field<Option<Rc<GuiSlot>>>,
-    // the choice made on this screen lowest first and applied on done
+    // lowest first and applied on done
     m_pending: RefCell<Vec<Rc<TexturePack>>>,
     m_mouse: Cell<(i32, i32)>,
     m_hover: Cell<Option<(i32, Move)>>,
-    // slots handle clicks before drawing rows so a click sees the hover of the last frame
+    // clicks are handled before rows draw
     m_lastHover: Cell<Option<(i32, Move)>>,
 }
 
@@ -91,7 +90,6 @@ struct TexturePackSlotExt
 
 fn screen(slot: &GuiSlot) -> Rc<GuiScreen> { slot.ext::<TexturePackSlotExt>().m_screen.upgrade().orNpe() }
 
-// selected packs top first then the jar then the rest in folder order
 fn rows(this: &GuiScreen) -> Vec<Rc<TexturePack>>
 {
     let list: Rc<TexturePackList> = texturePackList(&this.mc());
@@ -103,7 +101,6 @@ fn rows(this: &GuiScreen) -> Vec<Rc<TexturePack>>
     pending.iter().rev().cloned().chain(std::iter::once(list.defaultPack())).chain(rest).collect()
 }
 
-// the move under the mouse on the icon of a selected row
 fn iconMove(index: i32, selected: i32, local: (i32, i32)) -> Option<Move>
 {
     let (x, y): (i32, i32) = local;
@@ -206,7 +203,7 @@ fn elementClicked(slot: &Rc<GuiSlot>, index: i32)
     let step: Option<Move> = ext.m_lastHover.get().filter(|(row, _)| *row == index).map(|(_, step)| step);
     let mut pending: RefMut<Vec<Rc<TexturePack>>> = ext.m_pending.borrow_mut();
 
-    // the list shows the top pack first so up means later in the stack
+    // the list shows the top pack first
     match (position(&pending, pack), step)
     {
         (Some(at), Some(Move::Up)) if at + 1 < pending.len() => pending.swap(at, at + 1),
@@ -216,7 +213,6 @@ fn elementClicked(slot: &Rc<GuiSlot>, index: i32)
             pending.remove(at);
         }
 
-        // the jar always sits under the stack
         (None, None) if !Rc::ptr_eq(pack, &texturePackList(&this.mc()).defaultPack()) => pending.push(Rc::clone(pack)),
         _ =>
         {}
@@ -243,7 +239,6 @@ const TEXTURE_PACK_SLOT: GuiSlotClass = GuiSlotClass {
     ..GUI_SLOT
 };
 
-// keeps the pending choice on the packs a rescan just loaded
 fn refreshPending(this: &GuiScreen)
 {
     let list: Rc<TexturePackList> = texturePackList(&this.mc());
@@ -279,7 +274,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
             height - layout::BUTTON_ROW,
             &stringTranslate.translateKey("gui.done"),
         ));
-        // the mod list opens from the top right corner since this screen is titled mods and texture packs
         crate::modded::addModsButton(this, this.m_width.get() - layout::MODS_BUTTON_INSET, layout::MODS_BUTTON_Y);
 
         let mc: Rc<Minecraft> = this.mc();
@@ -331,7 +325,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
 
                 mc.displayGuiScreen(Some(Rc::clone(&ext.m_guiScreen)));
             }
-            // the mod list returns here when closed
             crate::modded::MODS_BUTTON => this.mc().displayGuiScreen(Some(crate::modded::modsScreen(&this.rc()))),
             _ => ext.m_guiTexturePackSlot.get().orNpe().actionPerformed(button),
         }

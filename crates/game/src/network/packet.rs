@@ -1,6 +1,5 @@
 use crate::network::net_handler::NetHandler;
 use crate::network::packets::*;
-// java monitors are mutexes that ignore poisoning in port
 use crate::port::network::lock;
 use jvm::debug;
 use jvm::io::{DataInputStream, DataOutputStream, InputStream, IoResult, OutputStream, ioError};
@@ -47,7 +46,6 @@ pub trait Packet: Any + Send + PacketClone
 
     fn readPacketData(&mut self, input: &mut PacketInput) -> IoResult<()>;
 
-    // the server reads what clients send, a packet with tighter limits in that direction overrides this
     fn readSided(&mut self, input: &mut PacketInput, _server: bool) -> IoResult<()> { self.readPacketData(input) }
 
     fn writePacketData(&self, output: &mut PacketOutput) -> IoResult<()>;

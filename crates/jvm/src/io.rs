@@ -37,7 +37,7 @@ pub trait InputStream
 {
     fn read(&mut self) -> IoResult<i32>;
 
-    // InputStream.read(byte[], int, int) of jdk 6 reads byte by byte and stops early on an IOException after the first
+    // stops early on an IOException after one byte
     fn readInto(&mut self, buf: &mut [u8], off: i32, len: i32) -> IoResult<i32>
     {
         checkBounds(buf.len(), off, len);
@@ -628,7 +628,7 @@ impl<S: OutputStream> DataOutputStream<S>
     }
 }
 
-// Float.floatToIntBits folds every NaN into the canonical one
+// every NaN folds into the canonical one
 pub fn floatToIntBits(value: f32) -> i32
 {
     if value.is_nan()
@@ -666,7 +666,6 @@ impl FileInputStream
     }
 }
 
-// FileNotFoundException carries the path and the strerror text in parentheses
 pub fn fileNotFound(path: &std::path::Path, error: &std::io::Error) -> Throwable
 {
     let reason: String = match error.kind()
@@ -755,7 +754,7 @@ impl OutputStream for FileOutputStream
     }
 }
 
-// BufferedOutputStream: bytes reach the target only when the buffer fills or on flush, which shapes packet timing
+// buffer flushes shape packet timing
 pub struct BufferedOutputStream<S: OutputStream>
 {
     m_out: S,

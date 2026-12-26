@@ -96,7 +96,6 @@ fn sendPlaceBlock(
     face: i32,
 ) -> bool
 {
-    // mods may use the held item before the block, or veto the interaction and the activation
     let pos = modloader::mod_protocol::abi::BlockPos::new(x, y, z);
     if modloader::play::itemUseFirst(world, player, itemInHand, pos, face)
         || modloader::play::interact(player, pos, face)

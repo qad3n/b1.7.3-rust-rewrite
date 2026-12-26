@@ -72,7 +72,6 @@ pub fn update(world: &Rc<World>, entity: &Rc<Entity>, base: &MapDataBase)
 
     data.m_ticks.set(data.m_ticks.get() + 1);
 
-    // counts every block id so mod blocks past beta's 256 fit
     let mut nArray: Vec<i32> = vec![0; Block::count()];
 
     for i in n6 - n8 + 1..n6 + n8

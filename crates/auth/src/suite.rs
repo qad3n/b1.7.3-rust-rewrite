@@ -6,7 +6,6 @@ use opaque_ke::{CipherSuite, Identifiers, Ristretto255, TripleDh};
 use sha2::Sha512;
 
 pub(crate) const CONTEXT: &[u8] = b"b1.7.3-rewrite auth v1";
-// stored with every record so the stretch parameters can change without breaking old accounts
 pub(crate) const SUITE_VERSION: u8 = 1;
 
 const MEMORY_KIB: u32 = 64 * 1024;

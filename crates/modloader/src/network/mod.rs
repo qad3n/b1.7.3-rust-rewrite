@@ -21,10 +21,9 @@ pub struct Channel
 struct Router
 {
     m_channels: HashMap<Identifier, Channel>,
-    // set by the client while it holds a multiplayer connection, absent means single player loopback
+    // absent means single player loopback
     m_toServer: Option<WireSender>,
     m_localPlayer: Option<Rc<Entity>>,
-    // dedicated server connections by player entity id
     m_toPlayers: HashMap<i32, WireSender>,
 }
 
@@ -75,7 +74,7 @@ fn handler(channel: &Identifier, onServer: bool) -> Option<Handler>
     })
 }
 
-// handlers run outside the router borrow so they may send again
+// handlers run outside the router borrow
 pub fn deliverToServer(channel: &Identifier, sender: &Rc<Entity>, data: &[u8]) -> bool
 {
     match handler(channel, true)
@@ -104,7 +103,6 @@ pub fn deliverToClient(channel: &Identifier, player: &Rc<Entity>, data: &[u8]) -
     }
 }
 
-// single player has no server connection, so the server side handler runs in place this tick
 pub fn sendToServer(channel: &Identifier, data: Vec<u8>) -> bool
 {
     let sent: bool = ROUTER.with(|router| match &router.borrow().m_toServer
@@ -148,7 +146,6 @@ pub fn hasPlayerConnection(player: i32) -> bool
     ROUTER.with(|router| router.borrow().m_toPlayers.contains_key(&player))
 }
 
-// a dedicated server writes to the connection, single player hands the bytes to the local client handler
 pub fn sendToPlayer(channel: &Identifier, player: &Rc<Entity>, data: Vec<u8>) -> bool
 {
     if sendToConnection(player.m_entityId.get(), channel, &data)
@@ -165,7 +162,6 @@ pub fn sendToPlayer(channel: &Identifier, player: &Rc<Entity>, data: Vec<u8>) ->
 
 pub fn sendToConnection(player: i32, channel: &Identifier, data: &[u8]) -> bool
 {
-    // a client drops a frame past its limit and then the whole connection
     if data.len() > mod_protocol::wire::limits::CLIENTBOUND_MAX
     {
         crate::log::warn(
@@ -195,8 +191,7 @@ thread_local! {
     static BEHIND_CHUNKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-// chunk data waits in a queue of its own that the other packets overtake, so what belongs to a block or a chunk is
-// sent in that same queue: it then reaches a client after the chunk it is about and in the order it was sent
+// sends behind the chunk data already queued
 pub fn behindChunks<T>(send: impl FnOnce() -> T) -> T
 {
     let outer: bool = BEHIND_CHUNKS.replace(true);
@@ -217,7 +212,6 @@ pub fn channelInfo(id: &Identifier) -> Option<(String, ChannelDirection)>
 }
 
 pub mod attachments;
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     ROUTER.with(|router| router.borrow_mut().m_channels.retain(|id, _| id.namespace() != owner));

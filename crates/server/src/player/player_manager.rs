@@ -12,7 +12,7 @@ use jvm::array_list::JArrayList;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-// a queued block change packs local x, local z and y into one short
+// packs local x and z and y
 mod packed
 {
     pub const X_SHIFT: i32 = 12;
@@ -21,7 +21,7 @@ mod packed
     pub const Y_MASK: i32 = 0xFF;
 }
 
-// the region packet stores its height less one in a byte
+// packet stores the height less one
 const REGION_HEIGHT: i32 = 256;
 
 pub struct PlayerManager
@@ -233,7 +233,6 @@ impl PlayerManager
         }
     }
 
-    // rewrite: the players a Packet53 for this chunk reaches for mod data that belongs to it
     pub fn watchers(&self, chunkX: i32, chunkZ: i32) -> Vec<Rc<Entity>>
     {
         self.getPlayerInstance(chunkX, chunkZ, false).map_or_else(Vec::new, |instance| {
@@ -460,7 +459,7 @@ impl PlayerInstance
             let minY2: i32 = self.m_minY.get();
             let n2: i32 = self.m_minZ.get() + self.m_chunkZ * 16;
             let widthX: i32 = self.m_maxX.get() - self.m_minX.get() + 1;
-            // rewrite: a region of a dimension 256 high would overflow the packet's height byte
+            // packet height is one byte
             let height: i32 = (self.m_maxY.get() - self.m_minY.get() + 2).min(REGION_HEIGHT - minY2);
             let widthZ: i32 = self.m_maxZ.get() - self.m_minZ.get() + 1;
             self.sendPacketToPlayersInInstance(Box::new(Packet51MapChunk::new(
@@ -499,7 +498,7 @@ impl PlayerInstance
                 &minecraftServer,
             )));
 
-            // rewrite: vanilla decoded the change count here so batched tile entities such as sign text never synced
+            // vanilla decoded the change count here by mistake
             for block in &blocksToUpdate[..self.m_numBlocksToUpdate.get() as usize]
             {
                 let (x, y, z): (i32, i32, i32) = self.unpack(*block);

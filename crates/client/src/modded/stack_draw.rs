@@ -8,7 +8,6 @@ use modloader::mod_protocol::abi::StackData;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-// RenderItem.doRender's numbers, without the bob and spin of an item lying in the world
 mod look
 {
     pub const SEED: i64 = 187;
@@ -23,7 +22,6 @@ mod look
     pub const SPRITE_CENTER: f32 = 0.5;
     pub const SPRITE_FOOT: f32 = 0.25;
     pub const PISTON_RENDER_TYPE: i32 = 16;
-    // stack sizes past which another copy shows
     pub const COPY_STEPS: [i32; 3] = [1, 5, 20];
     pub const WHITE: i32 = 0xFFFFFF;
     pub const RED_SHIFT: i32 = 16;
@@ -37,7 +35,6 @@ thread_local! {
 
 fn copies(count: i32) -> i32 { 1 + look::COPY_STEPS.iter().filter(|step| count > **step).count() as i32 }
 
-// a random offset between minus and plus amount
 fn spread(random: &Random, amount: f32) -> f32
 {
     (random.nextFloat() - look::SPRITE_CENTER) * amount / look::SPRITE_CENTER
@@ -143,7 +140,6 @@ fn drawSprite(stack: &Rc<ItemStack>, count: i32, brightness: f32, random: &Rando
     }
 }
 
-// ModelOp::Item, a stack as an item lying in the world draws it
 pub(crate) fn draw(data: &StackData, brightness: f32)
 {
     let Some(stack) = modloader::host::context::stackFrom(data)

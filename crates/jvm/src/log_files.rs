@@ -17,10 +17,8 @@ pub mod limits
 const PLAIN_EXTENSION: &str = "log";
 const ARCHIVE_EXTENSION: &str = "log.gz";
 
-// the widest level name so messages line up in one column
 pub const LEVEL_WIDTH: usize = 7;
 
-// one program writes <dir>/<name>.log and keeps its old runs as <name>-<date>-<n>.log.gz
 struct LogFile
 {
     m_dir: PathBuf,
@@ -40,7 +38,6 @@ fn lock() -> MutexGuard<'static, Option<LogFile>> { FILE.lock().unwrap_or_else(P
 
 fn currentPath(dir: &Path, name: &str) -> PathBuf { dir.join(format!("{name}.{PLAIN_EXTENSION}")) }
 
-// console plus file for a logger, the console shows info and up while the file keeps every level
 pub fn install(logger: &Logger, dir: &Path, name: &'static str, formatter: fn() -> Box<dyn Formatter>)
 {
     logger.setUseParentHandlers(false);
@@ -76,7 +73,7 @@ fn open(dir: &Path, name: &'static str) -> io::Result<()>
     let previous: Box<dyn Fn(&std::panic::PanicHookInfo<'_>) + Sync + Send + 'static> = std::panic::take_hook();
 
     std::panic::set_hook(Box::new(move |info| {
-        // thrown java exceptions unwind as panics and are reported where they are caught
+        // java exceptions are reported where caught
         if !crate::throwable::standsForJava(info.payload())
         {
             let thread: String = std::thread::current().name().unwrap_or("unnamed").to_owned();
@@ -89,7 +86,6 @@ fn open(dir: &Path, name: &'static str) -> io::Result<()>
     Ok(())
 }
 
-// raw text into the open log file, a no op before install
 pub fn write(text: &str)
 {
     let mut guard: MutexGuard<'_, Option<LogFile>> = lock();
@@ -112,7 +108,6 @@ pub fn write(text: &str)
     }
 }
 
-// a full log is renamed and then compressed off the calling thread
 fn roll(log: &mut LogFile)
 {
     let staged: PathBuf = match stage(&log.m_dir, log.m_name, &log.current())
@@ -187,7 +182,7 @@ fn compress(plain: &Path) -> io::Result<()>
     fs::remove_file(plain)
 }
 
-// a run that stopped mid compress leaves its staged plain log behind
+// plain logs left by an interrupted compress
 fn compressStrays(dir: &Path, name: &str)
 {
     let prefix: String = format!("{name}-");
@@ -256,7 +251,6 @@ impl Handler for FileLogHandler
     fn close(&mut self) {}
 }
 
-// date with milliseconds, level and message
 pub struct LogFormatter;
 
 impl LogFormatter

@@ -21,7 +21,6 @@ const ARMOR_FILENAME_PREFIX: [&str; 5] = ["cloth", "chain", "iron", "diamond", "
 const MODEL_SCALE: f32 = 0.0625;
 const LABEL_SCALE: f32 = 0.016666668;
 const LABEL_SHADOW_COLOR: i32 = 553648127;
-// the untinted armor color, as armorColor gives vanilla pieces
 const WHITE: u32 = 0xFFFFFF;
 const HELMET_SLOT: i32 = 3;
 
@@ -62,7 +61,6 @@ fn shouldRenderPass(this: &Rc<Render>, entity: &Rc<Entity>, layer: i32, _tickDel
 
     let renderIndex: i32 = item_armor::fields(&item).m_renderIndex;
 
-    // mod armor names its own texture sheets, with no mods nothing is looked up
     let modded: bool = modloader::play::active();
     let texture: Option<String> = if modded
     {
@@ -81,7 +79,6 @@ fn shouldRenderPass(this: &Rc<Render>, entity: &Rc<Entity>, layer: i32, _tickDel
             if layer == 2 { 2 } else { 1 }
         )),
     }
-    // rewrite: mod armor may tint a shared sheet, every other piece draws white
     let tint: u32 = if modded
     {
         modloader::content::armorColor(item.m_shiftedIndex)
@@ -229,7 +226,6 @@ fn renderCloak(this: &Render, entity: &Rc<Entity>, tickDelta: f32)
     renderCloakWith(this, entity, tickDelta, modelBipedMain(this));
 }
 
-// rewrite: the cloak swing for any biped's cloak, so mod capes hang like vanilla ones
 fn renderCloakWith(this: &Render, entity: &Rc<Entity>, tickDelta: f32, model: &crate::model::ModelBiped)
 {
     let _ = this;
@@ -279,7 +275,6 @@ fn renderCloakWith(this: &Render, entity: &Rc<Entity>, tickDelta: f32, model: &c
 
 fn renderEquippedItems(this: &Rc<Render>, entity: &Rc<Entity>, tickDelta: f32)
 {
-    // rewrite: mod layers such as worn accessories and capes follow the player model's pose
     crate::modded::player_layers::render(modelBipedMain(this), entity, |cloak| {
         renderCloakWith(this, entity, tickDelta, cloak);
     });

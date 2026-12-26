@@ -12,13 +12,11 @@ use mod_protocol::spec::{IngredientSpec, RecipeSpec, StackSpec, ToolClass};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-// console probes for row by row checks of mod content, each answers one line
 const SCREENS: &str = "screens";
 const COMMANDS: &str = "commands";
 const NONE: &str = "none";
 const EVERY: &str = "all";
 const AIR: [&str; 2] = ["air", "minecraft:air"];
-// the vanilla item that stands for each tool class
 const TOOLS: [(ToolClass, &str); 6] = [
     (ToolClass::Pickaxe, "minecraft:diamond_pickaxe"),
     (ToolClass::Axe, "minecraft:diamond_axe"),
@@ -28,7 +26,6 @@ const TOOLS: [(ToolClass, &str); 6] = [
     (ToolClass::Shears, "minecraft:shears"),
 ];
 
-// every row of one kind a mod owns, or every mod row when no mod is named
 pub fn rows(args: &[String]) -> Result<String, String>
 {
     let kind: &String = args.get(1).ok_or(USAGE)?;
@@ -60,7 +57,6 @@ pub fn rows(args: &[String]) -> Result<String, String>
     Ok(format!("rows {kind}: {shown}"))
 }
 
-// block rows leave out the hidden extra ids of blocks with many states, a dimension carries its number
 fn listed(kind: RegistryKind) -> Vec<String>
 {
     crate::registry::with(|registries| {
@@ -80,7 +76,6 @@ fn listed(kind: RegistryKind) -> Vec<String>
     })
 }
 
-// each state of a block in the syntax fill takes
 pub fn states(args: &[String]) -> Result<String, String>
 {
     let name: &String = args.get(1).ok_or(USAGE)?;
@@ -101,14 +96,12 @@ pub fn states(args: &[String]) -> Result<String, String>
     Ok(format!("states {block}: {}", listed.join(" ")))
 }
 
-// which mods still take calls on this side, a trapped one carries its reason
 pub fn mods() -> String
 {
     let listed: Vec<String> = crate::state::mods()
         .iter()
         .map(|runtime| match runtime.failure()
         {
-            // only the first line so the answer stays one line on both consoles
             Some(reason) => format!("{} failed: {}", runtime.id(), reason.lines().next().unwrap_or_default()),
             None => format!("{} active", runtime.id()),
         })
@@ -116,7 +109,6 @@ pub fn mods() -> String
     format!("mods: {}", listed.join(" | "))
 }
 
-// puts a stack in one slot of a player's inventory, which the container sync sends to the player's client
 pub fn give(args: &[String]) -> Result<String, String>
 {
     let name: &String = args.get(1).ok_or(USAGE)?;
@@ -139,7 +131,6 @@ pub fn give(args: &[String]) -> Result<String, String>
     Ok(format!("gave {name} {count} {item} in slot {slot}"))
 }
 
-// the block's own tick or its neighbour callback, as the world's tick list and a changed neighbour call them
 pub fn tick(world: &Rc<World>, args: &[String]) -> Result<String, String>
 {
     let [x, y, z]: [i32; 3] = [number(args, 2)?, number(args, 3)?, number(args, 4)?];
@@ -157,7 +148,6 @@ pub fn tick(world: &Rc<World>, args: &[String]) -> Result<String, String>
     Ok(format!("ticked {x} {y} {z}: {}", super::stateName(world.getBlockId(x, y, z), world.getBlockMetadata(x, y, z))))
 }
 
-// lists the item entities near a point and removes them with every other non player entity when asked
 pub fn drops(world: &Rc<World>, args: &[String]) -> Result<String, String>
 {
     let [x, y, z, radius]: [i32; 4] = [number(args, 2)?, number(args, 3)?, number(args, 4)?, number(args, 5)?];
@@ -205,7 +195,6 @@ pub fn drops(world: &Rc<World>, args: &[String]) -> Result<String, String>
     Ok(format!("drops: {shown}"))
 }
 
-// damage as a player's attack deals it, through the entity's own damage callback
 pub fn hurt(world: &Rc<World>, args: &[String]) -> Result<String, String>
 {
     let id: i32 = number(args, 2)?;
@@ -218,7 +207,6 @@ pub fn hurt(world: &Rc<World>, args: &[String]) -> Result<String, String>
     Ok(format!("hurt {id} by {amount}: {hit}, {}", describe(&entity)))
 }
 
-// one entity by id, alive or dead and where
 pub fn entity(world: &Rc<World>, args: &[String]) -> Result<String, String>
 {
     let id: i32 = number(args, 2)?;
@@ -247,7 +235,6 @@ fn describe(entity: &Rc<Entity>) -> String
     )
 }
 
-// the vanilla tool that mines a block best, none when no class does
 pub fn tool(args: &[String]) -> Result<String, String>
 {
     let name: Identifier = Identifier::parse(args.get(1).ok_or(USAGE)?).map_err(|error| error.to_string())?;
@@ -259,7 +246,6 @@ pub fn tool(args: &[String]) -> Result<String, String>
     Ok(format!("tool {name}: {item}"))
 }
 
-// the filled slots of a player's inventory and the stack on its cursor, as this side holds them
 pub fn inventory(args: &[String]) -> Result<String, String>
 {
     let player: Rc<Entity> = namedPlayer(args.get(1).ok_or(USAGE)?)?;
@@ -274,7 +260,6 @@ pub fn inventory(args: &[String]) -> Result<String, String>
     Ok(format!("inventory [{}] cursor {cursor}", filled.join(", ")))
 }
 
-// health back to full through the living heal call, so one row's hits never carry into the next
 pub fn heal(args: &[String]) -> Result<String, String>
 {
     const FULL: i32 = 20;
@@ -284,7 +269,6 @@ pub fn heal(args: &[String]) -> Result<String, String>
     Ok(format!("healed {name}"))
 }
 
-// every member of a tag in one registry, nested tags resolved
 pub fn tag(args: &[String]) -> Result<String, String>
 {
     let kind: &String = args.get(1).ok_or(USAGE)?;
@@ -304,7 +288,6 @@ pub fn tag(args: &[String]) -> Result<String, String>
     Ok(format!("tag {tag}: {listed}"))
 }
 
-// how long a player can hold use on an item, zero for items with no held use
 pub fn item(args: &[String]) -> Result<String, String>
 {
     let name: &String = args.get(1).ok_or(USAGE)?;
@@ -313,7 +296,6 @@ pub fn item(args: &[String]) -> Result<String, String>
     Ok(format!("item {name}: use {}", stack.getItem().getMaxItemUseDuration(&stack)))
 }
 
-// recipe rows whose inputs or outputs name no live item, or a tag that holds none
 pub fn recipes() -> String
 {
     let mut problems: Vec<String> = Vec::new();
@@ -362,7 +344,6 @@ pub fn recipes() -> String
     format!("recipes: {}", unique.into_iter().collect::<Vec<String>>().join(" | "))
 }
 
-// item names as written, a tag as #name
 fn names(spec: &RecipeSpec) -> Vec<String>
 {
     let stack = |spec: &StackSpec| spec.item.to_string();
@@ -412,7 +393,6 @@ fn dead(name: &str) -> Option<String>
     (!live).then(|| format!("names {id}, which is not an item"))
 }
 
-// mod item rows whose stack has no translated name, which shows an empty tooltip in game
 pub fn assets() -> String
 {
     let items: Vec<(Identifier, i32)> = crate::registry::with(|registries| {

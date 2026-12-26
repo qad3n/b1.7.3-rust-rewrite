@@ -62,7 +62,6 @@ pub const TILE_ENTITY: TileEntityClass = TileEntityClass {
         this.m_xCoord.set(nbt.getInteger("x"));
         this.m_yCoord.set(nbt.getInteger("y"));
         this.m_zCoord.set(nbt.getInteger("z"));
-        // rewrite: mod attachments ride along with every tile entity
         *this.m_attachments.borrow_mut() = common::nbt::attachments::read(nbt);
     },
     setInventorySlotContents: |_, _, _| notInventory("setInventorySlotContents"),
@@ -80,7 +79,6 @@ pub const TILE_ENTITY: TileEntityClass = TileEntityClass {
         nbt.setInteger("x", this.m_xCoord.get());
         nbt.setInteger("y", this.m_yCoord.get());
         nbt.setInteger("z", this.m_zCoord.get());
-        // rewrite: mod attachments ride along with every tile entity
         common::nbt::attachments::write(&this.m_attachments.borrow(), nbt);
     },
 };
@@ -95,9 +93,7 @@ pub struct TileEntity
     pub m_yCoord: Cell<i32>,
     pub m_zCoord: Cell<i32>,
     pub m_removed: Cell<bool>,
-    // rewrite: mod data on any tile entity, vanilla ones included, saved under loader:attachments
     pub m_attachments: std::cell::RefCell<common::nbt::attachments::Attachments>,
-    // rewrite: mod values that last as long as this object and are never saved
     pub m_unsaved: std::cell::RefCell<common::nbt::attachments::Attachments>,
 }
 
@@ -204,7 +200,6 @@ impl TileEntity
     pub fn new(class: &'static TileEntityClass, ext: Box<dyn Any>) -> Rc<Self>
     {
         Rc::new_cyclic(|this| Self {
-            // mod content reuses a vanilla constructor with a class derived from it
             m_class: crate::hooks::tileEntityClass(class),
             m_ext: ext,
             m_this: Weak::clone(this),
@@ -228,14 +223,12 @@ impl TileEntity
 
     pub fn castNullable(tileEntity: Option<Rc<Self>>, className: &str) -> Option<Rc<Self>>
     {
-        // forwards to port castNullable until item_sign calls port directly
         crate::port::tile_entity::castNullable(tileEntity, className)
     }
 
     pub fn createAndLoadEntity(nbt: &NBTTagCompound) -> Option<Rc<Self>>
     {
         let id: Option<JString> = nbt.getString("id");
-        // mod tile entities are created by the loader when no vanilla kind matches
         let tileEntity: Option<Rc<Self>> = id
             .as_ref()
             .and_then(TileEntityKind::forId)

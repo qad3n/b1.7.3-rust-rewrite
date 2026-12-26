@@ -17,9 +17,8 @@ const COLOR_CODES: i32 = 32;
 const LIST_BUFFER_SIZE: i32 = 1024;
 const COLOR_DIGITS: &str = "0123456789abcdef";
 const ITALIC_CODE: u16 = b'o' as u16;
-// one list slants the glyphs that follow and one straightens them again
 const STYLE_LISTS: i32 = 2;
-// glyph tops lean one pixel right and bottoms one pixel left as later versions draw italic
+// tops lean right and bottoms left
 const ITALIC_SLANT: f32 = -0.25;
 const ITALIC_SHIFT: f32 = 1.0;
 
@@ -38,7 +37,7 @@ fn hasVisible(text: &[u16]) -> bool { text.iter().any(|&unit| unit > b' ' as u16
 
 fn concat(parts: &[&[u16]]) -> Vec<u16> { parts.concat() }
 
-// a display list shearing x by y, column major so index 4 is the y term and index 12 the offset
+// column major with 12 as the offset
 fn shearList(list: i32, slant: f32, shift: f32)
 {
     let matrix: FloatBuffer = GLAllocation::createDirectFloatBuffer(16);
@@ -67,7 +66,7 @@ impl FontRenderer
 {
     pub fn new(options: &GameSettings, fontPath: &str, textureManager: &RenderEngine) -> Self
     {
-        // beta measures glyph widths from the jar font even with a texture pack selected
+        // widths always come from the jar font
         let mut stream: Option<ByteArrayInputStream> =
             game::resources::readJar(fontPath).map(ByteArrayInputStream::new);
         let bufferedimage: BufferedImage = match ImageIO::read(stream.as_mut())
@@ -189,7 +188,6 @@ impl FontRenderer
             GL11::glColor3f(i4 as f32 / 255.0, j4 as f32 / 255.0, k4 as f32 / 255.0);
             GL11::glEndList();
         }
-        // rewrite: italic lists for the modern §o code, beta has colors only
         let italicList: i32 = fontDisplayLists + CHARACTERS as i32 + COLOR_CODES;
         shearList(italicList, ITALIC_SLANT, ITALIC_SHIFT);
         shearList(italicList + 1, -ITALIC_SLANT, -ITALIC_SHIFT);
@@ -266,7 +264,6 @@ impl FontRenderer
                 let code: u16 =
                     lowered.get_or_insert_with(|| JString::fromUtf16(text.clone()).toLowerCase()).charAt(i as i32 + 1);
 
-                // rewrite: §o slants until the next color code as in later versions
                 if code == ITALIC_CODE
                 {
                     if !italic
@@ -336,7 +333,6 @@ impl FontRenderer
 
     fn wrapLine(&self, text: &[u16], width: i32, mut row: impl FnMut(&[u16]))
     {
-        // port splitUnits gives java String.split on utf16 units
         let words: Vec<Vec<u16>> = text::splitUnits(text, b' ' as u16);
         let space: [u16; 1] = [b' ' as u16];
         let mut j: usize = 0;
@@ -381,7 +377,6 @@ impl FontRenderer
 
     fn splitAndDrawUnits(&self, text: &[u16], x: i32, mut y: i32, width: i32, color: i32)
     {
-        // port splitUnits gives java String.split on utf16 units
         let lines: Vec<Vec<u16>> = text::splitUnits(text, b'\n' as u16);
         if lines.len() > 1
         {
@@ -404,7 +399,6 @@ impl FontRenderer
 
     fn heightOf(&self, text: &[u16], width: i32) -> i32
     {
-        // port splitUnits gives java String.split on utf16 units
         let lines: Vec<Vec<u16>> = text::splitUnits(text, b'\n' as u16);
         if lines.len() > 1
         {

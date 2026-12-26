@@ -22,7 +22,7 @@ pub fn ok<T>(result: Result<T, String>, wrap: impl FnOnce(T) -> HostReply) -> Ho
 
 pub fn unit(result: Result<(), String>) -> HostReply { ok(result, |()| HostReply::Unit) }
 
-// every guest request lands here on the main thread, named by the mod that made it
+// main thread only
 pub fn handle(modIndex: usize, call: HostCall) -> HostReply
 {
     let Some(runtime) = state::modAt(modIndex)
@@ -31,7 +31,7 @@ pub fn handle(modIndex: usize, call: HostCall) -> HostReply
         return HostReply::Error(format!("unknown mod index {modIndex}"));
     };
 
-    // a frame still running after a nested call failed its mod must not keep changing the world
+    // a nested call may have failed the mod
     if let Some(reason) = runtime.failure()
     {
         return HostReply::Error(format!("mod {} is disabled: {reason}", runtime.id()));
@@ -66,7 +66,6 @@ fn open(phase: CallPhase) -> bool
     }
 }
 
-// the call's name is the request variant, the second word of its debug form
 fn name(call: &HostCall) -> String
 {
     let debug: String = format!("{call:?}");

@@ -9,9 +9,7 @@ use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
 const RADIANS_TO_DEGREES: f32 = 57.295776;
-// RenderLiving's one sixteenth model unit
 const MODEL_SCALE: f32 = 0.0625;
-// RenderBiped moves a held item from the arm's pivot into the fist
 const HAND_OFFSET: [f32; 3] = [-0.0625, 0.4375, 0.0625];
 
 struct Part
@@ -25,15 +23,13 @@ struct Part
     m_pivot: Cell<[f32; 3]>,
 }
 
-// a mod entity's ModelBase built from its spec and driven by the draw program its pose callback returns
 pub struct ModModel
 {
     m_base: ModelBaseFields,
     m_parts: Vec<Part>,
     m_pose: RefCell<Pose>,
-    // later draws in one frame are the hurt and color overlays, which keep their own color and texture
+    // later draws are hurt and color overlays
     m_draws: Cell<u32>,
-    // the held items the pose asked for, drawn once the model is down
     m_held: RefCell<Vec<(u16, StackData)>>,
 }
 
@@ -129,7 +125,7 @@ impl ModModel
         GL11::glPopMatrix();
     }
 
-    // a posed root draws now, a posed child only takes its pose and draws with its parent
+    // a posed child draws with its parent
     fn place(&self, index: usize, rotation: [f32; 3], pivot: [f32; 3], scale: f32)
     {
         let Some(part) = self.m_parts.get(index)
@@ -169,7 +165,6 @@ impl ModModel
         }
     }
 
-    // ModelRenderer.postRender down the parent chain, the GL transform a part's own boxes draw in
     fn postRender(&self, index: usize, scale: f32)
     {
         let Some(part) = self.m_parts.get(index)
@@ -192,7 +187,6 @@ impl ModModel
         GL11::glRotatef(rotateX * RADIANS_TO_DEGREES, 1.0, 0.0, 0.0);
     }
 
-    // RenderBiped.renderEquippedItems for each held item the pose placed
     fn drawHeld(&self, entity: &Rc<Entity>, items: &crate::render::ItemRenderer)
     {
         for (part, data) in self.m_held.take()
@@ -224,7 +218,6 @@ impl ModModel
     }
 }
 
-// every op but the model's parts, shared by entity poses and the world draw lists
 pub(crate) fn glOp(op: &ModelOp, overlay: bool)
 {
     match op
@@ -337,7 +330,7 @@ impl ModelBase for ModModel
 
 fn lerp(previous: f32, current: f32, tickDelta: f32) -> f32 { previous + (current - previous) * tickDelta }
 
-// RenderLiving.renderBody works these out before it calls the model, the pose callback needs them earlier
+// the pose callback runs before RenderLiving computes these
 fn poseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
 {
     let fields: &entity_living::LivingFields = entity_living::fields(entity);
@@ -370,7 +363,6 @@ fn poseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
     }
 }
 
-// a mod render keeps its model in its own ext so a frame finds it without a search
 fn modelOf(render: &Render) -> Option<Rc<ModModel>> { Some(Rc::clone(render.ext::<Rc<ModModel>>())) }
 
 const RENDER_MOD: RenderClass = RenderClass {
@@ -400,7 +392,6 @@ const RENDER_MOD: RenderClass = RenderClass {
     ..render_living::RENDER_LIVING
 };
 
-// a projectile has no living fields, its pose input carries where it is and how it flies
 fn objectPoseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
 {
     PoseInput {
@@ -460,7 +451,6 @@ const RENDER_MOD_OBJECT: RenderClass = RenderClass {
     ..crate::render::entity::RENDER
 };
 
-// the renderer of a mod entity class whose spec carries a model, built once per class
 pub fn rendererFor(className: &str) -> Option<Rc<Render>>
 {
     let spec: EntityModelSpec = modloader::entities::modelByClass(className)?;
@@ -479,16 +469,13 @@ pub fn rendererFor(className: &str) -> Option<Rc<Render>>
     Some(render)
 }
 
-// rewrite: a mod tile entity whose type registered a model, drawn every frame from its behavior's pose
 pub struct ModTileRenderer;
 
 thread_local! {
-    // one model per tile entity type, built on first draw
     static TILE_MODELS: RefCell<std::collections::HashMap<String, Rc<ModModel>>> =
         RefCell::new(std::collections::HashMap::new());
 }
 
-// the renderer the tile entity renderer map takes for a mod tile type with a model
 pub fn tileRendererFor(className: &str) -> Option<Rc<dyn crate::render::tile::TileEntitySpecialRenderer>>
 {
     modloader::tiles::modelFor(className)?;
@@ -508,7 +495,6 @@ fn tileModel(className: &str) -> Option<Rc<ModModel>>
     Some(model)
 }
 
-// a tile type's model posed once, for its block's item
 pub(crate) fn drawPosed(className: &str, pose: &modloader::mod_protocol::abi::Pose)
 {
     let Some(model) = tileModel(className)

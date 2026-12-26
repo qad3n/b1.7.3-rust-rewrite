@@ -52,7 +52,7 @@ fn writeAllLines(file: &Path, lines: &[JString]) -> IoResult<()>
     {
         bytes.extend(JString::from(format!("{s}{separator}").as_str()).getBytes());
     }
-    // printwriter keeps write errors in its error flag which nothing checks
+    // vanilla ignores write errors here
     printwriter.writeFrom(&bytes, 0, bytes.len() as i32).ok();
     printwriter.close().ok();
     Ok(())
@@ -62,7 +62,6 @@ pub struct ServerConfigurationManager
 {
     pub m_playerEntities: JArrayList<Rc<Entity>>,
     m_mcServer: Rc<MinecraftServer>,
-    // one player manager per dimension, vanilla dimensions first
     m_playerManagerObj: Vec<Rc<PlayerManager>>,
     m_maxPlayers: i32,
     m_bannedPlayers: Field<JHashSet<JString>>,
@@ -189,7 +188,6 @@ impl ServerConfigurationManager
             self.m_playerEntities.size()
         );
 
-        // fired once the player is in its world and its list so a mod can look it up and send to it
         modloader::play::player(modloader::EventKind::PlayerLogin, player);
     }
 
@@ -343,7 +341,7 @@ impl ServerConfigurationManager
         self.m_playerEntities.add(Rc::clone(&entityplayermp));
         entity_player_mp::initMenu(&entityplayermp);
         entity_player_mp::afterRespawn(&entityplayermp);
-        // the client made a new player object for the respawn packet, so mod state goes to it again
+        // client made a new player object
         modloader::play::resync(&entityplayermp);
         entityplayermp
     }
@@ -436,7 +434,7 @@ impl ServerConfigurationManager
         player.setWorld(Some(Rc::clone(&worldserver1)));
         self.sendWorldInfo(player, &worldserver1);
         self.sendPlayerInfo(player);
-        // the client made a new player object for the respawn packet, so mod state goes to it again
+        // client made a new player object
         modloader::play::resync(player);
     }
 

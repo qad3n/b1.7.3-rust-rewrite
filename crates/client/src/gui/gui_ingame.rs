@@ -166,7 +166,6 @@ impl GuiIngame
 
         self.renderRecordMessage(&fontrenderer, tickDelta, i, j);
         self.renderChat(&fontrenderer, j);
-        // mod hud draw lists paint over the vanilla overlay
         crate::modded::drawHud(&self.m_mc, tickDelta);
     }
 
@@ -192,7 +191,6 @@ impl GuiIngame
 
         let i1: i32 = entity_player_sp::getPlayerArmorValue(player);
         let gui: &Gui = &self.m_gui;
-        // rewrite: hearts past ten stack in rows as forge draws a raised max health
         let rows: HeartRows = HeartRows::of(game::attribute::maxHealth(player));
         for j1 in 0..rows.m_hearts
         {
@@ -283,17 +281,14 @@ impl GuiIngame
         fontrenderer.drawStringWithShadow(&mc.getRenderEntityDebugInfo(), 2, 22, 16777215);
         fontrenderer.drawStringWithShadow(&mc.getWorldDebugInfo(), 2, 32, 16777215);
         fontrenderer.drawStringWithShadow(&mc.getChunkSourceDebugInfo(), 2, 42, 16777215);
-        // per mod guest time under the vanilla debug lines
         let modLines: Vec<String> = modloader::profiler::lines();
         for (index, line) in modLines.iter().enumerate()
         {
             fontrenderer.drawStringWithShadow(line, 2, 52 + index as i32 * 10, 16777215);
         }
 
-        // the position lines move down past the mod lines
         let shift: i32 = modLines.len() as i32 * 10;
 
-        // port runtimeMemory stands in for java Runtime memory figures
         let (k3, j5, j6): (i64, i64, i64) = runtime::runtimeMemory();
         let k2: i64 = j5 - j6;
         let mut s: String =
@@ -334,7 +329,6 @@ impl GuiIngame
 
         if self.m_overlayMessageTinted.get()
         {
-            // port hsbToRgb is java Color.HSBtoRGB
             k5 = awt::hsbToRgb(f1 / 50.0, 0.7, 0.6) & 16777215;
         }
 
@@ -393,8 +387,6 @@ impl GuiIngame
         GL11::glDisable(3042);
     }
 
-    // beta has no status effects so this draws only mod ones as later versions do at the top right
-    // helpful effects in the first row and harmful ones below
     pub(crate) fn drawEffects(&self, player: &Rc<Entity>, right: i32)
     {
         const BOX: i32 = 24;
@@ -435,8 +427,6 @@ impl GuiIngame
         Self::restoreState(state);
     }
 
-    // the inventory's effect boxes down its left side as InventoryEffectRenderer draws them
-    // they all hide while a mod overlay panel covers any part of that column
     pub(crate) fn drawEffectList(
         &self,
         player: &Rc<Entity>,
@@ -449,7 +439,6 @@ impl GuiIngame
         const OFFSET: i32 = 124;
         const WIDTH: i32 = 120;
         const HEIGHT: i32 = 32;
-        // the box art sits on the sheet below the inventory and is drawn as wide as GuiInventory does
         const ART_WIDTH: i32 = 140;
         const ART_TOP: i32 = 166;
         const STEP: i32 = 33;
@@ -513,7 +502,7 @@ impl GuiIngame
         Self::restoreState(state);
     }
 
-    // container screens leave lighting and depth on which darkens and hides flat quads
+    // container screens leave lighting and depth on
     fn flatState() -> (bool, bool)
     {
         let state: (bool, bool) = (GL11::glIsEnabled(GL11::GL_LIGHTING), GL11::glIsEnabled(GL11::GL_DEPTH_TEST));
@@ -537,7 +526,6 @@ impl GuiIngame
         }
     }
 
-    // an 18 pixel status icon from a sheet index or a whole texture or the effect colour without one
     fn drawEffectIcon(&self, kind: &EffectType, x: i32, y: i32)
     {
         const ICON: i32 = 18;
@@ -742,7 +730,7 @@ impl GuiIngame
     }
 }
 
-// GuiIngameForge.renderHealth: rows of ten hearts, packed closer the more rows there are
+// forge hearts pack closer with more rows
 struct HeartRows
 {
     m_hearts: i32,
@@ -764,7 +752,7 @@ impl HeartRows
     fn lift(&self, heart: i32) -> i32 { heart / Self::PER_ROW * self.m_rowHeight }
 }
 
-// overlays answer for single points so this probes a 16 pixel grid plus the far edges
+// probes a 16 pixel grid plus far edges
 fn columnCovered(covered: &dyn Fn(i32, i32) -> bool, x: i32, y: i32, width: i32, height: i32) -> bool
 {
     const PROBE: usize = 16;
@@ -774,7 +762,6 @@ fn columnCovered(covered: &dyn Fn(i32, i32) -> bool, x: i32, y: i32, width: i32,
     columns.iter().any(|px| rows.iter().any(|py| covered(*px, *py)))
 }
 
-// lang key effect.namespace.path or the path in title case without one
 fn effectName(kind: &EffectType) -> String
 {
     let key: String = format!("effect.{}", kind.m_name.replacen(':', ".", 1));
@@ -798,7 +785,6 @@ fn capitalize(word: &str) -> String
     }
 }
 
-// later versions name levels two to four in roman numerals and leave the first bare
 fn levelSuffix(level: i32) -> String
 {
     const NUMERALS: [&str; 4] = ["", " II", " III", " IV"];
@@ -810,7 +796,6 @@ fn levelSuffix(level: i32) -> String
     }
 }
 
-// Potion.getDurationString with its stars for an endless effect
 fn duration(ticks: i32) -> String
 {
     const ENDLESS: i32 = 32767;

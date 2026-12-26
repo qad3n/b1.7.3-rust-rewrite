@@ -69,7 +69,6 @@ pub struct PlayerFields
     pub m_prevTimeInPortal: Cell<f32>,
     pub m_damageRemainder: Cell<i32>,
     pub m_fishEntity: Field<Option<Rc<Entity>>>,
-    // rewrite: 1.7's item in use and the ticks it has left
     pub m_itemInUse: Field<Option<Rc<ItemStack>>>,
     pub m_itemInUseCount: Cell<i32>,
     pub m_progress: crate::stats::named::Progress,
@@ -240,7 +239,6 @@ fn onUpdate(this: &Rc<Entity>)
     }
 }
 
-// the respawned player takes over what the dead one kept when keep inventory is on
 pub fn keepInventory(dead: &Rc<Entity>, player: &Rc<Entity>)
 {
     if !player.world().rule(GameRule::KEEP_INVENTORY)
@@ -259,7 +257,6 @@ fn onLivingUpdate(this: &Rc<Entity>)
     let player: &PlayerFields = fields(this);
     let living: &entity_living::LivingFields = entity_living::fields(this);
     let world: Rc<World> = this.world();
-    // rewrite: peaceful regeneration heals to the max health hook instead of 20
     if world.m_difficultySetting.get() == 0
         && world.rule(GameRule::NATURAL_REGENERATION)
         && living.m_health.get() < crate::attribute::maxHealth(this)
@@ -337,7 +334,6 @@ pub fn dropPlayerItemWithRandomChoice(this: &Rc<Entity>, item: Option<Rc<ItemSta
         return;
     };
 
-    // mods may keep an item from being tossed
     if crate::hooks::fire(crate::hooks::GameEvent::ItemToss { player: this, stack: &item })
     {
         return;
@@ -391,7 +387,6 @@ pub fn getCurrentPlayerStrVsBlock(this: &Rc<Entity>, block: &Rc<Block>) -> f32
     let mut f: f32 = inventory(this).getStrVsBlock(block);
     f = crate::attribute::value(this, crate::attribute::Attribute::BREAK_SPEED, f as f64) as f32;
 
-    // mods may change the mining speed
     crate::hooks::fire(crate::hooks::GameEvent::PlayerBreakSpeed { player: this, block, speed: &mut f });
 
     if this.isInsideOfMaterial(&crate::block::Material::water())
@@ -409,7 +404,6 @@ pub fn getCurrentPlayerStrVsBlock(this: &Rc<Entity>, block: &Rc<Block>) -> f32
 
 pub fn canHarvestBlock(this: &Rc<Entity>, block: &Rc<Block>) -> bool
 {
-    // mods may change whether the held item harvests the block
     let mut allowed: bool = inventory(this).canHarvestBlock(block);
     crate::hooks::fire(crate::hooks::GameEvent::PlayerCanHarvest { player: this, block, allowed: &mut allowed });
     allowed
@@ -477,7 +471,6 @@ pub const CLASS: EntityClass = EntityClass {
         this.m_yOffset.set(1.62);
         this.setSize(0.6, 1.8);
         (entity_living::CLASS.preparePlayerToSpawn)(this);
-        // rewrite: a respawned player starts at the max health hook instead of 20
         entity_living::fields(this).m_health.set(crate::attribute::maxHealth(this));
         entity_living::fields(this).m_deathTime.set(0);
     },
@@ -596,7 +589,6 @@ pub const CLASS: EntityClass = EntityClass {
         {
             i = item.getIconIndex() + 16;
         }
-        // rewrite: an item held in use may show another icon as the use goes on, as 1.7's bow pulling
         let inUse: bool =
             fields(this).m_itemInUse.with(|using| using.as_ref().is_some_and(|using| Rc::ptr_eq(using, item)));
 

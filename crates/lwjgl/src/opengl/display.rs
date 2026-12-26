@@ -20,7 +20,6 @@ struct DisplayState
     m_context: Option<sdl2::video::GLContext>,
 }
 
-// the drawable in pixels and how many pixels one window point covers
 #[derive(Clone, Copy)]
 pub(crate) struct Surface
 {
@@ -60,7 +59,7 @@ fn applyFullscreen(window: &mut Window, fullscreen: bool) -> Result<(), LWJGLExc
     window.set_fullscreen(kind).map_err(sdlError)
 }
 
-// drivers may refuse an interval and keep their own so a failure only warns
+// drivers may refuse the interval
 fn applyVSync(video: &sdl2::VideoSubsystem, vsync: bool)
 {
     let interval: SwapInterval = if vsync
@@ -80,7 +79,6 @@ fn applyVSync(video: &sdl2::VideoSubsystem, vsync: bool)
 
 impl Display
 {
-    // the monitor holding the window or the primary one before it exists
     pub fn getDesktopDisplayMode() -> DisplayMode
     {
         let index: i32 = match Self::withWindow(|window| window.display_index())
@@ -110,7 +108,6 @@ impl Display
         }
     }
 
-    // lwjgl starts out in the desktop mode until the game picks one
     pub fn getDisplayMode() -> DisplayMode
     {
         match STATE.with(|state| state.borrow().m_mode)
@@ -165,17 +162,15 @@ impl Display
         }
     }
 
-    // embedding into an awt canvas has no counterpart here so the window stays top level and always resizes
+    // no awt embedding here
     pub fn setParent<T>(_parent: Option<&T>) -> Result<(), LWJGLException> { Ok(()) }
 
-    // the drawable size in pixels an awt parent canvas would report
     pub fn getWindowSize() -> (i32, i32)
     {
         let surface: Surface = Self::surface();
         (surface.m_width, surface.m_height)
     }
 
-    // the display mode stands in before the window exists
     pub(crate) fn surface() -> Surface
     {
         let sizes: Option<((u32, u32), u32)> = Self::withWindow(|window| (window.drawable_size(), window.size().0));
@@ -293,7 +288,6 @@ impl Display
         })
     }
 
-    // swaps, then pumps the window messages into the keyboard and mouse queues
     pub fn update()
     {
         if !Self::isCreated()
@@ -327,7 +321,7 @@ impl Display
                 Event::Window { win_event: WindowEvent::FocusLost, .. } =>
                 {
                     STATE.with(|state| state.borrow_mut().m_active = false);
-                    // keys and buttons let go over another window never send their release here
+                    // releases over another window never arrive
                     keyboard::release();
                     mouse::release();
                 }
@@ -341,7 +335,7 @@ impl Display
         }
     }
 
-    // reading the request clears it, as on lwjgl's linux display
+    // reading clears the request
     pub fn isCloseRequested() -> bool
     {
         STATE.with(|state| std::mem::replace(&mut state.borrow_mut().m_closeRequested, false))

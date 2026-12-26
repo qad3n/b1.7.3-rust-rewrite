@@ -1,4 +1,3 @@
-// java.io.RandomAccessFile is a port stand-in
 use crate::port::random_access_file::RandomAccessFile;
 use jvm::array_list::JArrayList;
 use jvm::io::{ByteArrayInputStream, DataInputStream, DataOutputStream, InputStream, IoResult, OutputStream};
@@ -20,7 +19,7 @@ mod layout
     pub const VERSION_DEFLATE: i8 = 2;
 }
 
-// rewrite: the most one chunk may inflate to, far above any real chunk so a crafted region cannot exhaust memory
+// vanilla has no inflate limit
 pub(crate) const CHUNK_LIMIT: u64 = 16 << 20;
 
 pub(crate) type ChunkInputStream = DataInputStream<Box<dyn InputStream>>;

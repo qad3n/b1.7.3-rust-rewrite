@@ -3,7 +3,6 @@ use std::env;
 use std::fs::File;
 use std::path::PathBuf;
 
-// the game draws with the fixed function pipeline of an OpenGL 2.1 compatibility context
 fn main()
 {
     let out: PathBuf = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));

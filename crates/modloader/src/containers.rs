@@ -20,7 +20,6 @@ const GRID_SIDE: i32 = 3;
 const GRID_SLOTS: i32 = 9;
 const RESULT_LIMIT: i32 = 64;
 
-// a crafting result slot a screen asked for, over nine of its own slots
 #[derive(Clone, Copy)]
 pub struct CraftSlot
 {
@@ -38,7 +37,6 @@ pub fn setCraftSlot(screen: Identifier, slot: CraftSlot)
     CRAFT_SLOTS.with(|slots| slots.borrow_mut().insert(screen, slot));
 }
 
-// nine slots of a mod inventory seen as a crafting grid, so SlotCrafting takes from them as from a workbench
 struct Grid
 {
     m_inner: Rc<dyn IInventory>,
@@ -86,7 +84,6 @@ impl CraftingGrid for Grid
     }
 }
 
-// InventoryCraftResult that always holds what the grid makes right now
 struct Output
 {
     m_grid: Rc<Grid>,
@@ -121,17 +118,13 @@ pub struct ModContainer
     pub m_inventory: Rc<dyn IInventory>,
     pub m_screen: Rc<ScreenType>,
     pub m_modSlots: i32,
-    // slots opened without a block, emptied at the player on close
     pub m_scratch: bool,
-    // the crafting result slot's index, after the mod slots
     pub m_craft: Option<i32>,
-    // weak because the player holds the container
+    // the player holds the container
     m_player: Weak<Entity>,
-    // the tile the screen was opened on, none for a block-less screen and a client mirror
     m_tile: Option<Rc<TileEntity>>,
 }
 
-// a slot a screen marked as output, it takes no items and asks the tile before a player takes any
 struct OutputSlot
 {
     m_tile: Option<Rc<TileEntity>>,
@@ -153,7 +146,6 @@ fn takeOutput(this: &Rc<Slot>, player: &Rc<Entity>, count: i32) -> bool
     output.m_tile.as_ref().is_none_or(|tile| crate::tech::takeOutput(tile, output.m_index, count, player))
 }
 
-// how many of the stack moveItem can put in the slots from..to, joining equal stacks and then one empty slot
 fn room(this: &Container, stack: &ItemStack, from: i32, to: i32) -> i32
 {
     let size: i32 = stack.m_stackSize.get();
@@ -179,7 +171,6 @@ fn room(this: &Container, stack: &ItemStack, from: i32, to: i32) -> i32
     room.min(size)
 }
 
-// shift click into the mod slots skips slots that take nothing, outputs and the crafting result
 fn moveIn(this: &Container, stack: &Rc<ItemStack>, modSlots: i32)
 {
     let mut start: i32 = 0;
@@ -202,7 +193,6 @@ fn moveIn(this: &Container, stack: &Rc<ItemStack>, modSlots: i32)
 
 pub fn ext(container: &Container) -> &ModContainer { container.ext::<ModContainer>() }
 
-// shift click moves between the mod slots and the player inventory, as vanilla chests do
 fn transfer(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
 {
     let modSlots: i32 = ext(this).m_modSlots;
@@ -210,7 +200,7 @@ fn transfer(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
     let stack: Rc<ItemStack> = target.getStack()?;
     let copy: Rc<ItemStack> = stack.copy();
 
-    // a crafting result moves out whole and is taken from the grid, as ContainerWorkbench does with its slot 0
+    // moves out whole like ContainerWorkbench slot 0
     if ext(this).m_craft == Some(slot)
     {
         this.moveItem(&stack, modSlots, this.m_slots.size(), true);
@@ -357,7 +347,6 @@ pub fn create(
     this
 }
 
-// whether the player's open window is a mod screen on this tile
 pub fn viewing(player: &Entity, tile: &Rc<TileEntity>) -> bool
 {
     let Some(open) = entity_player::fields(player).m_craftingInventory.get()
@@ -369,13 +358,11 @@ pub fn viewing(player: &Entity, tile: &Rc<TileEntity>) -> bool
     open.m_class.m_name == MOD_CONTAINER.m_name && ext(&open).m_tile.as_ref().is_some_and(|held| Rc::ptr_eq(held, tile))
 }
 
-// the client side of a server opened container mirrors the slot count with a plain inventory
 pub fn slotCount(screen: &ScreenType) -> i32
 {
     screen.m_spec.slots.iter().map(|slot| slot.index + 1).max().unwrap_or(0)
 }
 
-// a block-less container screen's slots, held only while it is open
 fn scratchInventory(screen: &ScreenType) -> Rc<dyn IInventory>
 {
     Rc::new(game::inventory::InventoryBasic::new(
@@ -391,7 +378,6 @@ pub fn tile(world: &game::world::World, pos: mod_protocol::abi::BlockPos) -> Opt
     crate::tiles::placed(&tile).then_some(tile)
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     CRAFT_SLOTS.with(|slots| slots.borrow_mut().retain(|screen, _| screen.namespace() != owner));

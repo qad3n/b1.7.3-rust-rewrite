@@ -154,7 +154,6 @@ impl InventoryPlayer
         if at(&self.m_mainInventory, k).is_none()
         {
             let fresh: Rc<ItemStack> = ItemStack::withDamage(i, 0, item.getItemDamage());
-            // rewrite: the new slot stack carries the components so a pickup into an empty slot keeps them
             fresh.m_components.borrow_mut().clone_from(&item.m_components.borrow());
             put(&self.m_mainInventory, k, Some(fresh));
         }
@@ -254,7 +253,6 @@ impl InventoryPlayer
 
     pub fn getStrVsBlock(&self, block: &Rc<Block>) -> f32
     {
-        // tool components from mods decide speed for their blocks and tools
         if let Some(speed) =
             crate::hooks::strVsBlock(block, at(&self.m_mainInventory, self.m_currentItem.get()).as_ref())
         {
@@ -335,7 +333,6 @@ impl InventoryPlayer
 
     pub fn canHarvestBlock(&self, block: &Rc<Block>) -> bool
     {
-        // tool components from mods decide harvesting for their blocks and tools
         if let Some(harvest) =
             crate::hooks::canHarvest(block, at(&self.m_mainInventory, self.m_currentItem.get()).as_ref())
         {

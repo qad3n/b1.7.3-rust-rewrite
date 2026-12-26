@@ -4,33 +4,27 @@ use mod_protocol::Identifier;
 use mod_protocol::abi::BlockPos;
 use std::rc::Rc;
 
-// how far vanilla's sendPacketToPlayersAroundPoint reaches
 const NEAR_RANGE: f64 = 64.0;
 const CHUNK_SHIFT: i32 = 4;
 const CHUNK: i32 = 1 << CHUNK_SHIFT;
 
 enum Near
 {
-    // a point in space, as vanilla sounds and effects measure it
     Sphere,
-    // every player near the chunk column, whatever their height
     Column,
 }
 
-// players within 64 blocks of a point for sounds particles and block effects
 pub fn sphere(channel: &Identifier, world: &World, pos: [f64; 3], data: &[u8])
 {
     near(channel, world, pos, Near::Sphere, data);
 }
 
-// the players holding a chunk which is the set a Packet53 for it reaches
 pub fn chunk(channel: &Identifier, world: &World, x: i32, z: i32, data: &[u8])
 {
     match crate::netplay::watchers(world, x, z)
     {
         Some(players) => send(channel, &players, data),
 
-        // single player tracks no chunks per player
         None =>
         {
             let middle: [f64; 3] = [f64::from(x * CHUNK + CHUNK / 2), 0.0, f64::from(z * CHUNK + CHUNK / 2)];
@@ -44,14 +38,12 @@ pub fn tile(channel: &Identifier, world: &World, pos: BlockPos, data: &[u8])
     chunk(channel, world, pos.x >> CHUNK_SHIFT, pos.z >> CHUNK_SHIFT, data);
 }
 
-// the players tracking an entity and the entity itself when it is a player
 pub fn entity(channel: &Identifier, entity: &Entity, data: &[u8])
 {
     match crate::netplay::trackers(entity)
     {
         Some(players) => send(channel, &players, data),
 
-        // single player has no entity tracker
         None =>
         {
             if let Some(world) = entity.m_worldObj.get()
@@ -63,7 +55,6 @@ pub fn entity(channel: &Identifier, entity: &Entity, data: &[u8])
     }
 }
 
-// every player of every world, for data a whole save shares
 pub fn all(channel: &Identifier, data: &[u8])
 {
     for world in crate::host::context::worlds()

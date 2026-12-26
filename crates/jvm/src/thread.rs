@@ -9,7 +9,6 @@ thread_local! {
     static NAME: RefCell<Option<JString>> = const { RefCell::new(None) };
 }
 
-// threads built without a name get Thread-N from one counter like java.lang.Thread
 pub fn nextName() -> JString
 {
     let number: i32 = THREAD_INIT_NUMBER.fetch_add(1, Ordering::Relaxed);

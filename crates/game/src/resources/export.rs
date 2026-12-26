@@ -20,7 +20,7 @@ struct SoundFolder
     m_modern: &'static str,
 }
 
-// the resources folder in pool order where a later folder wins a shared name
+// a later folder wins a shared name
 const SOUND_FOLDERS: &[SoundFolder] = &[
     SoundFolder { m_beta: "sound", m_modern: "sounds/" },
     SoundFolder { m_beta: "newsound", m_modern: "sounds/" },
@@ -48,7 +48,6 @@ fn image(path: &str) -> Result<BufferedImage, String>
         .ok_or_else(|| format!("{path} is not an image"))
 }
 
-// one sprite square cut out of a beta sheet
 fn cut(sheet: &BufferedImage, slot: usize, span: usize) -> BufferedImage
 {
     let tile: i32 = sheet.getWidth() / TILES;
@@ -126,7 +125,6 @@ fn copyTree(from: &Path, root: &Path, target: &Path, prefix: &str) -> Result<usi
     Ok(count)
 }
 
-// the user's own jar and sounds written as a modern texture pack folder to start a pack from
 pub fn export(target: &Path) -> Result<usize, String>
 {
     info!("Exporting the vanilla texture pack template to {}, this may take a moment", target.display());

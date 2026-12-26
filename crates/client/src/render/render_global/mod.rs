@@ -22,7 +22,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 pub(crate) use world_access::vanillaParticle;
 
-// blocks per side of one world renderer section
 const SECTION: i32 = 16;
 
 pub struct RenderGlobal
@@ -320,7 +319,6 @@ impl RenderGlobal
         }
 
         self.m_renderChunksWide.set(j1 / 16 + 1);
-        // rewrite: one row of sections per 16 blocks of the world's height
         let height: i32 = self.m_worldObj.get().map_or(game::world::HEIGHT, |world| world.height());
         self.m_renderChunksTall.set(height / SECTION);
         self.m_renderChunksDeep.set(j1 / 16 + 1);

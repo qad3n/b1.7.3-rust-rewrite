@@ -4,7 +4,6 @@ pub struct UnexpectedThrowable
 {
     pub m_description: String,
     pub m_exception: Throwable,
-    // game and mod loader state when it crashed
     pub m_details: String,
 }
 

@@ -12,7 +12,7 @@ use lwjgl::opengl::GL11;
 use std::f64::consts::PI;
 use std::rc::Rc;
 
-// past any particle quad half size plus a tick of motion
+// largest half quad plus a tick of motion
 const PARTICLE_PADDING: f64 = 4.0;
 
 pub struct EffectRenderer

@@ -61,7 +61,6 @@ pub const CLASS: BlockClass = BlockClass {
             return;
         }
 
-        // lit tnt mined while tnt cannot explode drops as unlit tnt
         if (metadata & 1) == 0 || !world.rule(GameRule::TNT_EXPLODES)
         {
             if !world.rule(GameRule::BLOCK_DROPS)

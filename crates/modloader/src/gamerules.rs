@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 pub const GAMERULES: &str = "loader:gamerules";
 
-// rule names with their values as /gamerule prints them, the client's copy of the server's rules
 #[derive(Serialize, Deserialize)]
 pub struct RuleSync
 {
@@ -43,7 +42,6 @@ pub fn set(rule: &Identifier, value: GameRuleValue) -> Result<(), String>
     rules()?.set(ruleOf(rule)?, valueOf(value))
 }
 
-// every dimension of a save shares its rules, so any loaded world answers
 fn rules() -> Result<Rc<GameRules>, String>
 {
     let world: Rc<game::world::World> = context::worlds().into_iter().next().ok_or("no world is loaded")?;
@@ -78,7 +76,6 @@ fn categoryOf(category: GameRuleCategory) -> Category
     }
 }
 
-// a server passes every change on, a client mirrors the server so mods and beta rules read the same values
 pub fn changed(name: &str, value: &str)
 {
     if !crate::side::isServer() || crate::state::phase() != crate::state::Phase::Running
@@ -90,7 +87,6 @@ pub fn changed(name: &str, value: &str)
     crate::network::reach::all(&crate::network::loader::id(GAMERULES), &mod_protocol::wire::encode(&message));
 }
 
-// a player's client gets every rule on login, respawn and dimension change
 pub fn syncAll(player: &Rc<game::entity::Entity>)
 {
     let Some(rules) = rules().ok().filter(|_| crate::side::isServer())

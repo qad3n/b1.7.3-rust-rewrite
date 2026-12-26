@@ -139,7 +139,6 @@ pub struct MapData
 {
     pub m_centerX: Cell<i32>,
     pub m_centerZ: Cell<i32>,
-    // rewrite: wider than beta's byte so a map made in any mod dimension knows where it belongs
     pub m_dimension: Cell<i32>,
     pub m_scale: Cell<i8>,
     pub m_colors: RefCell<Vec<i8>>,

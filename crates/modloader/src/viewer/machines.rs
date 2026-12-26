@@ -7,7 +7,6 @@ use mod_protocol::spec::{
     JobFluidSpec, JobInputSpec, JobOutputSpec, MachineJobSpec, MachineRecipeSpec, MachineSlotSpec,
 };
 
-// every item a slot names, a tag through its members, warned about once per list when nothing resolves
 fn slot(spec: &MachineSlotSpec, problems: &mut Vec<String>) -> MachineSlot
 {
     let names: Vec<Identifier> = match (&spec.item, &spec.tag)
@@ -61,7 +60,7 @@ fn inputSlot(input: &JobInputSpec) -> MachineSlotSpec
     }
 }
 
-// an output handing back an input shows that input's item at the damage it leaves with
+// returned inputs show their leaving damage
 fn outputSlot(job: &MachineJobSpec, output: &JobOutputSpec) -> MachineSlotSpec
 {
     let source: Option<&JobInputSpec> = output.from_input.and_then(|index| job.inputs.get(index as usize));
@@ -119,7 +118,6 @@ fn jobNotes(job: &MachineJobSpec) -> Vec<String>
     notes
 }
 
-// a job as the recipe page viewers already read
 fn job(ruled: &crate::content::machines::Job, problems: &mut Vec<String>) -> MachineRecipeView
 {
     let job: &MachineJobSpec = &ruled.m_spec;
@@ -134,7 +132,6 @@ fn job(ruled: &crate::content::machines::Job, problems: &mut Vec<String>) -> Mac
     let outputs: Vec<MachineSlotSpec> = job.outputs.iter().map(|output| outputSlot(job, output)).collect();
     let mut notes: Vec<String> = jobNotes(job);
 
-    // an input taking any item names no item, it shows as a line instead of a slot
     for rule in &ruled.m_rules
     {
         notes.push(match &rule.except

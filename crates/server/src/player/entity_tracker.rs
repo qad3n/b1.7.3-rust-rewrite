@@ -36,7 +36,6 @@ impl EntityTracker
 
     pub fn trackEntity(&self, entity: &Rc<Entity>)
     {
-        // mod entities carry their tracking range, frequency and velocity in their registry row
         if let Some((range, frequency, velocity)) = modloader::entities::tracking(entity)
         {
             self.trackEntityWithVelocity(entity, range, frequency, velocity);
@@ -209,7 +208,6 @@ impl EntityTracker
         }
     }
 
-    // rewrite: the players sendPacketToTrackedPlayersAndTrackedEntity reaches for mod data of the entity
     pub fn trackers(&self, entity: &Entity) -> Vec<Rc<Entity>>
     {
         let entry: Option<Rc<EntityTrackerEntry>> =
@@ -217,7 +215,7 @@ impl EntityTracker
         let mut players: Vec<Rc<Entity>> =
             entry.map_or_else(Vec::new, |entry| entry.m_trackedPlayers.with(JHashSet::items));
 
-        // a player not tracked yet still hears about itself
+        // a player not tracked yet still counts
         if entity.instanceOf("EntityPlayerMP")
             && let Some(own) = entity.m_worldObj.get().and_then(|world| {
                 world.m_playerEntities.toVec().into_iter().find(|player| std::ptr::eq(&**player, entity))

@@ -7,14 +7,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 thread_local! {
-    // mods turned off while the game ran, by id with the chat line players get
     static STOPPED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
 }
 
-// the client and server binaries call these at their own lifecycle points, all are no-ops without mods
 pub fn active() -> bool { state::hasMods() || state::isKeeper() }
 
-// a mod turned off in play tells the players of this side once, its blocks and data stay in the world
 pub fn stopped(runtime: &state::ModRuntime)
 {
     let name: &str = &runtime.m_manifest.name;
@@ -42,7 +39,6 @@ pub fn stopped(runtime: &state::ModRuntime)
 
 pub fn wasStopped(id: &str) -> bool { STOPPED.with(|list| list.borrow().iter().any(|(stopped, _)| stopped == id)) }
 
-// a dedicated server tells everyone online, single player and a multiplayer client tell their own player
 fn audience() -> Vec<Rc<Entity>>
 {
     if crate::side::isServer()
@@ -55,7 +51,6 @@ fn audience() -> Vec<Rc<Entity>>
     }
 }
 
-// a player joining a server after a mod stopped there hears about it at login
 fn tellStopped(player: &Rc<Entity>)
 {
     if !crate::side::isServer()
@@ -83,11 +78,10 @@ pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
         withWorld(previous, || events::post(EventKind::WorldUnload, EventData::World { world: dimension(previous) }));
         context::forgetWorld(previous);
 
-        // a single player world owns its entity tables and only a server's copy is thrown away
+        // only a server's copy is thrown away
         if previous.m_multiplayerWorld.get()
         {
             crate::entities::reset();
-            // the server forgets a player's input when its client makes a new player object
             crate::movement::reset();
         }
     }
@@ -102,7 +96,7 @@ pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
     worldLoaded(world);
 }
 
-// an authoritative world applies its saved id map before its chunks are read
+// must run before chunks are read
 pub fn worldLoaded(world: &Rc<World>)
 {
     if !active()
@@ -116,7 +110,6 @@ pub fn worldLoaded(world: &Rc<World>)
     {
         crate::remap::onWorldLoad(world);
 
-        // the dimensions of a save share the global files so only the first one open reads them
         let first: bool =
             !context::worlds().iter().any(|other| !Rc::ptr_eq(other, world) && crate::side::isAuthority(other));
         if first
@@ -141,7 +134,6 @@ pub fn playerChanged(player: Option<Rc<Entity>>)
     }
 }
 
-// true when the watchdog asks the game to stop
 pub fn tick(pre: bool) -> bool
 {
     if !active()
@@ -171,7 +163,7 @@ pub fn tick(pre: bool) -> bool
         EventData::Empty,
     );
 
-    // after the tick's listeners so each synced value goes out once, as the tick left it
+    // must run after the tick's listeners
     if !pre
     {
         crate::attach::flush();
@@ -221,7 +213,6 @@ fn sender(player: Option<&Rc<Entity>>, op: bool) -> Sender
     }
 }
 
-// a slash line without its slash, Some(reply) when a mod command took it
 pub fn command(line: &str, player: Option<&Rc<Entity>>, op: bool) -> Option<String>
 {
     if !active()
@@ -242,7 +233,6 @@ pub fn command(line: &str, player: Option<&Rc<Entity>>, op: bool) -> Option<Stri
     }
 }
 
-// chat listeners may cancel a line or rewrite it, None means the line is dropped
 pub fn chat(player: &Rc<Entity>, message: &str) -> Option<String>
 {
     if !active() || !events::hasListeners(EventKind::PlayerChat)
@@ -312,7 +302,7 @@ pub fn player(kind: EventKind, player: &Rc<Entity>)
     events::post(kind, EventData::Player { player: player.m_entityId.get(), world, name });
 }
 
-// a player who logged out is written to disk by now and the next login gets a new entity id
+// the next login gets a new entity id
 pub fn loggedOut(player: &Rc<Entity>)
 {
     if active()
@@ -322,8 +312,6 @@ pub fn loggedOut(player: &Rc<Entity>)
     }
 }
 
-// a player's own client keeps a copy of its attributes, effects and progress, sent again whenever it makes a new
-// player object: on login, respawn and dimension change
 pub fn resync(player: &Rc<Entity>)
 {
     if !active()
@@ -331,7 +319,6 @@ pub fn resync(player: &Rc<Entity>)
         return;
     }
 
-    // the new player object holds nothing until its client sends input again
     crate::movement::forget(player);
 
     crate::attributes::syncOwn(player);
@@ -357,7 +344,6 @@ pub fn dimensionChanged(player: &Rc<Entity>, from: i32, to: i32)
     }
 }
 
-// true when a listener canceled the break or the activation
 pub fn blockBreak(world: &Rc<World>, x: i32, y: i32, z: i32, player: &Rc<Entity>) -> bool
 {
     if !active()
@@ -406,7 +392,6 @@ pub fn interact(player: &Rc<Entity>, pos: BlockPos, face: i32) -> bool
     events::post(EventKind::PlayerInteract, data).canceled
 }
 
-// /mods/<namespace>/<path> textures come from the top texture pack layer holding them which is the mod unless a pack replaces it
 pub fn modAsset(path: &str) -> Option<Vec<u8>>
 {
     let rest: &str = path.strip_prefix("/mods/")?;
@@ -414,11 +399,10 @@ pub fn modAsset(path: &str) -> Option<Vec<u8>>
     game::resources::read(&game::resources::Location::new(namespace, file))
 }
 
-// texture packs changed so mod sprites are read again before the sheets reload
+// must run before the sheets reload
 pub fn reloadAssets()
 {
     crate::lifecycle::loadSprites();
-    // lang keys may have changed so views like recipe viewers rebuild their names
     crate::content::recipes::bump();
 }
 
@@ -438,7 +422,6 @@ pub fn hud(partial: f32, width: i32, height: i32) -> Vec<mod_protocol::abi::Draw
     crate::screens::drawHuds(partial, width, height)
 }
 
-// true cancels opening the screen
 pub fn screenOpen(name: &str) -> bool
 {
     active()

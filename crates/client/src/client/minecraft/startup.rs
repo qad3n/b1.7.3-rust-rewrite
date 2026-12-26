@@ -22,7 +22,6 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::time::Instant;
 
-// the window title drops the Minecraft name at the user's request
 const WINDOW_TITLE: &str = "beta173";
 const CREATE_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(1000);
 const GL_DRIVER_STRINGS: [(&str, i32); 3] = [("vendor", 0x1F00), ("renderer", 0x1F01), ("version", 0x1F02)];
@@ -60,9 +59,9 @@ impl Minecraft
 
         if let Some(canvas) = self.m_mcCanvas.get()
         {
-            // the awt canvas is a stand-in so the black fill before attaching is skipped
+            // black fill before attaching is skipped
             Display::setParent(Some(&*canvas))?;
-            // lwjgl sizes a parented display from the canvas peer which the stand-in lacks
+            // lwjgl would size this from the canvas peer
             Display::setDisplayMode(DisplayMode::new(canvas.getWidth(), canvas.getHeight()))?;
         }
         else if self.m_fullscreen.get()
@@ -83,7 +82,6 @@ impl Minecraft
             std::thread::sleep(CREATE_RETRY_DELAY);
             Display::create()?;
         }
-        // hidpi drawables hold more pixels than the window has points
         let (width, height): (i32, i32) = Display::getWindowSize();
         self.m_displayWidth.set(atLeastOne(width));
         self.m_displayHeight.set(atLeastOne(height));
@@ -104,7 +102,6 @@ impl Minecraft
 
         let dataDir: PathBuf = Self::getMinecraftDir();
         self.m_mcDataDir.set(Some(dataDir.clone()));
-        // the built in mod loader creates mods and config next to saves and loads what it finds
         crate::modded::install(&this);
         modloader::bootstrap(&dataDir);
         self.m_saveLoader.set(Some(Rc::new(SaveConverterMcRegion::new(&dataDir.join("saves")))));
@@ -163,7 +160,6 @@ impl Minecraft
 
         self.sndManager().loadSoundSettings(Some(Rc::clone(&settings)));
 
-        // mod sounds join the sound pool under their mod id, discs the streaming pool
         for (path, file) in modloader::sounds::files()
         {
             match modloader::sounds::isRecord(&path)
@@ -185,7 +181,7 @@ impl Minecraft
             Rc::new(TextureLavaFlowFX::new()),
             Rc::new(TextureFlamesFX::new(0)),
             Rc::new(TextureFlamesFX::new(1)),
-            // texture pack animations play after the beta effects they replace
+            // must follow the beta effects they replace
             Rc::new(TexturePackSprites::new(&engine)),
         ];
 
@@ -213,7 +209,6 @@ impl Minecraft
             {
                 self.displayGuiScreen(Some(GuiConnecting::new(&this, &serverName, self.m_serverPort.get())));
             }
-            // mod load problems are shown before the title screen
             None => self.displayGuiScreen(Some(crate::modded::startScreen(GuiMainMenu::new()))),
         }
 
@@ -221,7 +216,6 @@ impl Minecraft
         Ok(())
     }
 
-    // a launch without a name plays as the name last chosen when joining a server
     fn resolveName(&self, settings: &GameSettings)
     {
         let session: Rc<Session> = self.m_session.get().orNpe();
@@ -242,14 +236,12 @@ impl Minecraft
         session.m_username.set(Some(name));
     }
 
-    // options load after the window exists and the run loop picks up the fullscreen size
     fn applyDisplayOptions(&self, settings: &GameSettings) -> Result<(), LWJGLException>
     {
         Display::setVSyncEnabled(settings.m_vsync.get());
 
         if self.m_fullscreen.get()
         {
-            // a fullscreen launch shows as on in the video settings
             settings.m_fullscreen.set(true);
             return Ok(());
         }
@@ -263,14 +255,14 @@ impl Minecraft
         Display::setFullscreen(true)
     }
 
-    // the resource download runs on the game thread because it shares game objects
+    // game thread only
     fn startDownloadResources(&self, dataDir: &std::path::Path)
     {
         let _ = catchThrowable(&EXCEPTION, || {
             let thread: Rc<ThreadDownloadResources> = Rc::new(ThreadDownloadResources::new(dataDir, self.rc()));
             self.m_downloadResourcesThread.set(Some(Rc::clone(&thread)));
             thread.run();
-            // texture pack sounds go on top once the resources folder is in the pools
+            // must run after the resources folder is pooled
             self.sndManager().rebuild();
         });
     }

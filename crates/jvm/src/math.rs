@@ -34,7 +34,7 @@ pub fn intrinsicMode() -> IntrinsicMode
     }
 }
 
-// hotspot 6 runs fsin and fcos inline for arguments within pi/4 and calls fdlibm for the rest
+// hotspot 6 calls fdlibm above pi/4
 fn x87Range(x: f64) -> bool { intrinsicMode() == IntrinsicMode::X87 && !(x.abs() > PI_OVER_4) }
 
 pub fn sin(x: f64) -> f64
@@ -63,7 +63,7 @@ pub fn atan(x: f64) -> f64 { strict_math::atan(x) }
 
 pub fn pow(x: f64, y: f64) -> f64 { strict_math::pow(x, y) }
 
-// hotspot 6 on x64 computes log with fldln2 and fyl2x
+// hotspot 6 uses fldln2 and fyl2x
 pub fn log(x: f64) -> f64
 {
     if intrinsicMode() == IntrinsicMode::X87
@@ -159,7 +159,7 @@ mod x87
     {
         let mut value: f64 = x;
 
-        // SAFETY: the asm only loads and stores the local through the pointer and clobbers the x87 stack it declares
+        // SAFETY: asm touches only the local and x87 stack
         unsafe {
             asm!(
                 "fld qword ptr [{value}]",
@@ -179,7 +179,7 @@ mod x87
     {
         let mut value: f64 = x;
 
-        // SAFETY: the asm only loads and stores the local through the pointer and clobbers the x87 stack it declares
+        // SAFETY: asm touches only the local and x87 stack
         unsafe {
             asm!(
                 "fld qword ptr [{value}]",
@@ -199,7 +199,7 @@ mod x87
     {
         let mut value: f64 = x;
 
-        // SAFETY: the asm only loads and stores the local through the pointer and clobbers the x87 stack it declares
+        // SAFETY: asm touches only the local and x87 stack
         unsafe {
             asm!(
                 "fldln2",

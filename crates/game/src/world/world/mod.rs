@@ -80,12 +80,10 @@ pub struct World
     pub m_soundCounter: Cell<i32>,
     pub m_entitiesInArea: Rc<JArrayList<Rc<Entity>>>,
     pub m_multiplayerWorld: Cell<bool>,
-    // rewrite: the provider's world height and player build limit, cached for the block access hot paths
     pub m_height: Cell<i32>,
     pub m_buildLimit: Cell<i32>,
-    // rewrite: true while a player's item use edits the world, which then stops at the build limit
     pub m_playerEdit: Cell<bool>,
-    // rewrite: sky light updates held back while mod generation edits blocks, innermost last
+    // innermost last
     pub m_skyBatches: Field<Vec<SkyBatch>>,
 }
 
@@ -157,10 +155,8 @@ impl World
 
     pub fn buildLimit(&self) -> i32 { self.m_buildLimit.get() }
 
-    // blocks in one chunk of this world
     pub fn volume(&self) -> usize { (crate::world::COLUMNS * self.m_height.get()) as usize }
 
-    // the top a block may be placed below, the build limit while a player edits and the world height otherwise
     pub fn limit(&self) -> i32
     {
         if self.m_playerEdit.get()
@@ -173,7 +169,6 @@ impl World
         }
     }
 
-    // runs a player's item use so blocks it places stop at the build limit
     pub fn playerEdit<T>(&self, edit: impl FnOnce() -> T) -> T
     {
         let outer: bool = self.m_playerEdit.replace(true);
@@ -312,7 +307,6 @@ impl World
         debug!("World {state}: {}", this.summary());
     }
 
-    // name dimension seed time spawn and disk size for load and save log lines
     pub fn summary(&self) -> String
     {
         let info: Rc<WorldInfo> = self.worldInfo();
@@ -389,7 +383,6 @@ impl World
 
     pub fn saveWorld(self: &Rc<Self>, saveEntities: bool, progressListener: Option<&dyn common::world::IProgressUpdate>)
     {
-        // mods save their world data alongside
         crate::hooks::fire(crate::hooks::GameEvent::WorldSave { world: self, full: saveEntities });
 
         let provider: Rc<dyn IChunkProvider> = self.chunkProvider();
@@ -400,7 +393,6 @@ impl World
 
         let started: std::time::Instant = std::time::Instant::now();
 
-        // the periodic save without entities runs every couple of seconds so it stays at trace
         match saveEntities
         {
             true => debug!("Saving world {} with {} players", self.summary(), self.m_playerEntities.size()),
@@ -473,7 +465,7 @@ impl World
 
     pub fn getWorldTime(&self) -> i64 { self.worldInfo().getWorldTime() }
 
-    // the clock the sun and beds follow, the world time keeps scheduled ticks running when the day stops
+    // stops with the day unlike world time
     pub fn getDayTime(&self) -> i64 { self.worldInfo().getDayTime() }
 
     pub fn rules(&self) -> Rc<GameRules> { self.worldInfo().rules() }

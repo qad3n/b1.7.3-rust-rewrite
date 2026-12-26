@@ -1,4 +1,4 @@
-// java.lang.Character of jdk 6 over its unicode 4.0 data, code points as i32 like java
+// unicode 4.0 data as in jdk 6
 use crate::unicode_data::{
     CASED_LETTERS, COMBINING_CLASSES, DECIMAL_DIGITS, DIGIT_VALUES, LOWER_CASE, UPPER_CASE, UPPER_CASE_EXPANSIONS,
     WORD_CHARACTERS,
@@ -84,7 +84,7 @@ pub fn toChars(codePoint: i32) -> Vec<u16>
     vec![MIN_HIGH_SURROGATE + (offset >> 10) as u16, MIN_LOW_SURROGATE + (offset & 0x3FF) as u16]
 }
 
-// String.codePointAt, a lone surrogate is its own code point
+// a lone surrogate is its own code point
 pub fn codePointAt(chars: &[u16], index: usize) -> i32
 {
     let high: u16 = chars[index];
@@ -99,7 +99,6 @@ pub fn codePointAt(chars: &[u16], index: usize) -> i32
     high as i32
 }
 
-// String.codePointBefore
 pub fn codePointBefore(chars: &[u16], index: usize) -> i32
 {
     let low: u16 = chars[index - 1];
@@ -133,7 +132,7 @@ pub fn toLowerCase(codePoint: i32) -> i32 { mapped(LOWER_CASE, codePoint) }
 
 pub fn toUpperCase(codePoint: i32) -> i32 { mapped(UPPER_CASE, codePoint) }
 
-// Character.toUpperCaseEx, ERROR when the upper case form has more than one char
+// returns ERROR for multi char upper case
 pub fn toUpperCaseEx(codePoint: i32) -> i32
 {
     if UPPER_CASE_EXPANSIONS.binary_search_by_key(&(codePoint as u32), |&(point, _)| point).is_ok()
@@ -153,13 +152,10 @@ pub fn toUpperCaseCharArray(codePoint: i32) -> Vec<u16>
     }
 }
 
-// letters of category Lu, Ll or Lt
 pub(crate) fn isCasedLetter(codePoint: i32) -> bool { inRanges(CASED_LETTERS, codePoint) }
 
-// letters, digits and marks, the characters a word break iterator keeps together
 pub(crate) fn isWordCharacter(codePoint: i32) -> bool { inRanges(WORD_CHARACTERS, codePoint) }
 
-// sun.text.Normalizer.getCombiningClass
 pub(crate) fn getCombiningClass(codePoint: i32) -> i32
 {
     let point: u32 = codePoint as u32;

@@ -18,7 +18,6 @@ struct Provider
 struct Registry
 {
     m_services: BTreeMap<Identifier, Provider>,
-    // api id and block id to the provider that answers lookups at that block
     m_lookups: HashMap<(Identifier, i32), Provider>,
     m_messages: Vec<(usize, String, String, Vec<u8>)>,
     m_delivered: bool,
@@ -58,7 +57,6 @@ fn provider(name: &Identifier, version: u32) -> Result<Provider, String>
 
 pub fn has(name: &Identifier, version: u32) -> bool { provider(name, version).is_ok() }
 
-// arguments and results cross through the host as bytes the providing mod's API crate defines
 pub fn call(name: &Identifier, version: u32, method: String, args: Vec<u8>) -> Result<Vec<u8>, String>
 {
     let provider: Provider = provider(name, version)?;
@@ -123,7 +121,6 @@ pub fn sendInterMod(from: usize, to: String, kind: String, data: Vec<u8>) -> Res
     })
 }
 
-// queued messages are delivered once, in the inter_mod step after every mod finished setup
 pub fn deliverInterMod()
 {
     let messages: Vec<(usize, String, String, Vec<u8>)> = REGISTRY.with(|registry| {
@@ -144,7 +141,6 @@ pub fn deliverInterMod()
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(modIndex: usize)
 {
     REGISTRY.with(|registry| {

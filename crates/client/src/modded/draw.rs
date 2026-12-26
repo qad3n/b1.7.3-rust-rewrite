@@ -9,7 +9,6 @@ use modloader::mod_protocol::abi::{DrawList, DrawOp};
 use std::cell::OnceCell;
 use std::rc::Rc;
 
-// a button the guest drew, kept so a click can be matched against it
 #[derive(Clone, Copy)]
 pub(crate) struct ButtonRect
 {
@@ -28,7 +27,6 @@ impl ButtonRect
     }
 }
 
-// the light rotation GuiContainer sets before its slots
 const ITEM_LIGHT_TILT: f32 = 120.0;
 const OPAQUE_WHITE: u32 = 0xFFFFFFFF;
 
@@ -38,7 +36,6 @@ thread_local! {
 
 fn itemRenderer() -> Rc<RenderItem> { ITEMS.with(|items| Rc::clone(items.get_or_init(|| Rc::new(RenderItem::new())))) }
 
-// a whole texture stretched over the rectangle, blended by its alpha times the tint's
 fn drawImage(engine: &Rc<RenderEngine>, texture: &str, rect: [i32; 4], color: u32)
 {
     let [alpha, red, green, blue] = color.to_be_bytes().map(|channel| f32::from(channel) / 255.0);
@@ -61,7 +58,7 @@ fn drawImage(engine: &Rc<RenderEngine>, texture: &str, rect: [i32; 4], color: u3
     GL11::glColor4f(1.0, 1.0, 1.0, 1.0);
 }
 
-// lit and depth tested as GuiContainer slots, then back to the flat state later ops expect
+// returns to the flat state
 pub(crate) fn drawItem(font: &Rc<FontRenderer>, engine: &Rc<RenderEngine>, stack: &Rc<ItemStack>, x: i32, y: i32)
 {
     let depth: bool = GL11::glIsEnabled(GL11::GL_DEPTH_TEST);
@@ -84,7 +81,6 @@ pub(crate) fn drawItem(font: &Rc<FontRenderer>, engine: &Rc<RenderEngine>, stack
     }
 }
 
-// paints one guest draw list at an origin, returns the buttons it placed
 pub(crate) fn draw(mc: &Rc<Minecraft>, list: &DrawList, originX: i32, originY: i32, mouse: [i32; 2])
 -> Vec<ButtonRect>
 {
@@ -183,7 +179,7 @@ pub(crate) fn draw(mc: &Rc<Minecraft>, list: &DrawList, originX: i32, originY: i
                 button.m_enabled.set(*enabled);
                 button.drawButton(mc, mouse[0], mouse[1]);
 
-                // vanilla GuiButton.mousePressed ignores a disabled button
+                // vanilla ignores disabled buttons too
                 if *enabled
                 {
                     buttons.push(ButtonRect { m_id: *id, m_x: originX + x, m_y: originY + y, m_w: *w, m_h: *h });

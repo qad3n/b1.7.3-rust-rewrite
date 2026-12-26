@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 const PROBE_ASSET: &str = "lang/en_US.lang";
 
-// the server runs in the data folder server folder and opens the log first so startup failures reach logs/server.log
+// opens the log before anything can fail
 fn main()
 {
     if let Err(error) = jvm::data_dir::createServer().and_then(std::env::set_current_dir)
@@ -18,7 +18,6 @@ fn main()
     }
 
     ConsoleLogManager::init();
-    // wasmtime and other libraries only reach the server log with warnings and errors
     jvm::logging::bridge(logger(), &[]);
     debug!("Server folder {}", jvm::data_dir::server().display());
 

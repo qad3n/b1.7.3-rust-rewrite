@@ -18,7 +18,6 @@ pub struct ChunkProviderHell
     m_worldObj: Rc<World>,
 }
 
-// everything provideChunk makes blocks with except the world, so a terrain worker can hold its own copy
 pub(crate) struct Terrain
 {
     m_hellRNG: Random,
@@ -70,7 +69,7 @@ impl ChunkProviderHell
         Rc::new(Self { m_terrain: Terrain::new(seed), m_worldObj: Rc::clone(world) })
     }
 
-    // blocks a worker made ahead, its random state carried over since populate keeps using it unseeded
+    // populate keeps using this random unseeded
     fn prefetched(&self, seed: i64, chunkX: i32, chunkZ: i32) -> Option<Vec<i8>>
     {
         let generated: Generated = terrain_pool::take(TerrainKind::Nether, seed, chunkX, chunkZ)?;
@@ -548,7 +547,7 @@ impl IChunkProvider for ChunkProviderHell
                 WorldGenFlowers::new(mushroom).generate(world, rng, x, y, z);
             }
         }
-        // mod ores and features generate after vanilla with their own random so vanilla terrain is unchanged
+        // mod features must not touch vanilla random
         crate::hooks::populate(&self.world(), chunkX, chunkZ);
         setFallInstantly(false);
     }

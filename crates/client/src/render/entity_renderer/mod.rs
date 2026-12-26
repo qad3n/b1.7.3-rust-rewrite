@@ -176,7 +176,6 @@ impl EntityRenderer
             return;
         };
 
-        // mods widen reach through the interaction range attributes, beta's own numbers are their bases
         let controllerReach: f64 = self.playerController().getBlockReachDistance() as f64;
         let mut d: f64 = attribute::value(&view, Attribute::BLOCK_REACH, controllerReach);
         let entityReach: f64 = attribute::value(&view, Attribute::ENTITY_REACH, attribute::ENTITY_REACH);
@@ -404,7 +403,6 @@ impl EntityRenderer
         GL11::glDisable(3008);
         renderGlobal.drawBlockBreaking(entityLiving, &hit, 0, currentItem.as_ref(), tickDelta);
 
-        // mods may draw their own highlight instead of the vanilla box
         if !modloader::play::blockHighlight(&entityLiving.world(), hit.m_blockX, hit.m_blockY, hit.m_blockZ)
         {
             renderGlobal.drawSelectionBox(entityLiving, &hit, 0, currentItem.as_ref(), tickDelta);
@@ -584,7 +582,6 @@ impl EntityRenderer
             renderGlobal.renderClouds(tickDelta);
             GL11::glDisable(2912);
             self.setupFog(1, tickDelta);
-            // mods draw after the world and before the hand
             modloader::play::renderWorldLast(tickDelta);
 
             if self.m_cameraZoom.get() == 1.0

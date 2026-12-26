@@ -11,7 +11,6 @@ crate::vtable! {
         fn getSlotStackLimit() -> i32;
         fn isItemValid(item: &Rc<ItemStack>) -> bool;
         fn onPickupFromSlot(item: Option<Rc<ItemStack>>);
-        // rewrite: asked before a click takes count items out, as later versions' Slot.canTakeStack
         fn canTakeStack(player: &Rc<Entity>, count: i32) -> bool;
     }
 }

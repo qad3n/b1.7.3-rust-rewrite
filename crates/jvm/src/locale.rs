@@ -1,6 +1,4 @@
-// the default locale and platform charset java 6 derives on linux from setlocale(LC_ALL, "") and nl_langinfo
-// read here from the environment the way setlocale resolves it, LC_ALL then LC_CTYPE then LANG; a locale that is
-// not installed would make setlocale fall back to C, which the environment alone cannot show
+// cannot detect a locale that is not installed
 use std::sync::OnceLock;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -26,7 +24,7 @@ fn environmentLocale() -> String
         .unwrap_or_else(|| "C".to_string())
 }
 
-// language[_country][.codeset][@modifier] like java_props_md.c ParseLocale
+// language[_country][.codeset][@modifier] as in java_props_md.c
 fn parse(locale: &str) -> DefaultLocale
 {
     if locale == "C" || locale == "POSIX"
@@ -46,7 +44,7 @@ fn parse(locale: &str) -> DefaultLocale
     {
         Some(codeset) if codeset == "utf8" => Charset::Utf8,
         Some(codeset) if codeset == "ascii" || codeset == "ansi_x3.41968" => Charset::Ascii,
-        // glibc gives most locales without a codeset an iso 8859 single byte charset
+        // glibc default for locales without a codeset
         _ => Charset::Latin1,
     };
     DefaultLocale { m_language: language, m_charset: charset }
@@ -58,8 +56,6 @@ fn defaultLocale() -> &'static DefaultLocale
     DEFAULT.get_or_init(|| parse(&environmentLocale()))
 }
 
-// Locale.getDefault().getLanguage()
 pub fn defaultLanguage() -> &'static str { &defaultLocale().m_language }
 
-// sun.jnu.encoding and file.encoding, the charset file names and default text output use
 pub fn platformCharset() -> Charset { defaultLocale().m_charset }

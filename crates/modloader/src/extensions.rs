@@ -325,7 +325,6 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             })
         }
 
-        // a multiplayer client has no save, so it holds none of this
         HostCall::Stored(StoredRequest::WorldData { key }) =>
         {
             HostReply::Bytes(match crate::host::context::mirroring()

@@ -5,7 +5,6 @@ use jvm::random::Random;
 use modloader::mod_protocol::abi::MusicSpec;
 use std::cell::{Cell, RefCell};
 
-// the first mod track starts soon after arriving rather than after vanilla's long wait
 const FIRST_DELAY: i32 = 100;
 
 thread_local! {
@@ -16,7 +15,6 @@ thread_local! {
 
 fn musicOf(dimension: i32) -> Option<MusicSpec> { modloader::dimensions::dimension(dimension)?.m_spec.music }
 
-// true when the player's dimension has mod music, which then replaces SoundManager.playRandomMusicIfReady
 pub fn tick(manager: &SoundManager) -> bool
 {
     let Some(dimension) = Minecraft::theMinecraft()

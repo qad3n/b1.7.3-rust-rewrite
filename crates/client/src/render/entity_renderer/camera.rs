@@ -23,7 +23,6 @@ impl EntityRenderer
         {
             f = 60.0;
         }
-        // rewrite: 1.7 narrows the view while a bow draws, eased per tick and blended per frame
         f *= self.m_prevZoom.get() + (self.m_zoom.get() - self.m_prevZoom.get()) * tickDelta;
 
         let living: &LivingFields = entity_living::fields(&entityLiving);
@@ -36,7 +35,7 @@ impl EntityRenderer
         f + self.m_newFov.get() + (self.m_oldFov.get() - self.m_newFov.get()) * tickDelta
     }
 
-    // EntityRenderer.updateFovModifierHand, the zoom closes half the gap to its target each tick
+    // closes half the gap each tick
     pub(crate) fn updateZoom(&self, viewer: &Rc<Entity>)
     {
         const EASE: f32 = 0.5;
@@ -305,7 +304,6 @@ impl EntityRenderer
     }
 }
 
-// EntityPlayerSP.getFOVMultiplier for a drawing bow, a full draw after a second takes off three twentieths
 fn bowZoom(viewer: &Rc<Entity>) -> f32
 {
     const BOW: i32 = 4;

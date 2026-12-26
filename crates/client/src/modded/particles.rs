@@ -13,10 +13,8 @@ const BLOCK_CRACK: &str = "blockcrack_";
 const TINTED_PORTAL: &str = "tintportal_";
 const CRIT: &str = "crit";
 const HEX: u32 = 16;
-// the effect renderer layer that draws from particles.png
 const PARTICLE_SHEET: i32 = 0;
 
-// particles mods name that vanilla RenderGlobal.spawnParticle does not know
 pub fn spawn(
     global: &RenderGlobal,
     name: &str,
@@ -33,7 +31,6 @@ pub fn spawn(
         .or_else(|| tintedPortal(name, world, pos, motion))
 }
 
-// a particle a mod registered, a beta particle with its own colour, size, lifetime or gravity
 fn registered(
     global: &RenderGlobal,
     name: &str,
@@ -54,7 +51,6 @@ fn registered(
         fields.m_particleBlue.set(blue);
     }
 
-    // a mod sprite on the particle sheet, only for bases that draw from that sheet
     let sprite: Option<i32> = spec
         .m_texture
         .as_ref()
@@ -82,7 +78,6 @@ fn registered(
     Some(particle)
 }
 
-// particles later versions add by a plain name
 fn later(name: &str, world: &Rc<World>, pos: [f64; 3], motion: [f64; 3]) -> Option<Rc<Entity>>
 {
     let [x, y, z] = pos;
@@ -94,7 +89,7 @@ fn later(name: &str, world: &Rc<World>, pos: [f64; 3], motion: [f64; 3]) -> Opti
     }
 }
 
-// tintportal_RRGGBB: a portal particle in one color, EntityPortalFX recolored
+// tintportal_RRGGBB
 fn tintedPortal(name: &str, world: &Rc<World>, pos: [f64; 3], motion: [f64; 3]) -> Option<Rc<Entity>>
 {
     let color: u32 = u32::from_str_radix(name.strip_prefix(TINTED_PORTAL)?, HEX).ok()?;
@@ -109,7 +104,7 @@ fn tintedPortal(name: &str, world: &Rc<World>, pos: [f64; 3], motion: [f64; 3]) 
     Some(particle)
 }
 
-// iconcrack_<item id>_<damage>: bits of an item's icon, as later versions name the item break particle
+// iconcrack_<item id>_<damage>
 fn iconCrack(name: &str, world: &Rc<World>, x: f64, y: f64, z: f64) -> Option<Rc<Entity>>
 {
     let (id, damage) = name.strip_prefix(ICON_CRACK)?.split_once('_').unwrap_or((name.strip_prefix(ICON_CRACK)?, "0"));
@@ -119,7 +114,7 @@ fn iconCrack(name: &str, world: &Rc<World>, x: f64, y: f64, z: f64) -> Option<Rc
     Some(particle)
 }
 
-// blockcrack_<block id>_<meta>: bits of a block flying off with the given motion, as later versions name EntityDiggingFX
+// blockcrack_<block id>_<meta>
 fn blockCrack(name: &str, world: &Rc<World>, pos: [f64; 3], motion: [f64; 3]) -> Option<Rc<Entity>>
 {
     let rest: &str = name.strip_prefix(BLOCK_CRACK)?;

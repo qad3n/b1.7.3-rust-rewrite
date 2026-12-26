@@ -73,7 +73,6 @@ fn onItemUse(
 
     if world.canBlockBePlacedAt(id, x, y, z, false, face)
     {
-        // mods may refuse a placement
         let meta: i32 = this.getPlacedBlockMetadata(stack.getItemDamage());
 
         if crate::hooks::fire(crate::hooks::GameEvent::BlockPlace {

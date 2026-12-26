@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 const MODEL_UNITS: f32 = 16.0;
 
-// each cuboid renders as a standard block with its bounds, then the block gets its full bounds back
+// restores full bounds after the cuboids
 pub fn renderModel(renderer: &mut RenderBlocks, block: &Rc<Block>, x: i32, y: i32, z: i32) -> bool
 {
     let cuboids = modloader::content::blocks::activeCuboids(block.m_blockID, &*renderer.world(), x, y, z);
@@ -37,11 +37,10 @@ pub fn renderModel(renderer: &mut RenderBlocks, block: &Rc<Block>, x: i32, y: i3
     drawn
 }
 
-// the shade beta gives each face, bottom top north south west east
+// bottom top north south west east
 const FACE_SHADE: [f32; 6] = [0.5, 1.0, 0.8, 0.8, 0.6, 0.6];
 const FACE_STEP: [[i32; 3]; 6] = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
 
-// the sprites a mod block's behavior lays over its open faces, drawn after the block itself
 pub fn renderOverlays(renderer: &mut RenderBlocks, block: &Rc<Block>, x: i32, y: i32, z: i32) -> bool
 {
     if !modloader::play::active() || !modloader::behavior::overlays(block.m_blockID)
@@ -96,7 +95,7 @@ pub fn renderOverlays(renderer: &mut RenderBlocks, block: &Rc<Block>, x: i32, y:
     drawn
 }
 
-// a moving block's model pieces as bounds in block units and the sprite each one overrides with, -1 for its faces
+// sprite override with -1 for block faces
 pub fn movingShapes(blockId: i32, meta: i32) -> Vec<([f32; 6], i32)>
 {
     if !modloader::play::active()
@@ -119,7 +118,6 @@ pub fn movingShapes(blockId: i32, meta: i32) -> Vec<([f32; 6], i32)>
         .collect()
 }
 
-// a block's item model in a slot or a hand: its cuboids as small blocks, then its tile's model posed once
 pub fn renderItemModel(renderer: &mut RenderBlocks, block: &Rc<Block>, metadata: i32)
 {
     let Some(model) = modloader::content::blocks::itemModel(block.m_blockID)
@@ -139,7 +137,6 @@ pub fn renderItemModel(renderer: &mut RenderBlocks, block: &Rc<Block>, metadata:
     GL11::glTranslatef(0.5, 0.5, 0.5);
 }
 
-// a model block's item in a slot or a hand: the cuboids its item metadata shows in the world
 pub fn renderModelItem(renderer: &mut RenderBlocks, block: &Rc<Block>, metadata: i32)
 {
     let cuboids: Vec<Cuboid> = modloader::content::blocks::metaCuboids(block.m_blockID, metadata);
@@ -149,7 +146,7 @@ pub fn renderModelItem(renderer: &mut RenderBlocks, block: &Rc<Block>, metadata:
     GL11::glTranslatef(0.5, 0.5, 0.5);
 }
 
-// each cuboid as a small inventory block, then the block gets its full bounds back
+// restores full bounds after the cuboids
 fn drawCuboids(renderer: &mut RenderBlocks, block: &Rc<Block>, metadata: i32, cuboids: &[Cuboid])
 {
     for cuboid in cuboids

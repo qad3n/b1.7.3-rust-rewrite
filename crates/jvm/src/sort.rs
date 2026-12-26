@@ -1,4 +1,4 @@
-// the jdk 6 Arrays.sort(Object[], Comparator) legacy merge sort that Collections.sort also uses
+// jdk 6 legacy merge sort
 
 const INSERTIONSORT_THRESHOLD: i32 = 7;
 

@@ -1,7 +1,6 @@
 use crate::client::Minecraft;
 use crate::render::TexturePack;
 use crate::settings::GameSettings;
-// java.io.File calls are port stand-ins
 use game::port::file;
 use game::resources::{Layout, Pack, Source};
 use jvm::field::Field;
@@ -28,7 +27,7 @@ pub struct TexturePackList
     m_names: Field<Vec<String>>,
 }
 
-// beta lists zips only and a folder counts once it holds a modern pack.mcmeta
+// folders need a modern pack.mcmeta
 fn listed(path: &Path) -> bool
 {
     match path.is_dir()
@@ -47,7 +46,7 @@ fn open(path: &Path) -> Pack
         Err(reason) =>
         {
             warning!("Texture pack {} could not be read: {reason}", path.display());
-            // beta still lists a broken zip and a folder source at a file path reads nothing
+            // beta still lists a broken zip
             Pack::new(&file::getName(path), &[], Layout::Legacy, Source::Folder(path.to_path_buf()))
         }
     }
@@ -58,7 +57,7 @@ fn samePacks(left: &[Rc<TexturePack>], right: &[Rc<TexturePack>]) -> bool
     left.len() == right.len() && left.iter().zip(right).all(|(old, new)| Rc::ptr_eq(old, new))
 }
 
-// the beta skin option names one pack and Default means none
+// the name Default means no pack
 fn savedNames(settings: &GameSettings) -> Vec<String>
 {
     settings.m_texturePacks.get().unwrap_or_else(|| {
@@ -104,14 +103,12 @@ impl TexturePackList
 
     pub fn selected(&self) -> Vec<Rc<TexturePack>> { self.m_selected.borrow().clone() }
 
-    // the selected packs go above the vanilla jar for every resource read
     fn install(&self)
     {
         let packs: Vec<Rc<Pack>> = self.m_selected.borrow().iter().map(|pack| Rc::clone(pack.pack())).collect();
         game::resources::install(&packs);
     }
 
-    // true when the stack changed and resources need a reload
     pub fn setSelection(&self, packs: Vec<Rc<TexturePack>>) -> bool
     {
         if samePacks(&self.m_selected.borrow(), &packs)
@@ -167,7 +164,6 @@ impl TexturePackList
             }
         }
 
-        // saved names keep their order and a pack whose file is gone drops out
         let selected: Vec<Rc<TexturePack>> = self
             .m_names
             .get()
@@ -194,7 +190,7 @@ impl TexturePackList
         }
         *self.m_availableTexturePacks.borrow_mut() = arraylist;
 
-        // a changed or removed pack file must not keep serving reads
+        // changed pack files must be reopened
         let same: bool = samePacks(&previous, &selected);
         *self.m_selected.borrow_mut() = selected;
 

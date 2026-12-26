@@ -10,7 +10,6 @@ use std::time::Duration;
 const WINDOW_TICKS: usize = 20;
 const CONFIG_FILE: &str = "loader.toml";
 const MILLIS_PER_SECOND: f64 = 1000.0;
-// the kinds of guest call a budget warning names
 const TOP_KINDS: usize = 3;
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -63,7 +62,6 @@ thread_local! {
     static PROFILER: RefCell<Profiler> = RefCell::new(Profiler::default());
 }
 
-// config/loader.toml [watchdog] action = "warn" | "disable" | "stop", tick_budget_ms, strikes
 fn watchdog() -> Watchdog
 {
     if let Some(watchdog) = PROFILER.with(|profiler| profiler.borrow().m_watchdog.clone())
@@ -113,7 +111,6 @@ fn act(modIndex: usize, milliseconds: f64, top: &[KindTime], rule: &Watchdog) ->
     false
 }
 
-// the guest call kinds that used the most time over the ticks the warning counts
 fn breakdown(top: &[KindTime]) -> String
 {
     if top.is_empty()
@@ -131,7 +128,7 @@ fn breakdown(top: &[KindTime]) -> String
     format!(", most time in {}", kinds.join("; "))
 }
 
-// once per tick, collects guest time per mod; true asks the server to stop
+// true asks the server to stop
 pub fn tick() -> bool
 {
     let rule: Watchdog = watchdog();
@@ -170,7 +167,7 @@ pub fn tick() -> bool
             (profile.m_strikes, (profile.m_strikes == rule.strikes).then_some(milliseconds))
         });
 
-        // a tick within budget starts the window a later warning breaks down
+        // a tick within budget resets the window
         if strikes == 0
         {
             instance.clearKinds();
@@ -185,7 +182,6 @@ pub fn tick() -> bool
     stop
 }
 
-// lines for the F3 screen, the average guest milliseconds per tick of each mod with code
 pub fn lines() -> Vec<String>
 {
     let mods: Vec<Rc<ModRuntime>> = state::mods();

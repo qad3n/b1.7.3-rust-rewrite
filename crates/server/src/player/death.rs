@@ -6,11 +6,10 @@ struct DeathRow
 {
     m_kind: DamageKind,
     m_alone: &'static str,
-    // used when an attacker is known, the alone text otherwise
     m_by: Option<&'static str>,
 }
 
-// the generic row comes first and covers mod damage types
+// generic row must come first
 const DEATHS: [DeathRow; 17] = [
     DeathRow { m_kind: DamageKind::Generic, m_alone: "died", m_by: Some("was slain by") },
     DeathRow { m_kind: DamageKind::Mob, m_alone: "died", m_by: Some("was slain by") },

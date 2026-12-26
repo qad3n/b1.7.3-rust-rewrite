@@ -11,7 +11,6 @@ use modloader::screens::OpenRequest;
 use std::path::Path;
 use std::rc::Rc;
 
-// what only the dedicated server can do for mods: open containers over the network and move players
 struct ServerPlatform;
 
 impl modloader::netplay::Platform for ServerPlatform
@@ -40,7 +39,7 @@ impl modloader::netplay::Platform for ServerPlatform
             container = Some(modloader::containers::create(&request.m_screen, player, playerInventory, tile, scratch));
         }
 
-        // the client makes the window from the screen message so it must arrive before the slot packets
+        // must arrive before the slot packets
         loader::sendScreen(player, request, window)?;
 
         if let Some(container) = container
@@ -81,7 +80,6 @@ mod properties
     pub const STRICT_MODS: &str = "strictmods";
 }
 
-// modsloaded=false keeps the server vanilla, strictmods=true makes clients match the server mod list exactly
 pub fn start(propertyManager: &PropertyManager)
 {
     if !propertyManager.getBooleanProperty(properties::MODS_LOADED, true)
@@ -119,7 +117,7 @@ pub fn teleport(player: &Rc<Entity>, dimension: i32, pos: [f64; 3]) -> Result<()
     Ok(())
 }
 
-// listeners run after the final move so their own teleport sticks, with chunks loading on demand as Teleporter has
+// listeners run after the final move
 fn arrived(player: &Rc<Entity>, from: i32, to: i32)
 {
     let world: Rc<game::world::World> = entity_player_mp::mcServer(player).getWorldManager(to);
@@ -130,7 +128,6 @@ fn arrived(player: &Rc<Entity>, from: i32, to: i32)
     chunks.m_chunkLoadOverride.set(false);
 }
 
-// sendPlayerToOtherDimension for any pair of dimensions and an exact target point
 fn travel(player: &Rc<Entity>, from: i32, to: i32, pos: [f64; 3]) -> Result<(), String>
 {
     let server: Rc<MinecraftServer> = entity_player_mp::mcServer(player);

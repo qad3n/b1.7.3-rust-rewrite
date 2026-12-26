@@ -1,10 +1,9 @@
 use game::world::World;
 use mod_protocol::abi::{BLOCKS_LIMIT, BlockPos};
 
-// a state is id * 16 + meta
 const META_BITS: u32 = 4;
 
-// a box, x fastest then z then y, read as GetBlock and GetMeta read so an unloaded chunk loads
+// x fastest and loads unloaded chunks
 pub(crate) fn read(world: &World, min: BlockPos, max: BlockPos) -> Result<Vec<u32>, String>
 {
     let low: BlockPos = BlockPos::new(min.x.min(max.x), min.y.min(max.y), min.z.min(max.z));

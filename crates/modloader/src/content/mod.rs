@@ -43,13 +43,12 @@ pub struct BlockData
     pub m_id: Identifier,
     pub m_owner: usize,
     pub m_spec: BlockSpec,
-    // bottom, top, then the four sides, the front face is side index 3
+    // bottom top then sides with front at 3
     pub m_faces: [i32; 6],
-    // top head, top foot, side head, side foot, end head, end foot and bottom sprites of a bed
+    // top side and end pairs then bottom
     pub m_bed: Option<[i32; 7]>,
     pub m_drops: Vec<ResolvedDrop>,
     pub m_tool: Option<ToolSpec>,
-    // faces of every named state, indexed by state, for blocks whose states change their textures
     pub m_stateFaces: Option<Vec<[i32; 6]>>,
     pub m_page: usize,
 }
@@ -78,7 +77,6 @@ pub fn blockData(id: i32) -> Option<Rc<BlockData>> { TABLES.with(|tables| tables
 
 pub fn itemData(id: i32) -> Option<Rc<ItemData>> { TABLES.with(|tables| tables.borrow().m_items.get(&id).cloned()) }
 
-// the now playing line of a mod disc, by its streaming sound
 pub fn recordTitle(sound: &str) -> Option<String>
 {
     TABLES.with(|tables| {
@@ -107,7 +105,6 @@ pub(crate) fn putItem(id: i32, data: ItemData)
 
 pub(crate) fn putFuel(id: i32, ticks: i32) { TABLES.with(|tables| tables.borrow_mut().m_fuel.insert(id, ticks)); }
 
-// a registered texture path such as ruby:block/ruby_ore, or a vanilla one as minecraft:terrain/50 or minecraft:block/diamond_ore
 pub fn textureSlot(texture: &str, atlas: Atlas) -> Option<i32>
 {
     let id: Identifier = Identifier::parse(texture).ok()?;
@@ -119,7 +116,6 @@ pub fn textureSlot(texture: &str, atlas: Atlas) -> Option<i32>
     crate::atlas::slotOf(atlas, &id)
 }
 
-// a beta sheet slot by number or by its modern sprite name
 pub(crate) fn vanillaSlot(atlas: Atlas, path: &str) -> Option<i32>
 {
     let (sheet, name) = path.split_once('/')?;
@@ -136,7 +132,6 @@ pub(crate) fn vanillaSlot(atlas: Atlas, path: &str) -> Option<i32>
     }
 }
 
-// a vanilla texture that names no slot fails the spec, a mod texture is checked when the atlas reads it
 pub(crate) fn checkTexture(texture: &str, atlas: Atlas) -> Result<(), String>
 {
     let id: Identifier = Identifier::parse(texture).map_err(|error| format!("texture {texture}: {error:?}"))?;
@@ -154,7 +149,7 @@ pub(crate) fn checkTexture(texture: &str, atlas: Atlas) -> Result<(), String>
     Err(format!("unknown vanilla texture {texture}, use minecraft:{number}/<slot> or minecraft:{named}/<sprite name>"))
 }
 
-// drops every numeric keyed table before content is rebuilt under a new id map
+// must run before a new id map
 pub fn reset()
 {
     TABLES.with(|tables| *tables.borrow_mut() = Tables::default());
@@ -165,8 +160,6 @@ pub fn reset()
     recipes::removeModded();
 }
 
-// mod armor textures are <texture>_1.png and <texture>_2.png, like the vanilla armor sheets
-// white for vanilla armor and untinted mod armor
 pub fn armorColor(item: i32) -> u32
 {
     itemData(item).and_then(|data| data.m_spec.armor.as_ref().and_then(|armor| armor.color)).unwrap_or(0xFFFFFF)

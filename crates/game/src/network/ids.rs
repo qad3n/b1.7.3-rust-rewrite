@@ -1,7 +1,6 @@
 use jvm::io::{DataInputStream, DataOutputStream, InputStream, IoResult, OutputStream};
 
-// rewrite: beta sends an item id as a short and a dimension as a byte, a mod id that does not fit follows the
-// highest value of that width as an int
+// larger mod ids follow as an int
 const ITEM_ESCAPE: i16 = i16::MAX;
 const DIMENSION_ESCAPE: i8 = i8::MAX;
 

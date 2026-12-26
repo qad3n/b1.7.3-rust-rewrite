@@ -1,6 +1,6 @@
 use crate::client::Minecraft;
 use crate::entity::entity_player_sp;
-// a discarded world is emptied in port to break rust reference cycles
+// breaks rust reference cycles
 use crate::port::world_release::releaseDiscardedWorld;
 use crate::settings::MovementInput;
 use common::world::IProgressUpdate;
@@ -42,7 +42,7 @@ impl Minecraft
         info!("Opening world \"{name}\" from saves/{saveName}");
         self.changeWorld1(None);
 
-        // rewrite: conversion backs the world up first, before the loader reads or writes anything in it
+        // backup comes before the loader touches the world
         let saveLoader: Rc<dyn ISaveFormat> = self.m_saveLoader.get().orNpe();
         if saveLoader.isOldMapFormat(saveName)
         {
@@ -50,7 +50,7 @@ impl Minecraft
         }
         else
         {
-            // rewrite: the save's mod id map applies before its chunks are read, and a world saved with mods keeps them
+            // must apply before chunks are read
             if let Some(dir) = Self::minecraftDir()
             {
                 modloader::remap::preload(&dir.join("saves").join(saveName));
@@ -177,7 +177,7 @@ impl Minecraft
         }
 
         self.m_theWorld.set(world.clone());
-        // mods apply the world id map and load their world data before chunks are read
+        // must run before chunks are read
         modloader::play::worldChanged(previous.as_ref(), world.as_ref());
 
         let Some(world) = world
@@ -257,7 +257,6 @@ impl Minecraft
         {
             world.saveWorldIndirectly(Some(&*loadingScreen as &dyn IProgressUpdate));
         }
-        // single player mod packets loop back to this player
         modloader::play::playerChanged(Some(Rc::clone(&thePlayer)));
         self.m_renderViewEntity.set(Some(thePlayer));
         self.m_systemTime.set(0);
@@ -338,7 +337,7 @@ impl Minecraft
         let local: bool = !self.theWorld().m_multiplayerWorld.get();
         let current: i32 = self.theWorld().worldProvider().m_worldType.get();
         let modded: bool = current != 0 && current != -1;
-        // rewrite: death in a mod dimension returns to the overworld as the server does and never through the nether toggle
+        // death in a mod dimension returns to overworld
         if let Some(player) = self.m_thePlayer.get()
             && local
             && modded
@@ -396,7 +395,6 @@ impl Minecraft
         let previous: Option<Rc<Entity>> = self.m_thePlayer.get();
         let player: Rc<Entity> = self.playerController().createPlayer(&world);
 
-        // rewrite: mod stats and achievements outlive the dead player object
         if let Some(previous) = previous
         {
             entity_player::fields(&player).m_progress.copyFrom(&entity_player::fields(&previous).m_progress);
@@ -404,7 +402,6 @@ impl Minecraft
         }
 
         self.m_thePlayer.set(Some(Rc::clone(&player)));
-        // the respawned player replaces the old one for mod packets and events
         modloader::play::playerChanged(Some(Rc::clone(&player)));
         entity_player::fields(&player).m_dimension.set(dimension);
         self.m_renderViewEntity.set(Some(Rc::clone(&player)));

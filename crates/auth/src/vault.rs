@@ -25,7 +25,7 @@ mod layout
 
 mod invites
 {
-    // no 0 O 1 I so a code read aloud cannot be mistyped, 32 symbols keep the byte modulo unbiased
+    // no lookalikes and 32 symbols
     pub const ALPHABET: &[u8; 32] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     pub const LEN: usize = 10;
     pub const LIFETIME_SECS: u64 = 24 * 60 * 60;
@@ -48,7 +48,6 @@ struct Invite
     m_expires: u64,
 }
 
-// server key, accounts and invites, sealed as one file under a key stretched from the operator passphrase
 pub struct Vault
 {
     m_path: PathBuf,
@@ -57,7 +56,7 @@ pub struct Vault
     m_setup: ServerSetup<Suite>,
     m_accounts: BTreeMap<String, Account>,
     m_invites: Vec<Invite>,
-    // keyed hash of the last login address per account so a stolen login shows up without storing the address
+    // keyed hash of the last login address
     m_addresses: BTreeMap<String, [u8; 32]>,
 }
 
@@ -145,14 +144,14 @@ impl Vault
 
         let mut addresses: BTreeMap<String, [u8; 32]> = BTreeMap::new();
 
-        // vaults written before address tracking end after the invites
+        // older vaults end after the invites
         if !reader.done()
         {
             for _ in 0..reader.long()?
             {
                 let name: String = reader.text()?;
 
-                // entries of another length are plain addresses from an earlier build and are dropped
+                // entries of another length are old plain addresses
                 if let Ok(digest) = reader.bytes()?.try_into()
                 {
                     addresses.insert(name, digest);
@@ -235,7 +234,7 @@ impl Vault
 
     pub fn count(&self) -> usize { self.m_accounts.len() }
 
-    // writes through to disk and keeps memory unchanged when the write fails
+    // memory stays unchanged when the write fails
     pub fn store(&mut self, name: &str, account: Account) -> AuthResult<()>
     {
         let previous: Option<Account> = self.m_accounts.insert(name.to_string(), account);
@@ -275,7 +274,6 @@ impl Vault
         saved.map(|()| true)
     }
 
-    // records the login address and reports whether it differs from the last one
     pub fn visit(&mut self, name: &str, ip: IpAddr) -> AuthResult<bool>
     {
         let address: [u8; 32] = crate::peer::digest(self.m_key.as_ref(), ip);
@@ -373,7 +371,6 @@ fn ioError(path: &Path, action: &str) -> impl FnOnce(std::io::Error) -> String
     move |error| format!("cannot {action} {path}: {error}")
 }
 
-// temp file then rename so a crash mid write never leaves a half vault
 fn writeAtomic(path: &Path, data: &[u8]) -> AuthResult<()>
 {
     if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty())

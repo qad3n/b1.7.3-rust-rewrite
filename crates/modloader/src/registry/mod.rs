@@ -43,9 +43,7 @@ pub struct Registry<T>
     m_byId: HashMap<Identifier, usize>,
     m_byNumeric: HashMap<i32, usize>,
     m_frozen: bool,
-    // the values replace overwrote, given back when the replacing mod fails while loading
     m_originals: Vec<(Identifier, T)>,
-    // the rows the last freeze numbered, unnumbered again when a freeze has to start over
     m_fresh: Vec<Identifier>,
 }
 
@@ -107,7 +105,6 @@ impl<T> Registry<T>
         Ok(())
     }
 
-    // one mod may replace an entry it does not own, a second replacement is a load error naming both
     pub fn replace(&mut self, id: &Identifier, owner: &str, value: T) -> Result<(), RegistryError>
     {
         if self.m_frozen
@@ -127,7 +124,6 @@ impl<T> Registry<T>
         Ok(())
     }
 
-    // drops the rows a mod added and gives back the ones it replaced, only before freeze
     pub fn rollback(&mut self, owner: &str)
     {
         for row in self.m_rows.iter_mut().filter(|row| row.m_replacedBy.as_deref() == Some(owner))
@@ -176,8 +172,7 @@ impl<T> Registry<T>
 
     pub fn modded(&self) -> impl Iterator<Item = &Row<T>> { self.m_rows.iter().filter(|row| !row.m_id.isVanilla()) }
 
-    // fresh numeric ids go to unassigned rows in sorted identifier order so load order never changes them
-    // the rows left without an id sort last and are returned so their owners can be failed
+    // ids follow identifier order and not load order
     pub fn freeze(
         &mut self,
         mut allocate: impl FnMut(&Identifier, &dyn Fn(i32) -> bool) -> Option<i32>,
@@ -207,7 +202,6 @@ impl<T> Registry<T>
         unplaced
     }
 
-    // undoes the last freeze so it can run again once the rows that did not fit are gone
     pub fn thaw(&mut self)
     {
         for id in std::mem::take(&mut self.m_fresh)
@@ -222,7 +216,6 @@ impl<T> Registry<T>
         self.m_frozen = false;
     }
 
-    // rows without numbers only need the registry closed
     pub fn close(&mut self) { self.m_frozen = true; }
 
     pub fn snapshot(&self) -> BTreeMap<Identifier, i32>
@@ -234,7 +227,7 @@ impl<T> Registry<T>
             .collect()
     }
 
-    // applies a saved or received id map to modded rows, rows the map lacks keep their ids when free
+    // rows the map lacks keep free ids
     pub fn remap(&mut self, map: &BTreeMap<Identifier, i32>) -> Vec<(Identifier, i32, i32)>
     {
         let mut changes: Vec<(Identifier, i32, i32)> = Vec::new();
@@ -260,7 +253,6 @@ impl<T> Registry<T>
     }
 }
 
-// type-erased access so bookkeeping can walk every synced registry from one list
 pub trait SyncedRegistry
 {
     fn name(&self) -> &'static str;
@@ -280,8 +272,7 @@ impl<T> SyncedRegistry for Registry<T>
 
     fn ownsAny(&self, owner: &str) -> bool { self.modded().any(|row| row.m_owner == owner) }
 
-    // saved ids win, modded rows whose id a saved row reserves move to the lowest free ids below limit
-    // a row with no free id left stays unassigned and is returned so it is reported and never built
+    // returns the rows left without an id
     fn reassign(&mut self, saved: &BTreeMap<Identifier, i32>, reserved: &BTreeSet<i32>, limit: i32) -> Vec<Identifier>
     {
         let free: Vec<(Identifier, i32)> = self
@@ -328,13 +319,11 @@ thread_local! {
     static REGISTRIES: RefCell<Option<Registries>> = const { RefCell::new(None) };
 }
 
-// claims a mod entry of a named registry, the one duplicate and freeze check every such registry shares
 pub fn claim(kind: mod_protocol::abi::RegistryKind, id: &Identifier) -> Result<(), String>
 {
     with(|registries| registries.claim(kind, id))
 }
 
-// vanilla rows are seeded on first use so a game without mods touches nothing early
 pub fn with<R>(body: impl FnOnce(&mut Registries) -> R) -> R
 {
     REGISTRIES.with(|cell| {

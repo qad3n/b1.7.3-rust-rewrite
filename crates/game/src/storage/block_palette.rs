@@ -6,7 +6,6 @@ use jvm::string::JString;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-// rewrite: modded worlds save blocks by name in 16 high sections, so ids a mod set reassigns never corrupt a chunk
 mod keys
 {
     pub const SECTIONS: &str = "Sections";
@@ -15,9 +14,7 @@ mod keys
     pub const STATES: &str = "BlockStates";
     pub const NAME: &str = "Name";
     pub const PROPERTIES: &str = "Properties";
-    // the numeric id and metadata at save time, what a reader without the names falls back to
     pub const ID: &str = "Id";
-    // the whole id of a block past what the short holds
     pub const WIDE_ID: &str = "WideId";
     pub const META: &str = "Meta";
 }
@@ -26,7 +23,7 @@ mod layout
 {
     pub const SECTION_HEIGHT: i32 = 16;
     pub const SECTION_VOLUME: usize = 4096;
-    // McRegion arrays index blocks as (x << 4 | z) * height + y, sections as y << 8 | z << 4 | x
+    // sections index y then z then x
     pub const CHUNK_X_SHIFT: usize = 4;
     pub const SECTION_Z_SHIFT: usize = 4;
     pub const SECTION_Y_SHIFT: usize = 8;
@@ -60,7 +57,6 @@ fn chunkIndex(height: usize, section: i32, entry: usize) -> usize
     ((x << layout::CHUNK_X_SHIFT) | z) * height + (section * layout::SECTION_HEIGHT) as usize + y
 }
 
-// two blocks share a byte, the even index in the low nibble as NibbleArray stores them
 fn nibbleShift(index: usize) -> usize { (index & 1) * bits::NIBBLE }
 
 fn nibble(array: &[u8], index: usize) -> i32 { (array[index >> 1] >> nibbleShift(index)) as i32 & bits::NIBBLE_MASK }
@@ -131,7 +127,6 @@ fn entryTag(stored: Stored) -> Rc<NBTBase>
     tag
 }
 
-// a name the loader knows wins, otherwise the saved id and metadata come back as they were
 fn entryState(compound: &NBTTagCompound) -> Stored
 {
     let block: i32 = if compound.hasKey(keys::WIDE_ID)

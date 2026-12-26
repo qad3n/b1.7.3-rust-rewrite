@@ -5,7 +5,6 @@ use jvm::object::JavaObject;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-// a provider's chunk map that remembers its last hit, any change to the map forgets it
 pub struct ChunkMap<K>
 {
     m_map: Field<JHashMap<K, Rc<Chunk>>>,

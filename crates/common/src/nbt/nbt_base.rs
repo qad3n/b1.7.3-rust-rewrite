@@ -5,7 +5,7 @@ use jvm::string::JString;
 use jvm::throwable::{self, CLASS_CAST};
 use std::rc::Rc;
 
-// rewrite: real saves nest under ten deep and recursion past this could overflow the stack
+// vanilla has no depth limit
 const DEPTH_MAX: usize = 512;
 
 pub enum NBTTag

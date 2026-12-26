@@ -19,32 +19,24 @@ mod budget
     use std::time::Duration;
 
     pub const EPOCH_PERIOD: Duration = Duration::from_millis(10);
-    // epochs of its own code one entry into a mod may run before the loader warns once and lets it go on
     pub const WARN_EPOCHS: u64 = 50;
-    // epochs of its own code one entry into a mod may run before it traps
     pub const TRAP_EPOCHS: u64 = 500;
-    // nested entries reserved up front so entering a mod never grows the entry stack in play
     pub const DEPTH: usize = 8;
-    // linear memory one mod may grow to
     pub const MEMORY_LIMIT: usize = 256 << 20;
-    // function table entries one mod may grow to, the largest port starts at about a thousand
+    // the largest port starts near a thousand
     pub const TABLE_LIMIT: usize = 1 << 16;
-    // a mod is one module instance in its own store
     pub const INSTANCES: usize = 1;
 }
 
-// epochs since the engine started, read on every switch between mod and host so it has to be cheaper than a clock
 static EPOCH: AtomicU64 = AtomicU64::new(0);
 
-// one call into a mod, a nested call stacks on top while the outer one waits in a host call
 struct Entry
 {
-    // epochs of this entry's own running time, host time and nested entries not counted
+    // excludes host time and nested entries
     m_used: u64,
-    // the epoch its code started running at, cleared while the host works for it
+    // cleared while the host works
     m_since: Option<u64>,
     m_warned: bool,
-    // the call this entry answers, named only when it warns or traps
     m_call: *const GuestCall,
 }
 
@@ -52,7 +44,7 @@ impl Entry
 {
     fn used(&self) -> u64 { self.m_used + self.m_since.map_or(0, |since| EPOCH.load(Ordering::Relaxed) - since) }
 
-    // epochs until the next limit this entry reaches, at least one so the deadline always lies ahead
+    // at least one to keep the deadline ahead
     fn left(&self) -> u64
     {
         let limit: u64 = if self.m_warned
@@ -68,7 +60,7 @@ impl Entry
 
     fn kind(&self) -> String
     {
-        // SAFETY: the entry pops in invoke before the call it points to goes out of scope in ModInstance::call
+        // SAFETY: the entry pops before its call drops
         let call: &GuestCall = unsafe { &*self.m_call };
         kind(call)
     }
@@ -79,9 +71,7 @@ pub struct HostState
     pub m_mod: usize,
     m_limits: StoreLimits,
     m_entries: Vec<Entry>,
-    // call kinds that ran past the warning, each warned once a session
     m_slow: HashSet<String>,
-    // the guest memory and allocator a host call answers through, looked up by name until the instance is linked
     m_bridge: Option<(Memory, TypedFunc<u32, u32>)>,
 }
 
@@ -119,7 +109,6 @@ impl HostState
         }
     }
 
-    // logs the first time a kind of call runs past the warning, the mod keeps running
     fn warn(&mut self, kind: String)
     {
         let ms: u64 = millis(budget::WARN_EPOCHS);
@@ -133,7 +122,6 @@ impl HostState
 
 fn millis(epochs: u64) -> u64 { epochs * budget::EPOCH_PERIOD.as_millis() as u64 }
 
-// the call's variant, with the inner variant when it wraps one, as Entity Tick
 fn kind(call: &GuestCall) -> String
 {
     let debug: String = format!("{call:?}");
@@ -150,7 +138,6 @@ fn kind(call: &GuestCall) -> String
     }
 }
 
-// a guest call's kind as plain keys so counting a call hashes no text
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum CallKind
 {
@@ -180,7 +167,6 @@ impl CallKind
     }
 }
 
-// one kind of guest call's share of the time since the profiler last cleared it
 #[derive(Clone, Debug)]
 pub struct KindTime
 {
@@ -189,7 +175,6 @@ pub struct KindTime
     pub m_time: Duration,
 }
 
-// the call's kind for people, as Block Brightness or Event living_death
 fn label(call: &GuestCall) -> String
 {
     let inner: Option<String> = match call
@@ -214,7 +199,6 @@ fn variant(debug: &str) -> String
     debug.split(|character: char| !character.is_ascii_alphanumeric()).next().unwrap_or_default().to_owned()
 }
 
-// runs when the epoch deadline passes and judges the innermost entry by its own time
 fn deadline(mut state: StoreHookState<'_, HostState>) -> wasmtime::Result<UpdateDeadline>
 {
     let host: &mut HostState = state.data_mut();
@@ -246,7 +230,7 @@ fn deadline(mut state: StoreHookState<'_, HostState>) -> wasmtime::Result<Update
 
 static ENGINE: OnceLock<Engine> = OnceLock::new();
 
-// the epoch thread only starts when the first mod with code loads
+// starts the epoch thread
 pub fn engine() -> &'static Engine
 {
     ENGINE.get_or_init(|| {
@@ -288,7 +272,7 @@ fn compile(wasm: &[u8], cacheDir: &Path) -> Result<Module, String>
     let cached: std::path::PathBuf = cacheDir.join(format!("{}.cwasm", crate::discovery::hex(&hasher.finalize())));
     if cached.is_file()
     {
-        // SAFETY: the file name hashes the wasm bytes and the engine compatibility key, and only this loader writes the cache
+        // SAFETY: only this loader writes the hashed cache
         match unsafe { Module::deserialize_file(engine, &cached) }
         {
             Ok(module) => return Ok(module),
@@ -306,7 +290,7 @@ fn compile(wasm: &[u8], cacheDir: &Path) -> Result<Module, String>
 
     if let Ok(bytes) = module.serialize()
     {
-        // a client and a server may compile one mod at once, so each writes its own file and renames it
+        // client and server may compile at once
         let temp: std::path::PathBuf = cached.with_extension(format!("{}.tmp", std::process::id()));
         let written: std::io::Result<()> = std::fs::create_dir_all(cacheDir)
             .and_then(|()| std::fs::write(&temp, bytes))
@@ -325,7 +309,7 @@ fn compile(wasm: &[u8], cacheDir: &Path) -> Result<Module, String>
 }
 
 thread_local! {
-    // the caller of an active host call per mod, so game code reached from it can call that mod again
+    // game code may call the mod again
     static REENTRY: RefCell<Vec<(usize, *mut Caller<'static, HostState>)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -349,7 +333,7 @@ pub struct ModInstance
 
 fn readGuest(memory: &Memory, context: impl wasmtime::AsContext, pointer: u32, length: u32) -> Result<Vec<u8>, String>
 {
-    // the length comes from the mod, so it is checked against its memory before the host allocates for it
+    // the mod supplies this length
     let size: usize = memory.data_size(&context);
     if pointer as usize + length as usize > size
     {
@@ -363,10 +347,9 @@ fn readGuest(memory: &Memory, context: impl wasmtime::AsContext, pointer: u32, l
     Ok(bytes)
 }
 
-// longest call text a crash trace shows
 const TRACE_CALL_CHARS: usize = 300;
 
-// pops the reentry slot of a host call even when it unwinds, and names the call in the crash trace
+// pops the reentry slot even on unwind
 struct HostFrame<'a>
 {
     m_mod: usize,
@@ -392,7 +375,6 @@ impl Drop for HostFrame<'_>
     }
 }
 
-// names a call into a mod in the crash trace when it unwinds
 struct GuestFrame<'a>
 {
     m_mod: usize,
@@ -446,7 +428,7 @@ fn hostCall(mut caller: Caller<'_, HostState>, pointer: u32, length: u32) -> was
     {
         Ok(call) =>
         {
-            // the frame pops the pointer before this function touches caller again so it never outlives the borrow
+            // the frame must pop before caller is reused
             let pointer: *mut Caller<'_, HostState> = &mut caller;
             REENTRY.with(|stack| stack.borrow_mut().push((modIndex, pointer.cast())));
 
@@ -499,8 +481,7 @@ pub fn logLevel(level: LogLevel) -> u32
     }
 }
 
-// the mod's clock runs for the length of the exchange, a nested call resumes it inside a paused host call
-// each entry gets its own clock and deadline, and the outer entry's deadline comes back when it pops
+// the outer deadline returns on pop
 fn invoke(
     context: &mut impl AsContextMut<Data = HostState>,
     exports: &Exports,
@@ -567,7 +548,7 @@ impl ModInstance
         store.limiter(|state| &mut state.m_limits);
         store.epoch_deadline_callback(deadline);
         store.set_epoch_deadline(budget::WARN_EPOCHS);
-        // only b173 imports exist, so a mod has no file system, clock or socket access
+        // mods get no file or clock or socket
         let instance: wasmtime::Instance =
             linker.instantiate(&mut store, &module).map_err(|error| format!("mod.wasm does not link: {error:#}"))?;
         let abiVersion: TypedFunc<(), u32> = instance
@@ -625,7 +606,7 @@ impl ModInstance
 
             Err(_) => match self.reentrantCaller()
             {
-                // SAFETY: the pointer belongs to a host call of this mod that is still on the stack below us
+                // SAFETY: the host call is still on the stack
                 Some(caller) => invoke(unsafe { &mut *caller }, &self.m_exports, call, &request),
                 None => Err(wasmtime::Error::msg("mod store is busy and no host call of this mod is active")),
             },
@@ -645,16 +626,14 @@ impl ModInstance
         wire::decode(&bytes).map_err(|error| format!("bad guest reply: {error}"))
     }
 
-    // how many kinds of call ran past the warning this session
     pub fn slow(&self) -> usize { self.m_store.borrow().data().m_slow.len() }
 
-    // total guest time and call count, read and reset by the profiler
+    // reading resets it
     pub fn takeProfile(&self) -> (Duration, u64)
     {
         (Duration::from_nanos(self.m_nanos.replace(0)), self.m_calls.replace(0))
     }
 
-    // the kinds of call that used the most guest time since the last clear, most first
     pub fn top(&self, count: usize) -> Vec<KindTime>
     {
         let kinds: std::cell::Ref<HashMap<CallKind, KindTime>> = self.m_kinds.borrow();
@@ -663,7 +642,6 @@ impl ModInstance
         ranked.into_iter().take(count).cloned().collect()
     }
 
-    // starts a new window and keeps the labels so counting allocates nothing
     pub fn clearKinds(&self)
     {
         for time in self.m_kinds.borrow_mut().values_mut()
@@ -673,7 +651,6 @@ impl ModInstance
         }
     }
 
-    // one map lookup a call, the label is built the first time a kind shows up
     fn count(&self, call: &GuestCall, elapsed: Duration)
     {
         let mut kinds: RefMut<HashMap<CallKind, KindTime>> = self.m_kinds.borrow_mut();

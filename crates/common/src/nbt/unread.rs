@@ -2,7 +2,7 @@ use super::NBTBase;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-// list entries a reader could not resolve, such as content of a removed mod, written back unchanged
+// unresolved list entries written back unchanged
 #[derive(Default)]
 pub struct Unread
 {

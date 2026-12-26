@@ -3,7 +3,6 @@ use crate::controller::player_controller_mp;
 use crate::entity::{entity_client_player_mp, entity_other_player_mp};
 use crate::gui::{AuthScreen, GuiAuth, GuiConnectFailed, GuiDownloadTerrain};
 use crate::network::server_keys;
-// the java (EntityPlayer) cast is checked in port
 use crate::port::network::castToPlayer;
 use crate::render::particle::entity_pickup_fx;
 use crate::world::world_client;
@@ -22,7 +21,6 @@ use game::network::net_handler::NetHandler;
 use game::network::network_manager::NetworkManager;
 use game::network::packet::Packet;
 use game::network::packets::*;
-// item stacks cross the network threads as plain port data
 use game::port::packet_item_stack::PacketItemStack;
 use game::stats::StatList;
 use game::storage::SaveHandlerMP;
@@ -53,7 +51,6 @@ pub struct NetClientHandler
     m_started: Cell<bool>,
     pub m_savedDataStorage: Rc<MapStorage>,
     m_rand: Random,
-    // host and port the server key is pinned under
     m_server: Field<String>,
     m_serverKey: Field<Vec<u8>>,
     m_auth: RefCell<Option<auth::ClientAuth>>,
@@ -99,7 +96,6 @@ impl NetClientHandler
         });
         let handler: Weak<dyn NetHandler> = Rc::downgrade(&this) as Weak<dyn NetHandler>;
         this.m_netManager.set(Some(NetworkManager::new(socket, "Client", handler, false)?));
-        // mod traffic to the server goes out through this connection
         let weak: Weak<Self> = Rc::downgrade(&this);
 
         modloader::netsync::clientConnected(Rc::new(move |channel: u32, body: Vec<u8>| {
@@ -124,7 +120,7 @@ impl NetClientHandler
     {
         let login: Packet1Login = Packet1Login::new(JString::from(self.username().as_str()), 14);
         let mut login: Packet1Login = modloader::netsync::loginPacket(login);
-        // the loader sets this byte first so the flag is or'ed on top
+        // loader sets this byte first
         login.m_dimension |= auth::LOGIN_FLAG as i32;
         login
     }
@@ -150,7 +146,6 @@ impl NetClientHandler
         match message
         {
             auth::Message::Start { mode, invite, key } => self.authStart(mode, invite, key),
-            // the read thread switched at the server marker, ours switches the write side
             auth::Message::Secure => self.sendAuth(&auth::Message::Secure),
             auth::Message::Result(text) => self.authResult(&text),
             message => self.authStep(message),
@@ -375,7 +370,6 @@ impl NetHandler for NetClientHandler
 
     fn handleLogin(&self, packet: &Packet1Login)
     {
-        // a client with required mods leaves a server that never spoke the loader protocol
         if let Some(reason) = modloader::netsync::clientLoggedIn()
         {
             self.netManager().networkShutdown("disconnect.genericReason", vec![JString::from(reason.as_str())]);
@@ -543,7 +537,7 @@ impl NetHandler for NetClientHandler
         let f: f32 = (packet.m_rotation as i32 * 360) as f32 / 256.0;
         let f1: f32 = (packet.m_pitch as i32 * 360) as f32 / 256.0;
         let entityotherplayermp: Rc<Entity> = entity_other_player_mp::new(&self.theWorld(), packet.m_name.clone());
-        // render interpolation starts from the decoded spawn point instead of the raw packet units
+        // decoded position and not raw packet units
         entityotherplayermp.m_serverPosX.set(packet.m_xPosition);
         entityotherplayermp.m_lastTickPosX.set(d0);
         entityotherplayermp.m_prevPosX.set(d0);
@@ -610,7 +604,7 @@ impl NetHandler for NetClientHandler
         let d2: f64 = entity.m_serverPosY.get() as f64 / 32.0;
         let d3: f64 = entity.m_serverPosZ.get() as f64 / 32.0;
 
-        // a move without rotation keeps the last received rotation not the one shown mid playback
+        // keeps the last received rotation
         let (yaw, pitch): (f32, f32) = if packet.m_rotating
         {
             ((packet.m_yaw as i32 * 360) as f32 / 256.0, (packet.m_pitch as i32 * 360) as f32 / 256.0)
@@ -742,7 +736,6 @@ impl NetHandler for NetClientHandler
 
     fn handleKickDisconnect(&self, packet: &Packet255KickDisconnect)
     {
-        // rewrite: the kick reason goes to client.log so refused joins can be traced
         modloader::netsync::clientKicked(&jvm::string::JString::display(packet.m_reason.as_ref()));
         self.netManager().networkShutdown("disconnect.kicked", Vec::new());
         self.m_disconnected.set(true);
@@ -855,7 +848,7 @@ impl NetHandler for NetClientHandler
         }
     }
 
-    // rewrite servers never verify a session so the server id is ignored and passwords do the auth
+    // server id is ignored
     fn handleHandshake(&self, _packet: &Packet2Handshake) { self.addToSendQueue(Box::new(self.loginPacket())); }
 
     fn handleMobSpawn(&self, packet: &Packet24MobSpawn)

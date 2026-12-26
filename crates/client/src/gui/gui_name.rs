@@ -45,7 +45,6 @@ fn nameField(this: &GuiScreen) -> Rc<GuiTextField> { fields(this).m_field.get().
 
 fn top(this: &GuiScreen) -> i32 { this.m_height.get() / 4 }
 
-// the remembered name, or the launcher name before any server was joined
 fn lastName(mc: &Minecraft) -> String
 {
     let last: String = mc.m_gameSettings.get().orNpe().m_lastName.get();

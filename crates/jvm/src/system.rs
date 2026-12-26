@@ -2,7 +2,6 @@ use std::io::Write;
 use std::sync::OnceLock;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-// nanoTime only promises a monotonic origin, so the process start stands in for the jvm's boot clock
 pub fn nanoTime() -> i64
 {
     static START: OnceLock<Instant> = OnceLock::new();
@@ -18,7 +17,6 @@ pub fn currentTimeMillis() -> i64
     }
 }
 
-// System.out.println, java writes the platform line separator after the text
 pub fn println(line: &str)
 {
     let mut out: std::io::StdoutLock = std::io::stdout().lock();
@@ -30,7 +28,6 @@ pub fn println(line: &str)
     crate::log_files::write(&format!("{line}\n"));
 }
 
-// System.err.println, red on a terminal since it carries stack traces
 pub fn errPrintln(line: &str)
 {
     eprintln!("{}", crate::logging::paint(crate::logging::colors::RED, line));
@@ -39,5 +36,5 @@ pub fn errPrintln(line: &str)
 
 pub fn printStackTrace(throwable: &crate::throwable::Throwable) { throwable.printStackTrace(); }
 
-// Thread.dumpStack prints a fresh exception, the frames that follow it have no counterpart here
+// prints no stack frames
 pub fn dumpStack() { errPrintln("java.lang.Exception: Stack trace"); }

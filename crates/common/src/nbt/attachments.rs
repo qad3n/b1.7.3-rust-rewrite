@@ -2,7 +2,6 @@ use crate::nbt::{NBTBase, NBTTagCompound};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-// per mod data on vanilla objects, one byte array per owning mod id or component identifier
 pub const ATTACHMENTS: &str = "loader:attachments";
 pub const COMPONENTS: &str = "loader:components";
 

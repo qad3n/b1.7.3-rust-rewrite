@@ -16,7 +16,6 @@ const FORMATS: [(StatFormat, &dyn IStatType); 3] = [
 ];
 
 thread_local! {
-    // mod achievement icons by achievement, resolved to item numbers on every content build
     static ICONS: RefCell<BTreeMap<String, Identifier>> = const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -48,7 +47,6 @@ pub fn registerStat(id: Identifier, spec: StatSpec) -> Result<(), String>
     Ok(())
 }
 
-// a custom stat counted without registration still lists, titled by its lang key stat.<modid>.<name> or its name
 fn implicit(name: &str) -> bool
 {
     if !named::custom(name) || named::stat(name).is_some()
@@ -65,7 +63,7 @@ fn implicit(name: &str) -> bool
     let title: String = super::lang::translate(&format!("stat.{}.{}", id.namespace(), id.path()))
         .unwrap_or_else(|| id.path().to_owned());
     crate::registry::with(|registries| registries.seedName(RegistryKind::Stat, id));
-    // keyed by the name as counted so a bare name still finds its value
+    // keyed by the name as counted
     named::registerStat(ModStat { m_name: name.to_owned(), m_title: title, m_formatter: StatBase::NUMBER_FORMATTER });
     true
 }
@@ -110,7 +108,6 @@ pub fn addStat(player: &Rc<Entity>, stat: &str, amount: i32)
     syncOwn(player);
 }
 
-// a player's client shows the toasts and answers stat reads, so it gets the player's copy on login and changes
 pub fn syncOwn(player: &Rc<Entity>)
 {
     if !crate::side::isServer() || !player.instanceOf("EntityPlayer")
@@ -146,7 +143,6 @@ pub fn received(message: ProgressSync)
         .replace(message.stats.into_iter().collect(), message.achievements.into_iter().collect());
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     let prefix: String = format!("{owner}:");

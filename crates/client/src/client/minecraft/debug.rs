@@ -17,7 +17,6 @@ impl Minecraft
             return dir;
         }
 
-        // rewrite: the per-user beta173 data folder replaces .minecraft
         let dir: PathBuf = Self::makeDirs(jvm::data_dir::root());
         Self::setMinecraftDir(dir.clone());
         dir
@@ -62,7 +61,6 @@ impl Minecraft
         }
     }
 
-    // runs after the texture pack stack changed
     pub fn reloadTexturePacks(&self)
     {
         game::locale::StringTranslate::reload();
@@ -111,7 +109,6 @@ impl Minecraft
         Self::theMinecraft().is_some_and(|minecraft| minecraft.gameSettings().m_showDebugInfo.get())
     }
 
-    // single player has no server, so mod commands typed in chat run here
     pub fn lineIsCommand(&self, message: &str) -> bool
     {
         if self.isMultiplayerWorld()

@@ -14,7 +14,6 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-// songs sit in the media folder of the world that imported them and in the client cache of everyone who heard them
 const DIR: &str = "media";
 const EXTENSION: &str = "ogg";
 const HASH_LENGTH: usize = 64;
@@ -22,10 +21,8 @@ const EMPTY_JUKEBOX: i32 = 0;
 
 pub fn register() { transfer::register(); }
 
-// the side that owns the world sends the chunks clients asked for
 pub fn tick() { transfer::sendChunks(); }
 
-// the world closed, the client left its server or the game quits
 pub fn reset()
 {
     import::reset();
@@ -60,7 +57,6 @@ fn cacheSongs() -> Option<PathBuf> { crate::paths().map(|paths| paths.m_cache.jo
 
 fn hashOf(bytes: &[u8]) -> String { Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect() }
 
-// a song name is its hash, which keeps it from naming any other file
 fn validHash(hash: &str) -> bool
 {
     hash.len() == HASH_LENGTH && hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
@@ -92,7 +88,6 @@ fn playSong(world: &Rc<World>, pos: BlockPos, song: mod_protocol::abi::Song) -> 
     transfer::play(world, pos, song)
 }
 
-// as ItemRecord.onItemUse but the whole stack goes in so its components come back out
 fn insertHeld(dimension: i32, pos: BlockPos, player: i32) -> Result<(), String>
 {
     let world: Rc<World> = context::world(dimension).ok_or("no such world")?;

@@ -46,7 +46,6 @@ fn expand(hkdf: &Hkdf<Sha256>, label: &[u8]) -> ChaCha20Poly1305
     ChaCha20Poly1305::new(Key::from_slice(key.as_ref()))
 }
 
-// the counter is the nonce so a replayed dropped or reordered frame fails its tag check
 fn nonce(counter: &mut u64) -> AuthResult<Nonce>
 {
     let current: u64 = *counter;
@@ -65,7 +64,7 @@ pub struct Sealer
 
 impl Sealer
 {
-    // one length prefixed frame per call, the caller splits plaintext at PLAIN_LIMIT
+    // caller splits plaintext at PLAIN_LIMIT
     pub fn seal(&mut self, plain: &[u8]) -> AuthResult<Vec<u8>>
     {
         if plain.len() > PLAIN_LIMIT

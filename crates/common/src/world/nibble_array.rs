@@ -1,12 +1,10 @@
 use jvm::field::Field;
 
-// a chunk column holds 256 cells per block of height, two to a byte
 const COLUMNS: i32 = 256;
 
 pub struct NibbleArray
 {
     pub m_data: Field<Vec<i8>>,
-    // rewrite: blocks per column, read from the array size so taller mod dimensions index the same way
     m_height: i32,
 }
 

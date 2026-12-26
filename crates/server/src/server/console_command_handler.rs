@@ -11,7 +11,6 @@ use jvm::throwable::{NUMBER_FORMAT, OrNpe};
 use jvm::{info, severe};
 use std::rc::Rc;
 
-// every name the console handler and the in game handler answer, a mod command never takes one as its plain name
 pub const COMMANDS: [&str; 24] = [
     "help",
     "?",
@@ -57,7 +56,6 @@ impl ConsoleCommandHandler
 
     pub fn handleCommand(&self, command: &ServerCommand)
     {
-        // mod commands registered for the console run before the vanilla list
         if let Some(reply) = modloader::play::command(&command.m_command, None, true)
         {
             command.m_commandListener.log(&reply);
@@ -136,7 +134,7 @@ impl ConsoleCommandHandler
         {
             let string5: JString = string.substringFrom(string.indexOf(b' ' as u16)).trim();
             serverConfigurationManager.banIP(&string5);
-            // the address stays out of the log and op chat
+            // keeps the address out of the log
             self.sendNoticeToOps(&string2, "Banning an ip");
         }
         else if lower.startsWith("pardon-ip ")
@@ -384,7 +382,6 @@ impl ConsoleCommandHandler
         }
     }
 
-    // the rules belong to the save, so changing them through the overworld changes every dimension
     fn gameruleCommand(&self, source: &Rc<dyn ICommandListener>, text: &str)
     {
         let args: Vec<&str> = text.split_whitespace().skip(1).collect();
@@ -400,7 +397,6 @@ impl ConsoleCommandHandler
             {
                 self.sendNoticeToOps(&source.getUsername(), &reply);
 
-                // a player still hears back when ops are not told
                 if !source.console() && !world.rule(GameRule::LOG_ADMIN_COMMANDS)
                 {
                     source.log(&reply);
@@ -490,7 +486,6 @@ impl ConsoleCommandHandler
         source.log("   auth reset <player>       deletes a password account so the player registers again");
     }
 
-    // an op name has no account until its owner registers with an invite
     fn warnUnregisteredOp(&self, source: &Rc<dyn ICommandListener>, target: &str)
     {
         let Some(service) = self.m_minecraftServer.auth()
@@ -529,7 +524,7 @@ impl ConsoleCommandHandler
             return;
         };
 
-        // ops cannot take over each other's accounts, only the console can touch an op account
+        // only the console can touch op accounts
         let manager: Rc<ServerConfigurationManager> = self.m_minecraftServer.configManager();
         if manager.isOp(Some(&JString::from(name.as_str()))) && !source.console()
         {
@@ -556,7 +551,7 @@ impl ConsoleCommandHandler
 
                 let line: String = format!("Invite code for {target}: {code} (one use, 24 hours)");
 
-                // the code is a secret so it skips the logger and server.log
+                // the invite code must never be logged
                 if source.console()
                 {
                     jvm::system::errPrintln(&line);

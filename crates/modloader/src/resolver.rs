@@ -23,11 +23,9 @@ pub struct Candidate
 
 pub struct Resolution
 {
-    // indices into the candidate list in load order
     pub m_order: Vec<usize>,
     pub m_skipped: Vec<(String, String)>,
     pub m_problems: Vec<Problem>,
-    // each mod and the optional dependency it loads without because the installed version is out of range
     pub m_unmatched: Vec<(String, String)>,
 }
 
@@ -48,18 +46,16 @@ struct Resolver<'a>
     m_candidates: &'a [Candidate],
     m_physical: SideSpec,
     m_problems: Vec<Problem>,
-    // valid mods that run only on the other side, a dependency on one is met but adds no order
+    // a dependency on these adds no order
     m_otherSide: BTreeSet<usize>,
     m_unmatched: BTreeSet<(usize, String)>,
 }
 
-// one load order rule, a depends entry is hard and every hint or optional entry is soft
 struct Edge
 {
     m_from: usize,
     m_to: usize,
     m_hard: bool,
-    // the mod whose manifest asks for the rule and the mod it names
     m_owner: usize,
     m_other: usize,
 }
@@ -131,8 +127,7 @@ impl Resolver<'_>
     }
 }
 
-// one id may come from two files only when a mod owns it and another provides it, then the higher version wins
-// two providers with no owner are rival implementations, both are refused so the player picks one
+// an owner wins over providers of its id
 fn pickDuplicates(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>)
 {
     let mut owners: BTreeMap<String, Vec<usize>> = BTreeMap::new();
@@ -140,7 +135,6 @@ fn pickDuplicates(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>)
     for index in active.iter().copied()
     {
         let manifest: &Manifest = &resolver.m_candidates[index].m_manifest;
-        // a mod that lists a name twice or provides its own id is still one owner of it
         let names: BTreeSet<&String> = std::iter::once(&manifest.id).chain(&manifest.provides).collect();
 
         for name in names
@@ -151,7 +145,7 @@ fn pickDuplicates(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>)
 
     for (id, indices) in owners
     {
-        // an earlier group may already have refused some of these files
+        // an earlier group may have refused these
         let indices: Vec<usize> = indices.into_iter().filter(|index| active.contains(index)).collect();
         if indices.len() < 2
         {
@@ -311,7 +305,6 @@ fn matches(candidates: &[Candidate], provider: usize, requirement: &VersionReq) 
     Version::parse(&candidates[provider].m_manifest.version).is_ok_and(|version| requirement.matches(&version))
 }
 
-// an optional dependency out of range is left out, the mod loads without it and orders as if it were absent
 fn checkOptional(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>, index: usize, dependency: &str, range: &str)
 {
     let Some(provider) = findProvider(resolver.m_candidates, active, dependency)
@@ -343,7 +336,6 @@ fn checkOptional(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>, index: u
     resolver.m_unmatched.insert((index, dependency.to_owned()));
 }
 
-// a mod whose dependency failed fails too, so the report names the root cause and every casualty
 fn cascade(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>, mut failed: BTreeSet<usize>)
 {
     while !failed.is_empty()
@@ -376,7 +368,6 @@ fn cascade(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>, mut failed
     }
 }
 
-// every installed file counts so a mod skipped for its side or failed still keeps its library
 fn needed(candidates: &[Candidate], library: usize) -> bool
 {
     let manifest: &Manifest = &candidates[library].m_manifest;
@@ -389,7 +380,6 @@ fn needed(candidates: &[Candidate], library: usize) -> bool
         .any(|(_, user)| user.m_manifest.depends.keys().chain(user.m_manifest.optional.keys()).any(names))
 }
 
-// an unused library still loads but the player learns it can go
 fn checkLibraries(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>)
 {
     for index in active.iter().copied()
@@ -439,7 +429,6 @@ fn edges(resolver: &Resolver<'_>, active: &BTreeSet<usize>) -> Vec<Edge>
     edges
 }
 
-// mods in id order whenever several are free to load, the mods a cycle holds back are left out
 fn order(resolver: &Resolver<'_>, active: &BTreeSet<usize>, edges: &[&Edge]) -> Vec<usize>
 {
     let mut next: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
@@ -500,7 +489,7 @@ fn reaches(edges: &[&Edge], from: usize, target: usize) -> bool
     false
 }
 
-// soft hints inside a cycle give way first, only depends entries that loop disable mods
+// soft hints in a cycle give way first
 fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
 {
     let all: Vec<Edge> = edges(resolver, active);

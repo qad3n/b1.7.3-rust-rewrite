@@ -4,7 +4,6 @@ use std::rc::Rc;
 
 const NAMESPACE: &str = "minecraft:";
 
-// why an entity is hurt, beta passed only the attacker so these are labels and change no vanilla rule
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DamageKind
 {
@@ -25,7 +24,6 @@ pub enum DamageKind
     Void,
     Kill,
     Magic,
-    // a mod damage type, the index of its name in the registered list
     Mod(u16),
 }
 
@@ -57,13 +55,11 @@ pub const ROWS: [DamageRow; 17] = [
 
 thread_local! {
     static MODDED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-    // the kind of the hit whose damage is being applied, so armor can ask whether the kind passes it
     static APPLYING: Cell<Option<DamageKind>> = const { Cell::new(None) };
 }
 
 const BYPASSES_ARMOR: &str = "minecraft:bypasses_armor";
 
-// runs the damage step of a hit with its kind known, a hit inside a hit restores the outer kind
 pub fn applying<R>(kind: DamageKind, body: impl FnOnce() -> R) -> R
 {
     let outer: Option<DamageKind> = APPLYING.with(|current| current.replace(Some(kind)));
@@ -73,7 +69,6 @@ pub fn applying<R>(kind: DamageKind, body: impl FnOnce() -> R) -> R
     result
 }
 
-// beta armor reduces every hit, a damage type in the bypasses_armor tag goes straight through
 pub fn bypassesArmor() -> bool
 {
     APPLYING.with(Cell::get).is_some_and(|kind| crate::hooks::damageTagged(&kind.name(), BYPASSES_ARMOR))
@@ -81,7 +76,6 @@ pub fn bypassesArmor() -> bool
 
 impl DamageKind
 {
-    // the full registry name, minecraft:<row> for beta kinds
     pub fn name(self) -> String
     {
         match self
@@ -111,7 +105,6 @@ impl DamageKind
     }
 }
 
-// a mod damage type keeps its index for the session, registering a name again returns the same kind
 pub fn register(name: &str) -> DamageKind
 {
     if let Some(kind) = DamageKind::byName(name)
@@ -126,7 +119,7 @@ pub fn register(name: &str) -> DamageKind
     })
 }
 
-// a mod that failed while loading registered last, so removing its names keeps every earlier index
+// a failed mod always registered last
 pub fn removeNamespace(namespace: &str)
 {
     let prefix: String = format!("{namespace}:");
@@ -135,7 +128,6 @@ pub fn removeNamespace(namespace: &str)
 
 pub fn names() -> Vec<String> { ROWS.iter().map(|row| format!("{NAMESPACE}{}", row.m_name)).collect() }
 
-// the attacker is who beta passed as the source, the direct entity is the arrow or ball that hit
 #[derive(Clone, Copy)]
 pub struct DamageSource<'a>
 {

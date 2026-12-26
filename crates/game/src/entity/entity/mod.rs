@@ -20,19 +20,16 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-// rewrite: with mods loaded particles count down from here, below every id that means an entity or none
+// particles count down from here with mods loaded
 const FIRST_EFFECT_ID: i32 = -2;
-// rewrite: with mods loaded ids run from 0 to this one and then start over, passing every id still in use
+// ids start over past this with mods loaded
 const LAST_ID: i32 = i32::MAX - 1;
 
 thread_local! {
     static NEXT_ENTITY_ID: Cell<i32> = const { Cell::new(0) };
     static NEXT_EFFECT_ID: Cell<i32> = const { Cell::new(FIRST_EFFECT_ID) };
-    // rewrite: the first id the loader has not set aside on disk for the open save
     static RESERVED_UNTIL: Cell<i32> = const { Cell::new(i32::MAX) };
-    // rewrite: with mods loaded every id an entity that still exists goes by and how many go by it
     static HELD: RefCell<HashMap<i32, u32>> = RefCell::new(HashMap::new());
-    // rewrite: ids have started over, so one handed out now may have named an entity that is gone
     static LAPPED: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -51,7 +48,6 @@ pub trait EntityExt: Any
 
 pub struct NoExt;
 
-// a mod fluid of the same style as the liquid asked for counts, so mod water drowns and hides the view like water
 fn inLiquid(material: &Rc<crate::block::Material>, liquid: &Rc<crate::block::Material>) -> bool
 {
     Rc::ptr_eq(material, liquid) || crate::fluid::alike(material, liquid)
@@ -67,7 +63,6 @@ pub struct Entity
     pub m_class: &'static EntityClass,
     pub m_ext: Box<dyn EntityExt>,
     pub m_entityId: Cell<i32>,
-    // rewrite: the id this entity holds out of the ids in use, none without mods and for particles
     m_issued: Cell<Option<i32>>,
     pub m_renderDistanceWeight: Cell<f64>,
     pub m_preventEntitySpawning: Cell<bool>,
@@ -122,7 +117,6 @@ pub struct Entity
     pub m_skinUrl: Field<Option<JString>>,
     pub m_cloakUrl: Field<Option<JString>>,
     pub m_isImmuneToFire: Cell<bool>,
-    // rewrite: drawn without its model or shadow on this side, only mods set it
     pub m_invisible: Cell<bool>,
     pub m_dataWatcher: DataWatcher,
     pub m_entityBrightness: Cell<f32>,
@@ -143,14 +137,11 @@ impl Entity
 {
     pub fn nextId() -> i32 { NEXT_ENTITY_ID.with(Cell::get) }
 
-    // rewrite: the loader starts each session of a save past the ids its earlier sessions used
     pub fn raiseNextId(first: i32) { NEXT_ENTITY_ID.with(|next| next.set(next.get().max(first).min(LAST_ID))); }
 
-    // rewrite: the loader is asked for more before an id at or past this one is handed out
     pub fn setReserved(until: i32) { RESERVED_UNTIL.with(|reserved| reserved.set(until)); }
 
-    // rewrite: an entity that entered no world gives its id back when none was handed out after it, so spawn
-    // attempts that fail use up none of the ids a save keeps apart
+    // gives back only the newest id
     pub fn discard(&self)
     {
         let Some(hooks) = crate::hooks::active()
@@ -176,7 +167,7 @@ impl Entity
         });
     }
 
-    // rewrite: a respawned player goes by the id of the body it replaces, which may still exist beside it
+    // the old body may still hold this id
     pub fn takeId(&self, id: i32)
     {
         self.m_entityId.set(id);
@@ -192,10 +183,8 @@ impl Entity
         }
     }
 
-    // rewrite: true while an entity that exists goes by the id, never without mods
     pub fn held(id: i32) -> bool { HELD.with(|held| held.borrow().contains_key(&id)) }
 
-    // rewrite: with mods loaded a particle takes an id below zero, so particles use up no entity ids
     pub fn allocEffect(class: &'static EntityClass, ext: Box<dyn EntityExt>) -> Rc<Self>
     {
         if crate::hooks::active().is_none()
@@ -237,7 +226,6 @@ impl Entity
     fn build(class: &'static EntityClass, ext: Box<dyn EntityExt>, entityId: i32, issued: Option<i32>) -> Rc<Self>
     {
         Rc::new(Self {
-            // mod content reuses a vanilla constructor with a class derived from it
             m_class: crate::hooks::entityClass(class),
             m_ext: ext,
             m_entityId: Cell::new(entityId),
@@ -601,7 +589,7 @@ fn claim(id: i32) { HELD.with(|held| *held.borrow_mut().entry(id).or_insert(0) +
 
 fn release(id: i32)
 {
-    // entities that outlive the thread's ids drop after the map is gone and have nothing left to give back
+    // the map may already be gone
     let _gone: Result<(), std::thread::AccessError> = HELD.try_with(|held| {
         let mut held: std::cell::RefMut<'_, HashMap<i32, u32>> = held.borrow_mut();
         let Some(count) = held.get_mut(&id)
@@ -618,7 +606,6 @@ fn release(id: i32)
     });
 }
 
-// rewrite: the next id no entity goes by, the loader hears of one that named another entity before
 fn issue(hooks: &dyn crate::hooks::LoaderHooks) -> i32
 {
     loop

@@ -97,7 +97,6 @@ pub(crate) fn dropBlockAsItemWithChance(
         return;
     }
 
-    // mods may replace the drops of a harvested block
     if crate::hooks::fire(crate::hooks::GameEvent::HarvestDrops {
         world,
         x,

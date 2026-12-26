@@ -44,7 +44,7 @@ mod steps
     pub const INT: i64 = 1;
     pub const FLOAT: f64 = 0.1;
     pub const SHIFT_SCALE: i64 = 10;
-    // keeps repeated float steps from drifting into long fractions
+    // steps would drift into long fractions
     pub const FLOAT_ROUNDING: f64 = 10000.0;
 }
 
@@ -188,7 +188,6 @@ fn nextChoice(choices: &[String], current: &str) -> String
     choices[index % choices.len()].clone()
 }
 
-// the stepped value clamped to the option range
 fn stepped(kind: &ConfigKind, current: &str, direction: i64) -> Option<String>
 {
     let scale: i64 = if shifted() { steps::SHIFT_SCALE } else { 1 };
@@ -414,7 +413,6 @@ fn drawInfo(this: &GuiScreen, font: &FontRenderer)
     let top: i32 = height - layout::INFO_Y;
     let detailY: i32 = top + (layout::COMMENT_LINES as i32 + 1) * text::LINE_HEIGHT;
 
-    // the edit field covers the label and comment lines while open
     if state.m_editing.borrow().is_none()
     {
         this.m_gui.drawCenteredString(font, &fit(font, &config::label(&option), infoWidth), center, top, WHITE);
@@ -530,7 +528,6 @@ const MOD_CONFIG: GuiScreenClass = GuiScreenClass {
     mouseClicked: |this, mouseX, mouseY, button| {
         let outside: bool = menu(this).m_field.borrow().as_ref().is_some_and(|field| !field.contains(mouseX, mouseY));
 
-        // a click away from the open field keeps what was typed before any button acts
         if outside
         {
             commitEdit(this);

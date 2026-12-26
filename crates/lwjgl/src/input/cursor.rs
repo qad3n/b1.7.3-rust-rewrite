@@ -1,7 +1,7 @@
 use crate::LWJGLException;
 use crate::buffers::IntBuffer;
 
-// MouseHelper builds an empty cursor and never installs it
+// never installed by MouseHelper
 pub struct Cursor
 {
     m_width: i32,

@@ -10,7 +10,6 @@ pub struct FallingSandFields
 {
     pub m_blockID: Cell<i32>,
     pub m_fallTime: Cell<i32>,
-    // rewrite: the metadata a mod's moving block draws with, vanilla sand and gravel keep 0
     pub m_metadata: Cell<i32>,
 }
 

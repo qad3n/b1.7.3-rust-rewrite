@@ -9,8 +9,6 @@ use std::rc::Rc;
 
 const FIRST_ITEM: i32 = 256;
 
-// one debug line per player or world action, events that fire every tick or per block update stay out
-// entity spawns stay out too since the world already logs them
 pub fn describe(event: &GameEvent<'_>) -> Option<String>
 {
     let line: String = match event
@@ -45,7 +43,7 @@ pub fn describe(event: &GameEvent<'_>) -> Option<String>
         GameEvent::ItemSmelted { player, stack } => format!("{} took smelted {}", name(player), stackName(stack)),
         GameEvent::BucketFill { player, stack, .. } => format!("{} filled {}", name(player), stackName(stack)),
 
-        // environment damage fires every tick before the hurt cooldown so only attacks by an entity log
+        // environment damage fires every tick
         GameEvent::LivingAttack {
             entity,
             damage: DamageSource { m_attacker: Some(attacker), m_kind: kind, .. },

@@ -147,7 +147,6 @@ fn onCollideWithPlayer(this: &Rc<Entity>, player: &Rc<Entity>)
     }
 
     let stack: Rc<ItemStack> = item(this);
-    // mods may keep an item from being picked up
     if crate::hooks::fire(crate::hooks::GameEvent::ItemPickup { player, item: this, stack: &stack })
     {
         return;

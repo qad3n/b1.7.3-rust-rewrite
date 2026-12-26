@@ -22,7 +22,6 @@ use std::cell::RefMut;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-// ItemDye's bone meal damage
 const BONE_MEAL: i32 = 15;
 
 fn world(dimension: i32) -> Result<Rc<World>, String>
@@ -30,7 +29,7 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
     context::world(dimension).ok_or_else(|| format!("dimension {dimension} is not loaded"))
 }
 
-// a mirroring client forces hard on its own world so it answers the value the server sent
+// mirroring clients force hard on their world
 fn difficulty(world: &World) -> Result<i32, String>
 {
     if !world.m_multiplayerWorld.get()
@@ -46,7 +45,6 @@ fn entity(dimension: i32, id: i32) -> Result<Rc<Entity>, String>
     context::entityIn(dimension, id).ok_or_else(|| format!("no entity {id} in dimension {dimension}"))
 }
 
-// players are looked up in every loaded world, a guest only knows their entity id
 pub(crate) fn player(id: i32) -> Result<Rc<Entity>, String>
 {
     context::worlds()
@@ -56,7 +54,6 @@ pub(crate) fn player(id: i32) -> Result<Rc<Entity>, String>
         .ok_or_else(|| format!("no player with entity id {id}"))
 }
 
-// a registered entity id such as minecraft:pig becomes the save key the spawner stores, other names pass through
 fn spawnerKey(entity: String) -> String
 {
     let key: Option<String> = Identifier::parse(&entity).ok().and_then(|id| {
@@ -84,7 +81,6 @@ fn modTile(dimension: i32, pos: BlockPos) -> Result<Rc<TileEntity>, String>
     Ok(tile)
 }
 
-// an empty value removes the slot, so a cleared attachment leaves no trace in the save
 fn setAttachment(slots: &std::cell::RefCell<common::nbt::attachments::Attachments>, owner: &str, data: Vec<u8>)
 {
     let mut slots: RefMut<BTreeMap<String, Vec<u8>>> = slots.borrow_mut();
@@ -104,7 +100,6 @@ fn stackAt(at: StackRef) -> Result<Rc<game::item::ItemStack>, String>
     whole::Place::at(at)?.get().ok_or_else(|| format!("no stack at {at:?}"))
 }
 
-// any tile with an inventory, a mod tile or a vanilla chest, furnace or dispenser
 pub(crate) fn inventoryTile(dimension: i32, pos: BlockPos) -> Result<Rc<TileEntity>, String>
 {
     world(dimension)?
@@ -113,7 +108,7 @@ pub(crate) fn inventoryTile(dimension: i32, pos: BlockPos) -> Result<Rc<TileEnti
         .ok_or_else(|| format!("no inventory at {pos:?}"))
 }
 
-// another state of the block already there rewrites only its metadata as vanilla flips a lever so its tile entity stays
+// same block keeps its tile entity
 fn writeState(world: &Rc<World>, pos: BlockPos, block: i32, meta: i32, notify: bool) -> bool
 {
     let BlockPos { x, y, z } = pos;
@@ -164,7 +159,6 @@ fn mob(entity: &Entity) -> Option<&game::entity::entity_mob::MobFields>
 
 fn dropped(entity: &Entity) -> Option<&game::entity::entity_item::ItemFields> { entity.m_ext.asAny().downcast_ref() }
 
-// a minecart's kind, -1 for any other entity
 fn minecartType(entity: &Entity) -> i32
 {
     if !entity.instanceOf("EntityMinecart")
@@ -213,7 +207,6 @@ fn setShooter(entity: &Entity, id: i32)
     if entity.instanceOf("EntityArrow")
     {
         let arrow: &game::entity::entity_arrow::ArrowFields = game::entity::entity_arrow::fields(entity);
-        // EntityArrow's player constructor, only a player's arrow can be picked up
         arrow.m_doesArrowBelongToPlayer.set(owner.as_ref().is_some_and(|owner| owner.instanceOf("EntityPlayer")));
         arrow.m_owner.set(owner);
     }
@@ -246,7 +239,6 @@ fn entityField(entity: &Rc<Entity>, field: EntityField) -> HostReply
             HostReply::Float(entity.m_riddenByEntity.get().map_or(-1, |other| other.m_entityId.get()) as f32)
         }
 
-        // a server reads a remote player's input from what its client sent
         EntityField::MoveForward => HostReply::Float(
             crate::movement::input(entity)
                 .map_or_else(|| living(entity).map_or(0.0, |fields| fields.m_moveForward.get()), |input| input.forward),
@@ -317,7 +309,6 @@ fn entityField(entity: &Rc<Entity>, field: EntityField) -> HostReply
     }
 }
 
-// a dead entity stays dead as beta's heal leaves it, a server ignores the respawn of a player whose health came back
 fn setHealth(fields: &game::entity::entity_living::LivingFields, health: i32)
 {
     if fields.m_health.get() <= 0 && 0 < health
@@ -328,7 +319,6 @@ fn setHealth(fields: &game::entity::entity_living::LivingFields, health: i32)
     fields.m_health.set(health);
 }
 
-// riding is read only, a mount changes through the riding api
 fn setEntityField(entity: &Rc<Entity>, field: EntityField, value: f64) -> Result<(), String>
 {
     let readOnly: bool = matches!(
@@ -471,7 +461,6 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         {
             ok(entity(dimension, id), |entity| HostReply::Bytes(crate::entities::synced(&entity, runtime.id())))
         }
-        // only the dedicated server broadcasts, single player and a client keep the bytes local
         HostCall::Stored(StoredRequest::SetSyncedData { world: dimension, id, data }) =>
         {
             unit(entity(dimension, id).map(|entity| crate::entities::publishSynced(&entity, runtime.id(), data)))
@@ -726,7 +715,6 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         HostCall::Stored(StoredRequest::SetTileData { world: dimension, pos, data }) =>
         {
             unit(modTile(dimension, pos).map(|tile| {
-                // a machine that stores the same state every tick costs no save and no packet
                 let changed: bool = *tiles::ext(&tile).m_data.borrow() != data;
                 if changed
                 {
@@ -825,7 +813,6 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             )
         }
 
-        // the vanilla note block path runs the event here and sends it to every client near the block
         HostCall::World(WorldRequest::BlockEvent { world: dimension, pos, kind, data }) =>
         {
             unit(world(dimension).map(|world| {
@@ -902,7 +889,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
                 {
                     entity.setVelocity(x, y, z);
 
-                    // a player moves itself, the tracker sends it new motion only flagged as a knockback
+                    // motion reaches players only as a knockback
                     if entity.instanceOf("EntityPlayer")
                     {
                         entity.setBeenAttacked();
@@ -1203,7 +1190,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             context::blockById(block).map_or(0, |block| block.m_blockMaterial.m_materialMapColor.m_colorValue),
         ),
         HostCall::World(WorldRequest::Fertilize { world: dimension, pos }) => unit(world(dimension).map(|world| {
-            // vanilla bone meal used on the block, with a throwaway item entity as the holder it never reads
+            // the holder is never read
             let stack: Rc<ItemStack> = ItemStack::withItemDamage(&game::item::Item::dyePowder(), 1, BONE_MEAL);
             let holder: Rc<Entity> = game::entity::entity_item::create(
                 &world,
@@ -1268,7 +1255,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Inventory(InventoryRequest::SetInventorySlot { player: id, slot, stack }) =>
         {
-            // a new stack object makes the held item replay its equip animation so the same item is changed in place
+            // a new stack object replays the equip animation
             unit(
                 player(id)
                     .and_then(|player| context::setStackIn(&*entity_player::inventory(&player), slot, stack.as_ref())),

@@ -7,7 +7,6 @@ use zeroize::Zeroizing;
 const KEY: usize = 32;
 const TAG_BYTES: usize = 4;
 
-// a fresh key each run so a leaked log cannot be reversed by hashing every ipv4 address
 fn key() -> &'static Zeroizing<[u8; KEY]>
 {
     static RUN_KEY: OnceLock<Zeroizing<[u8; KEY]>> = OnceLock::new();
@@ -32,7 +31,7 @@ pub(crate) fn digest(key: &[u8], ip: IpAddr) -> [u8; 32]
     hasher.finalize().into()
 }
 
-// stands in for an address in logs, equal addresses share a tag until the server restarts
+// stands in for an address in logs
 pub fn tag(ip: IpAddr) -> String
 {
     let hash: [u8; 32] = digest(key().as_ref(), ip);

@@ -15,7 +15,6 @@ pub struct ItemStack
     pub m_animationsToGo: Cell<i32>,
     pub m_itemID: Cell<i32>,
     m_itemDamage: Cell<i32>,
-    // rewrite: typed per stack data from mods by component identifier, stacks merge only when these match
     pub m_components: std::cell::RefCell<common::nbt::attachments::Attachments>,
 }
 
@@ -65,14 +64,13 @@ impl ItemStack
 
     pub fn getItem(&self) -> Rc<Item> { Item::byIdOrNpe(self.m_itemID.get()) }
 
-    // java getItem may return null and this variant keeps it for callers that test the result
     pub fn getItemNullable(&self) -> Option<Rc<Item>> { Item::byId(self.m_itemID.get()) }
 
     pub fn getIconIndex(self: &Rc<Self>) -> i32 { self.getItem().getIconIndex(self) }
 
     pub fn useItem(self: &Rc<Self>, player: &Rc<Entity>, world: &Rc<World>, x: i32, y: i32, z: i32, face: i32) -> bool
     {
-        // mods may take the use before the item does, a canceled use counts as used so the right click stops here
+        // a canceled use counts as used
         if world.playerEdit(|| {
             crate::hooks::fire(crate::hooks::GameEvent::ItemUseOnBlock { world, player, stack: self, x, y, z, face })
         })
@@ -93,7 +91,6 @@ impl ItemStack
 
     pub fn useItemRightClick(self: &Rc<Self>, world: &Rc<World>, player: &Rc<Entity>) -> Option<Rc<Self>>
     {
-        // mods may take the right click before the item does
         if world.playerEdit(|| crate::hooks::fire(crate::hooks::GameEvent::ItemUse { world, player, stack: self }))
         {
             return Some(Rc::clone(self));
@@ -106,7 +103,7 @@ impl ItemStack
     {
         nbt.setShort("id", self.m_itemID.get() as i16);
 
-        // rewrite: an id past what the short holds saves whole beside it
+        // saves ids past the short beside it
         if self.m_itemID.get() > i16::MAX as i32
         {
             nbt.setInteger(WIDE_ID, self.m_itemID.get());
@@ -114,7 +111,6 @@ impl ItemStack
 
         nbt.setByte("Count", self.m_stackSize.get() as i8);
         nbt.setShort("Damage", self.m_itemDamage.get() as i16);
-        // rewrite: with mods loaded a stack also saves its item by name and its components
         crate::hooks::writeItemName(self.m_itemID.get(), nbt);
         common::nbt::attachments::writeAt(&self.m_components.borrow(), nbt, common::nbt::attachments::COMPONENTS);
         nbt
@@ -132,7 +128,7 @@ impl ItemStack
         self.m_stackSize.set(nbt.getByte("Count") as i32);
         self.m_itemDamage.set(nbt.getShort("Damage") as i32);
 
-        // rewrite: a saved name wins over the numeric id, which only a vanilla game or an unknown item falls back to
+        // a saved name wins over the id
         if let Some(id) = crate::hooks::itemByName(nbt)
         {
             self.m_itemID.set(id);
@@ -163,7 +159,6 @@ impl ItemStack
 
     pub fn damageItem(&self, amount: i32, holder: &Rc<Entity>)
     {
-        // mods observe the stack reaching its last use
         if crate::hooks::active().is_some()
             && self.isItemStackDamageable()
             && self.m_itemDamage.get() + amount > self.getMaxDamage()
@@ -233,7 +228,6 @@ impl ItemStack
         stack
     }
 
-    // rewrite: stacks with different mod components never merge or compare equal
     pub fn sameComponents(&self, other: &Self) -> bool { *self.m_components.borrow() == *other.m_components.borrow() }
 
     pub fn areItemStacksEqual(stack1: Option<&Rc<Self>>, stack2: Option<&Rc<Self>>) -> bool
@@ -246,7 +240,7 @@ impl ItemStack
         }
     }
 
-    // what a packet stack can carry so components never take part
+    // packets cannot carry components
     pub fn wireEqual(stack1: Option<&Rc<Self>>, stack2: Option<&Rc<Self>>) -> bool
     {
         match (stack1, stack2)

@@ -179,7 +179,6 @@ impl RenderBlocks
 
     pub fn renderBlockFallingSand(&mut self, block: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, meta: i32)
     {
-        // rewrite: a mod's moving block draws its metadata's faces and its model pieces
         let shapes: Vec<([f32; 6], i32)> = crate::modded::movingShapes(block.m_blockID, meta);
         if shapes.is_empty()
         {

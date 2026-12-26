@@ -32,11 +32,9 @@ pub struct NetLoginHandler
     m_loginTimer: Cell<i32>,
     m_username: Field<Option<JString>>,
     m_packet1login: Field<Option<Packet1Login>>,
-    // the mod loader configuration phase of a modded client, between auth and play
     m_session: RefCell<Option<ServerSession>>,
     m_configured: Cell<bool>,
     m_configuringLogin: Field<Option<Packet1Login>>,
-    // the password phase of an auth server, between the login packet and play
     m_handshakeName: Field<Option<JString>>,
     m_loginSeen: Cell<bool>,
     m_auth: RefCell<Option<auth::Handshake>>,
@@ -45,9 +43,8 @@ pub struct NetLoginHandler
     m_ticket: RefCell<Option<Ticket>>,
 }
 
-// a slow registry remap may take longer than the vanilla 600 tick login window
+// vanilla login window is 600 ticks
 const CONFIGURATION_TIMEOUT: i32 = 6000;
-// two minutes to type a password
 const AUTH_TIMEOUT: i32 = 2400;
 const KEEP_ALIVE_TICKS: i32 = 20;
 const PROTOCOL_ERROR: &str = "Protocol error";
@@ -94,7 +91,7 @@ impl NetLoginHandler
         let loginTimer: i32 = self.m_loginTimer.get();
         self.m_loginTimer.set(loginTimer + 1);
 
-        // the socket read timeout is 30 seconds and a player may take longer to type a password
+        // socket read timeout is 30 seconds
         if self.m_auth.borrow().is_some() && loginTimer % KEEP_ALIVE_TICKS == 0
         {
             self.netManager().addToSendQueue(Box::new(Packet0KeepAlive::default()));
@@ -143,7 +140,7 @@ impl NetLoginHandler
         move |channel: u32, body: Vec<u8>| netManager.addToSendQueue(Box::new(Packet250ModPayload::new(channel, body)))
     }
 
-    // true when the mod loader holds the login back for its configuration phase or refused it
+    // true when the loader holds or refused login
     fn configure(&self, packet: &Packet1Login) -> bool
     {
         if !modloader::play::active() || self.m_configured.get()
@@ -219,8 +216,7 @@ impl NetLoginHandler
                 )
                 .as_str(),
             ))));
-            // a configured modded client gets its mod channels before the login event so what mods and the loader send
-            // from that event reaches it
+            // channels must exist before the login event
             if let Some(session) = self.m_session.borrow().as_ref()
             {
                 let handler: Weak<NetServerHandler> = Rc::downgrade(&netServerHandler);
@@ -261,7 +257,6 @@ impl NetLoginHandler
 
     fn startAuth(&self, packet: &Packet1Login)
     {
-        // with password auth off the login goes straight on, as a vanilla server's does
         let Some(service) = self.m_mcServer.auth()
         else
         {
@@ -350,7 +345,7 @@ impl NetLoginHandler
             }
         };
 
-        // the read thread already switched to the session cipher at this marker
+        // read thread already switched to the session cipher
         if message == Message::Secure
         {
             if !self.m_authed.get()
@@ -386,14 +381,14 @@ impl NetLoginHandler
         let name: String = handshake.name().to_string();
         let display: String = handshake.display().to_string();
         let outcome: auth::Outcome = handshake.receive(&mut service.vault(), message);
-        // the outcome may finish the login which reads this cell again
+        // finishing the login reads this cell again
         drop(current);
 
         match outcome
         {
             auth::Outcome::Send(reply) =>
             {
-                // counted before the proof so a client that walks away after ke2 still pays the backoff
+                // counted before the proof
                 if matches!(reply, Message::Ke2(_))
                 {
                     service.limiter().failed(ip, &name, Instant::now());
@@ -467,13 +462,12 @@ impl NetLoginHandler
             return;
         };
 
-        // the stored casing is the identity from here on so ops and bans always match one account
+        // stored casing is the identity from here
         login.m_username = Some(JString::from(display));
         self.m_username.set(login.m_username.clone());
         self.doLogin(&login);
     }
 
-    // logs show a tag instead of the address
     pub fn who(&self) -> String
     {
         if let Some(username) = self.m_username.get()
@@ -501,7 +495,7 @@ impl NetHandler for NetLoginHandler
     {
         self.m_handshakeName.set(packet.m_username.clone());
         debug!("Handshake from {}", self.who());
-        // no session server check so players prove their name with a password after the login packet
+        // no session server check
         self.netManager().addToSendQueue(Box::new(Packet2Handshake::new(JString::from("-"))));
     }
 

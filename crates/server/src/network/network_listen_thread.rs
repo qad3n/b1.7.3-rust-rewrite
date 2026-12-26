@@ -21,7 +21,7 @@ mod limits
     use std::time::Duration;
 
     pub const RECONNECT_MILLIS: i64 = 5000;
-    // rewrite: caps on top of the vanilla reconnect throttle so login floods cannot exhaust threads or memory
+    // vanilla has no login caps
     pub const PENDING_MAX: usize = 64;
     pub const TRACKED_MAX: usize = 4096;
     pub const ACCEPT_RETRY: Duration = Duration::from_millis(100);
@@ -53,7 +53,7 @@ fn bind(address: Option<IpAddr>, port: i32) -> IoResult<TcpListener>
     result.map_err(|error| jvm::io::fromStd(&error))
 }
 
-// one address per ipv6 /64 since a single host usually owns the whole prefix
+// one address per ipv6 /64
 fn throttleKey(ip: IpAddr) -> IpAddr
 {
     match ip
@@ -122,7 +122,7 @@ fn acceptLoop(serverSocket: TcpListener, open: Arc<AtomicBool>, accepted: Sender
             Err(error) =>
             {
                 warning!("Could not accept a connection: {error}");
-                // errors such as running out of file handles repeat at once so wait before trying again
+                // accept errors can repeat at once
                 std::thread::sleep(limits::ACCEPT_RETRY);
             }
         }
@@ -168,7 +168,7 @@ impl NetworkListenThread
 
     fn takeAccepted(&self)
     {
-        // the listen thread only accepts sockets and the login handlers holding rc state are built here on the server thread
+        // login handlers must be built on this thread
         while let Ok((socket, counter)) = self.m_accepted.try_recv()
         {
             match NetLoginHandler::new(&self.m_mcServer, socket, &format!("Connection #{counter}"))
@@ -183,7 +183,7 @@ impl NetworkListenThread
         }
     }
 
-    // tracker packets queue after handleNetworkListenThread so they would otherwise wait a whole tick
+    // tracker packets queue after handleNetworkListenThread
     pub fn flush(&self)
     {
         for i in 0..self.m_playerList.size()

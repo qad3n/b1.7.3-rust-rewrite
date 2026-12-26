@@ -2,7 +2,6 @@ use crate::string::JString;
 use std::cell::Cell;
 use std::sync::Mutex;
 
-// equals and hashCode as the java class defines them, identity for classes that inherit Object's
 pub trait JavaObject
 {
     fn javaEquals(&self, other: &Self) -> bool;
@@ -44,7 +43,7 @@ impl<T: JavaObject + ?Sized> JavaObject for std::rc::Rc<T>
     fn javaHash(&self) -> i32 { (**self).javaHash() }
 }
 
-// hotspot 6 hashCode mode 0 draws identity hashes from one global park miller generator
+// hotspot 6 global park miller generator
 static IDENTITY_SEED: Mutex<u64> = Mutex::new(1234567);
 
 fn nextIdentityHash() -> i32

@@ -7,14 +7,12 @@ use mod_protocol::spec::TagRef;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
-// a registry a mod created, each entry a TOML document only the owner's types read
 struct Registry
 {
     m_synced: bool,
     m_entries: BTreeMap<Identifier, String>,
 }
 
-// one call or data file setting values of a data map, merged in load order
 struct Values
 {
     m_values: Vec<(TagRef, String)>,
@@ -31,15 +29,12 @@ struct DataMap
 
 thread_local! {
     static REGISTRIES: RefCell<BTreeMap<Identifier, Registry>> = const { RefCell::new(BTreeMap::new()) };
-    // entries of registries whose owner has not created them yet, other mods may load first
     static PENDING: RefCell<Vec<(Identifier, Identifier, String)>> = const { RefCell::new(Vec::new()) };
     static MAPS: RefCell<BTreeMap<Identifier, DataMap>> = RefCell::new(builtins());
-    // values set before their map was created, resolved with the rest once mods load
     static EARLY: RefCell<Vec<(Identifier, Option<MapTarget>, Values)>> = const { RefCell::new(Vec::new()) };
-    // each map's values resolved through tags, rebuilt after any tag change
     static RESOLVED: RefCell<BTreeMap<Identifier, BTreeMap<Identifier, String>>> = const { RefCell::new(BTreeMap::new()) };
     static STALE: Cell<bool> = const { Cell::new(true) };
-    // a modded server's synced registries and maps, read before the client's own until it disconnects
+    // server copy wins until disconnect
     static SERVED_ENTRIES: RefCell<BTreeMap<Identifier, BTreeMap<Identifier, String>>> = const { RefCell::new(BTreeMap::new()) };
     static SERVED_MAPS: RefCell<BTreeMap<Identifier, BTreeMap<Identifier, String>>> = const { RefCell::new(BTreeMap::new()) };
 }
@@ -47,7 +42,6 @@ thread_local! {
 const REGISTRY_ROW: &str = "registry";
 const MAP_ROW: &str = "map";
 
-// furnace burn ticks by item, any mod or data file may set or remove them, as later versions' data map
 const FURNACE_FUELS: &str = "furnace_fuels";
 
 fn builtins() -> BTreeMap<Identifier, DataMap>
@@ -56,7 +50,7 @@ fn builtins() -> BTreeMap<Identifier, DataMap>
     BTreeMap::from([(Identifier::minecraft(FURNACE_FUELS), fuels)])
 }
 
-// built in maps write into the tables the game reads, after recipes so a map has the last word
+// must run after recipes
 pub fn applyBuiltins()
 {
     for (item, text) in mapEntries(&Identifier::minecraft(FURNACE_FUELS))
@@ -73,7 +67,6 @@ pub fn applyBuiltins()
     }
 }
 
-// the whole number a data map value holds
 fn integer(text: &str) -> Option<i32>
 {
     let document: toml::Table = toml::from_str(text).ok()?;
@@ -101,7 +94,7 @@ pub fn add(registry: Identifier, id: Identifier, value: String) -> Result<(), St
     settleLate()
 }
 
-// what setup adds comes after the one settle of the load, so it joins its registry or map at once
+// setup runs after the one settle
 fn settleLate() -> Result<(), String>
 {
     if state::phase() != Phase::Frozen
@@ -148,7 +141,7 @@ pub fn setValues(
     Ok(())
 }
 
-// once every mod registered, pending entries join their registries and early values their maps
+// must run once every mod registered
 pub fn settle() -> Vec<(String, String)>
 {
     let mut problems: Vec<(String, String)> = Vec::new();
@@ -271,7 +264,7 @@ fn members(target: &MapTarget, key: &TagRef) -> Vec<Identifier>
     }
 }
 
-// later sets win per entry, replace starts over, removals apply after the set's own values
+// later sets win and removals come last
 fn resolve()
 {
     if !STALE.with(|stale| stale.replace(false))
@@ -316,7 +309,6 @@ fn resolve()
     RESOLVED.with(|slot| *slot.borrow_mut() = resolved);
 }
 
-// synced registries and maps for the server's data table, one line per entry
 pub fn synced() -> Vec<(String, Identifier, String)>
 {
     let mut rows: Vec<(String, Identifier, String)> = Vec::new();
@@ -326,7 +318,7 @@ pub fn synced() -> Vec<(String, Identifier, String)>
     let maps: Vec<Identifier> =
         MAPS.with(|maps| maps.borrow().iter().filter(|(_, map)| map.m_synced).map(|(id, _)| id.clone()).collect());
 
-    // a row with an empty value only names the registry or map, so one with no entries still replaces the client's
+    // empty value names an empty registry
     for registry in registries
     {
         let holder: String = format!("{REGISTRY_ROW} {registry}");
@@ -344,7 +336,6 @@ pub fn synced() -> Vec<(String, Identifier, String)>
     rows
 }
 
-// the entry names of every registry, for the join check against a server
 pub fn names() -> BTreeMap<Identifier, Vec<Identifier>>
 {
     REGISTRIES.with(|registries| {
@@ -352,7 +343,6 @@ pub fn names() -> BTreeMap<Identifier, Vec<Identifier>>
     })
 }
 
-// the server's synced rows stand in for the client's own
 pub fn replaceSynced(rows: Vec<(String, Identifier, String)>)
 {
     let mut entries: BTreeMap<Identifier, BTreeMap<Identifier, String>> = BTreeMap::new();
@@ -389,7 +379,6 @@ pub fn restoreSynced()
     SERVED_MAPS.with(|served| served.borrow_mut().clear());
 }
 
-// puts created registries, data maps and queued values back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let registries: std::collections::BTreeSet<Identifier> =

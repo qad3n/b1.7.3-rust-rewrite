@@ -41,7 +41,7 @@ pub enum ModKind
 #[serde(deny_unknown_fields)]
 pub struct NetworkSpec
 {
-    // only for a mod whose versions stay compatible on the wire: without it the mod version itself must match
+    // without it the mod version must match
     pub version: Option<String>,
     pub required: Option<bool>,
 }
@@ -85,14 +85,13 @@ pub struct Manifest
     pub provides: Vec<String>,
     #[serde(default)]
     pub load: LoadOrder,
-    // renamed content, old path to new path in this namespace
+    // old path to new path
     #[serde(default)]
     pub remap: BTreeMap<String, String>,
 }
 
 impl Manifest
 {
-    // both sides run the same build of a mod unless its author says which versions talk to each other
     pub fn networkVersion(&self) -> &str { self.network.version.as_deref().unwrap_or(&self.version) }
 
     pub fn parse(text: &str) -> Result<Self, String> { toml::from_str(text).map_err(|error| error.to_string()) }

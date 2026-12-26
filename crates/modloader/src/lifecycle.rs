@@ -22,11 +22,10 @@ use std::time::Instant;
 
 pub mod ids
 {
-    // the first 256 ids fit vanilla chunk bytes, the rest keep their upper bits beside them up to 24 bits
+    // ids below 256 fit vanilla chunk bytes
     pub const BLOCK_FIRST_FREE: i32 = 97;
     pub const BLOCK_LIMIT: i32 = game::block::BLOCK_LIMIT;
-    // blocks and items share one number space since a block's item form takes the block's id, items only start
-    // here so small packs keep the ids older saves hold
+    // blocks and items share one number space
     pub const ITEM_FIRST: i32 = 4096;
     pub const ENTITY_FIRST: i32 = 1000;
     pub const TILE_ENTITY_FIRST: i32 = 100;
@@ -34,7 +33,6 @@ pub mod ids
     pub const DIMENSION_FIRST: i32 = 2;
     pub const BIOME_FIRST: i32 = 13;
 
-    // where fresh ids of a numbered registry start and the first id past them, freeze and remap share it
     pub struct Range
     {
         pub m_registry: &'static str,
@@ -56,9 +54,7 @@ pub mod ids
 
 thread_local! {
     static RECIPE_REMOVALS: RefCell<Vec<Identifier>> = const { RefCell::new(Vec::new()) };
-    // mod recipes a data file removed, every rebuild leaves them out again
     static REMOVED_RECIPES: RefCell<BTreeSet<Identifier>> = const { RefCell::new(BTreeSet::new()) };
-    // kept by name because a remap moves block ids, every rebuild binds them again
     static LOOKUPS: RefCell<Vec<(usize, Identifier, Identifier, Handle)>> = const { RefCell::new(Vec::new()) };
     static WORLDGEN: RefCell<Vec<(String, Identifier, mod_protocol::spec::WorldgenSpec)>> = const { RefCell::new(Vec::new()) };
 }
@@ -69,7 +65,6 @@ pub fn queueRecipeRemoval(id: &Identifier) -> Result<(), String>
     Ok(())
 }
 
-// one mod answers an api at a block, a second one is refused as a second provider of a service is
 pub fn addLookup(modIndex: usize, api: Identifier, block: Identifier, handler: Handle) -> Result<(), String>
 {
     let owner: Option<usize> = LOOKUPS.with(|list| {
@@ -115,7 +110,6 @@ fn bindLookups()
     }
 }
 
-// the first fresh id and the first id past the end of a numbered registry, None for one without numbers
 pub fn range(registry: &str) -> Option<(i32, i32)>
 {
     let row: &ids::Range = ids::RANGES.iter().find(|row| row.m_registry == registry)?;
@@ -177,7 +171,7 @@ fn instantiate(runtime: &mut ModRuntime, paths: &LoaderPaths) -> Result<(), Stri
     Ok(())
 }
 
-// ids are only ever taken during a freeze, so the lowest free one never moves back and a big pack stays linear
+// the lowest free id never moves back
 fn allocate(
     first: i32,
     limit: i32,
@@ -202,7 +196,7 @@ fn allocate(
     }
 }
 
-// a mod with rows that do not fit below a registry's limit is failed and rolled back, then freeze starts over
+// fails mods that overflow and starts over
 fn freezeRegistries() -> bool
 {
     let mut failed: bool = false;
@@ -232,19 +226,18 @@ fn freezeRegistries() -> bool
     }
 }
 
-// one freeze of every registry, the registry and owner of each row left without an id
 fn freezeAll(registries: &mut Registries) -> Vec<(&'static str, String)>
 {
     let vanillaItems: std::collections::HashSet<i32> =
         registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
     let mut unplaced: Vec<(&'static str, String)> = Vec::new();
 
-    // block ids above 255 must not land on a vanilla item id, the item form shares the number
+    // must not land on a vanilla item id
     let blocks: Vec<Identifier> = registries.m_blocks.freeze(fresh("block", |id| vanillaItems.contains(&id)));
     unplaced.extend(owners(&registries.m_blocks, blocks));
 
     let numbered: BTreeMap<Identifier, i32> = registries.m_blocks.snapshot();
-    // an item that is no block takes no number a block holds, whose item form may only get its number later
+    // block item forms may be numbered later
     let held: std::collections::HashSet<i32> = numbered.values().copied().collect();
     let mut items = fresh("item", move |id| held.contains(&id));
     let rows: Vec<Identifier> =
@@ -312,7 +305,6 @@ fn rebuildBlock(id: &Identifier, owner: &str)
     }
 }
 
-// modded rows and vanilla rows a mod replaced are built from their specs, in registry order
 pub fn buildContent()
 {
     buildRegistered();
@@ -364,7 +356,7 @@ fn buildRegistered()
         }
     }
 
-    // an item may leave a container that registers after it, so containers link once every item exists
+    // containers link once every item exists
     for (row, owner) in &items
     {
         if let Err(reason) = content::items::link(row)
@@ -396,7 +388,7 @@ fn cloneItem(row: &registry::Row<registry::ItemEntry>) -> registry::Row<registry
     }
 }
 
-// abi 2 named vanilla recipes by list index, crafting/<index> still resolves
+// abi 2 vanilla recipes as crafting/<index>
 fn legacyRecipe(id: &Identifier) -> Option<i32>
 {
     id.path().strip_prefix("crafting/")?.parse().ok().filter(|_| id.isVanilla())
@@ -435,7 +427,6 @@ fn removeRecipes()
     content::recipes::removeVanilla(&mut vanilla);
 }
 
-// owner, name and unified spec of every mod recipe in play, the ones a data file removed left out
 pub(crate) fn recipes() -> Vec<(String, Identifier, mod_protocol::spec::RecipeSpec)>
 {
     let rows: Vec<(String, Identifier, mod_protocol::spec::RecipeSpec)> = registry::with(|registries| {
@@ -517,13 +508,10 @@ fn applyLate()
 
 fn sprite(id: &Identifier) -> Location { Location::new(id.namespace(), &format!("textures/{}.png", id.path())) }
 
-// each mod is a texture pack layer above the jar so the player's packs can retexture it
-// art converted from the player's download sits just below the mod's own files
 fn installPacks()
 {
     let mut packs: Vec<Rc<Pack>> = Vec::new();
 
-    // a mod that failed while loading shows none of its textures or sounds
     for runtime in state::mods().iter().filter(|runtime| runtime.isActive())
     {
         if let Some(cache) = crate::supplied::pack(runtime.id())
@@ -551,7 +539,7 @@ pub(crate) fn loadSprites()
 
     let problems: Vec<String> =
         atlas::loadSprites(&|id: &Identifier| game::resources::read(&sprite(id)), &|id: &Identifier| {
-            // a .mcmeta only counts from the pack serving the png or one above it
+            // must sit at or above the png's pack
             let meta: Location = Location::new(id.namespace(), &format!("textures/{}.png.mcmeta", id.path()));
             let current: bool = game::resources::owner(&meta) >= game::resources::owner(&sprite(id));
             game::resources::read(&meta).filter(|_| current).and_then(|bytes| String::from_utf8(bytes).ok())
@@ -571,12 +559,10 @@ fn callAll(call: GuestCall)
     }
 }
 
-// mods drop their cached ids and tag members when the id map or the tags change
 pub fn notifyRemapped() { callAll(GuestCall::Lifecycle(Lifecycle::Remapped)); }
 
 pub fn post(kind: EventKind) { events::post(kind, EventData::Empty); }
 
-// discovery to load_complete, the steps of design section 3.4
 pub fn load(paths: &LoaderPaths)
 {
     if !discovery::hasMods(&paths.m_mods)
@@ -604,8 +590,7 @@ fn registryCounts() -> String
     })
 }
 
-// a world saved with mods opens in a game without any, the loader starts with no mods so placeholders keep that
-// world's mod blocks, items, tile entities and entities instead of the vanilla code dropping them
+// loader without mods that keeps mod content
 pub fn keep()
 {
     let Some(paths) = crate::paths()
@@ -630,7 +615,7 @@ fn start(paths: &LoaderPaths)
 {
     let started: Instant = Instant::now();
 
-    // a keeper start after a vanilla start finds the same files again
+    // a second start finds the same files
     state::clearProblems();
 
     log::info(log::LOADER, &format!("loading mods from {}", paths.m_mods.display()));
@@ -666,7 +651,6 @@ fn start(paths: &LoaderPaths)
     state::setSkipped(resolution.m_skipped.clone());
     state::setUnmatched(resolution.m_unmatched.clone());
 
-    // a folder of mods that all failed to resolve plays vanilla, the mods screen still lists why
     if resolution.m_order.is_empty() && !state::isKeeper()
     {
         log::info(log::LOADER, &format!("no mod in {} could load, playing vanilla", paths.m_mods.display()));
@@ -714,7 +698,7 @@ fn start(paths: &LoaderPaths)
             state::problem(runtime.id(), &runtime.m_file, &reason);
         }
 
-        // a mod whose code cannot run is disabled before its data loads, so it leaves nothing behind
+        // must come before the mod's data loads
         if let Err(reason) = instantiate(runtime, paths)
         {
             runtime.fail(reason);
@@ -776,7 +760,7 @@ fn start(paths: &LoaderPaths)
 
     crate::netsync::checkSides();
     buildContent();
-    // lookups a mod made while registering ran before numeric ids were assigned
+    // earlier lookups ran without numeric ids
     notifyRemapped();
     removeRecipes();
     applyRecipes();
@@ -811,7 +795,6 @@ fn start(paths: &LoaderPaths)
     log::info(log::LOADER, &format!("{active} of {} mods loaded in {}", found.len(), took(started)));
 }
 
-// one mod's data files and register step, a mod that fails here is rolled back before the next one loads
 fn window(mods: &[Rc<ModRuntime>], runtime: &Rc<ModRuntime>) -> bool
 {
     if !runtime.isActive()
@@ -848,7 +831,6 @@ fn window(mods: &[Rc<ModRuntime>], runtime: &Rc<ModRuntime>) -> bool
     true
 }
 
-// a required dependency that loaded earlier and then failed, matched by id or by an id it provides
 fn failedDependency(mods: &[Rc<ModRuntime>], runtime: &ModRuntime) -> Option<String>
 {
     runtime.m_manifest.depends.keys().find_map(|dependency| {
@@ -860,7 +842,6 @@ fn failedDependency(mods: &[Rc<ModRuntime>], runtime: &ModRuntime) -> Option<Str
     })
 }
 
-// a new id map from a world or a server, every mod object is built again at its new id
 pub fn rebuild()
 {
     let started: Instant = Instant::now();
@@ -884,14 +865,12 @@ pub fn shutdown()
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str, modIndex: usize)
 {
     LOOKUPS.with(|lookups| lookups.borrow_mut().retain(|(index, ..)| *index != modIndex));
     WORLDGEN.with(|list| list.borrow_mut().retain(|(queued, ..)| queued != owner));
 }
 
-// puts the queued recipe removals back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let len: usize = RECIPE_REMOVALS.with(|removals| removals.borrow().len());

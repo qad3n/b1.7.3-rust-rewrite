@@ -2,7 +2,6 @@ use crate::object::JavaObject;
 use crate::throwable::{self, ARRAY_INDEX, CONCURRENT_MODIFICATION, INDEX_OUT_OF_BOUNDS, NO_SUCH_ELEMENT};
 use std::cell::{Cell, Ref, RefCell};
 
-// java.util.ArrayList of jdk 6 shared by reference, the modCount drives fail fast iteration like the original
 pub struct JArrayList<T>
 {
     m_items: RefCell<Vec<T>>,
@@ -119,7 +118,7 @@ impl<T: Clone + JavaObject> JArrayList<T>
         true
     }
 
-    // AbstractCollection.removeAll walks its own iterator and asks the argument for contains
+    // asks the argument for contains like AbstractCollection
     pub fn removeAll(&self, values: &Self) -> bool
     {
         let mut modified: bool = false;
@@ -139,7 +138,7 @@ impl<T: Clone + JavaObject> JArrayList<T>
 
 impl<U: ?Sized> JArrayList<std::rc::Rc<U>>
 {
-    // remove(Object) for classes that keep Object.equals
+    // for classes that keep Object.equals
     pub fn removeIdentity(&self, value: &std::rc::Rc<U>) -> bool
     {
         let index: Option<usize> = self.m_items.borrow().iter().position(|item| std::rc::Rc::ptr_eq(item, value));
@@ -165,7 +164,7 @@ impl<T: Clone> Default for JArrayList<T>
     fn default() -> Self { Self::new() }
 }
 
-// AbstractList.Itr: hasNext compares against size without a modCount check, as in jdk 6
+// jdk 6 hasNext skips the modCount check
 pub struct ListIterator
 {
     m_cursor: i32,

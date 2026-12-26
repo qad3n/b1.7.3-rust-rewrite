@@ -35,7 +35,6 @@ pub struct EntitySynced
     pub data: Vec<u8>,
 }
 
-// a player's attribute modifiers, sent to that player's own client whenever they change and on login
 #[derive(Serialize, Deserialize)]
 pub struct AttributeSync
 {
@@ -52,7 +51,6 @@ pub struct SyncedModifier
     pub operation: String,
 }
 
-// a player's status effects with their levels and ticks left, sent to that player's own client
 #[derive(Serialize, Deserialize)]
 pub struct EffectSync
 {
@@ -68,7 +66,6 @@ pub struct SyncedEffect
     pub ticks: i32,
 }
 
-// a player's mod stats and earned mod achievements, sent to that player's own client
 #[derive(Serialize, Deserialize)]
 pub struct ProgressSync
 {
@@ -77,21 +74,20 @@ pub struct ProgressSync
     pub achievements: Vec<String>,
 }
 
-// leads every server tick's entity packets so clients can place samples on the server clock
+// must lead each tick's entity packets
 #[derive(Serialize, Deserialize)]
 pub struct Tick
 {
     pub tick: i32,
 }
 
-// the server's difficulty, which a client cannot read from its own world because it forces hard there
+// clients force hard on their own world
 #[derive(Serialize, Deserialize)]
 pub struct Difficulty
 {
     pub value: i32,
 }
 
-// one column a mod turned to another biome, sent as it turns and to every client that joins
 #[derive(Serialize, Deserialize)]
 pub struct BiomeColumn
 {
@@ -101,7 +97,6 @@ pub struct BiomeColumn
     pub biome: String,
 }
 
-// the block, metadata and fuse a mod's moving or primed block draws, sent after its spawn and on a server write
 #[derive(Serialize, Deserialize)]
 pub struct MovingBlock
 {
@@ -131,7 +126,7 @@ pub struct OpenScreen
     pub data: Vec<u8>,
 }
 
-// screens by name, numbers differ when either side has screens from a mod the other lacks
+// screen numbers differ between mod sets
 #[derive(Serialize, Deserialize)]
 pub struct OpenNamedScreen
 {
@@ -183,7 +178,6 @@ pub(crate) fn clientHandler<T: for<'de> Deserialize<'de> + 'static>(apply: fn(T)
 thread_local! {
     static SERVER_TICK: std::cell::Cell<i32> = const { std::cell::Cell::new(0) };
     static SERVER_DIFFICULTY: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
-    // spawns that reached a client still joining its world, replayed once the world is there
     static PENDING_SPAWNS: std::cell::RefCell<Vec<SpawnEntity>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
@@ -200,7 +194,6 @@ pub fn flushPendingSpawns()
     }
 }
 
-// spawns of a server left before its world was up name nothing in the next one
 pub fn clearSpawns() { PENDING_SPAWNS.with(|pending| pending.borrow_mut().clear()); }
 
 fn spawnEntity(message: SpawnEntity)
@@ -218,7 +211,7 @@ fn spawnEntity(message: SpawnEntity)
         return;
     };
     entity.m_entityId.set(message.id);
-    // relative moves build on the tracker's encoded position so both sides must encode alike
+    // both sides must encode positions alike
     entity.m_serverPosX.set(game::math::math_helper::encodePos(message.pos[0]));
     entity.m_serverPosY.set(game::math::math_helper::encodePos(message.pos[1]));
     entity.m_serverPosZ.set(game::math::math_helper::encodePos(message.pos[2]));
@@ -249,7 +242,7 @@ fn spawnEntity(message: SpawnEntity)
     }
 }
 
-// a synced entity update can beat the spawn of a fresh entity, the spawn handler then applies the stored copy
+// may arrive before the entity's spawn
 fn entitySynced(message: EntitySynced)
 {
     let entity: Option<Rc<game::entity::Entity>> = crate::network::localPlayer()
@@ -335,7 +328,6 @@ fn openNamedScreen(message: OpenNamedScreen)
     show(screen, &message.screen, message.window, message.pos, message.data);
 }
 
-// a client that knows screens by name gets the name, an older one the shared sorted index
 pub fn sendScreen(player: &Rc<Entity>, request: OpenRequest, window: i32) -> Result<(), String>
 {
     let named: Identifier = id(OPEN_NAMED_SCREEN);
@@ -406,7 +398,6 @@ fn tick(message: Tick) { game::entity::remote::setServerTick(Some(message.tick))
 
 fn difficulty(message: Difficulty) { SERVER_DIFFICULTY.with(|cell| cell.set(Some(message.value))); }
 
-// what the server sent this client, none before it did or on a server without the channel
 pub fn serverDifficulty() -> Option<i32> { SERVER_DIFFICULTY.with(std::cell::Cell::get) }
 
 pub fn clearDifficulty() { SERVER_DIFFICULTY.with(|cell| cell.set(None)); }
@@ -438,7 +429,7 @@ pub fn sendTick()
     }
 }
 
-// channels the loader itself owns, registered before mods so every modded peer has them
+// must register before mods
 pub fn register()
 {
     let channels: [(&str, Handler); 20] = [
@@ -461,7 +452,7 @@ pub fn register()
         (crate::attach::ATTACHED, clientHandler(crate::attach::received)),
         (crate::blast::BLAST, clientHandler(crate::blast::received)),
         (crate::gamerules::GAMERULES, clientHandler(crate::gamerules::received)),
-        // the content message travels in the handshake, the channel only tells the server this client takes it
+        // the handshake carries the message itself
         (crate::content::served::CONTENT, Rc::new(|_: &Rc<Entity>, _: &[u8]| ())),
     ];
 
@@ -495,7 +486,6 @@ pub fn register()
     crate::media::register();
 }
 
-// sends a loader message to every player near a point of a world, used for sounds and particles from mods
 pub fn broadcastNear<T: Serialize>(channel: &str, world: &Rc<game::world::World>, pos: [f64; 3], message: &T)
 {
     if !crate::side::isServer()
@@ -506,7 +496,6 @@ pub fn broadcastNear<T: Serialize>(channel: &str, world: &Rc<game::world::World>
     super::reach::sphere(&id(channel), world, pos, &wire::encode(message));
 }
 
-// the client let go of the use key, the server's copy of the player lets go too
 pub fn stopUsing(player: &Rc<Entity>)
 {
     if player.world().m_multiplayerWorld.get()

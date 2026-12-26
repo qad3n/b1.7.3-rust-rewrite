@@ -3,7 +3,6 @@ use mod_protocol::spec::ParticleSpec;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-// a mod particle: a beta particle by its spawnParticle name, with the parts the mod changes
 #[derive(Clone)]
 pub struct ParticleKind
 {
@@ -12,12 +11,10 @@ pub struct ParticleKind
     pub m_scale: Option<f32>,
     pub m_lifetime: Option<i32>,
     pub m_gravity: Option<f32>,
-    // a sprite on the particle sheet when the mod ships textures/particle/<name>.png
     pub m_texture: Option<Identifier>,
 }
 
 thread_local! {
-    // mod particles by the name a spawn uses, <modid>:<name>
     static KINDS: RefCell<BTreeMap<String, ParticleKind>> = const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -37,7 +34,6 @@ pub fn register(id: Identifier, spec: ParticleSpec) -> Result<(), String>
     Ok(())
 }
 
-// a mod particle with textures/particle/<name>.png in its mod or a pack draws that sprite, client only
 pub fn requestTextures()
 {
     KINDS.with(|kinds| {
@@ -67,7 +63,6 @@ pub fn requestTextures()
 
 pub fn kind(name: &str) -> Option<ParticleKind> { KINDS.with(|kinds| kinds.borrow().get(name).cloned()) }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     let prefix: String = format!("{owner}:");

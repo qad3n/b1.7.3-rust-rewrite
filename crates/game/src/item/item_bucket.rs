@@ -18,7 +18,6 @@ fn onItemRightClick(
     player: &Rc<Entity>,
 ) -> Option<Rc<ItemStack>>
 {
-    // mods may handle a bucket use first, such as filling from their own fluids
     if crate::hooks::fire(crate::hooks::GameEvent::BucketFill { world, player, stack })
     {
         return Some(Rc::clone(stack));
@@ -45,7 +44,6 @@ fn onItemRightClick(
 
         if isFull == 0
         {
-            // a source of any fluid with a bucket fills it, beta's water and lava included
             let bucket: Option<Rc<Item>> =
                 crate::fluid::of(&world.getBlockMaterial(i, j, k)).and_then(|fluid| Item::byId(fluid.m_bucket.get()));
 

@@ -14,7 +14,6 @@ const IMAGE_DATA_BYTES: i32 = 1048576;
 const MISSING_TEXTURE_SIZE: i32 = 64;
 const MIPMAP_LEVELS: i32 = 4;
 const TILE: i32 = 16;
-// the sheets a texture effect draws into by its tile image number
 const FX_SHEETS: [&str; 2] = ["/terrain.png", "/gui/items.png"];
 
 thread_local! {
@@ -114,7 +113,6 @@ fn unwrapImageByColumns(image: &BufferedImage) -> Rc<BufferedImage>
     Rc::new(bufferedimage)
 }
 
-// a beta texture effect whose tiles a texture pack painted stops so the pack image or animation shows
 fn replaced(fx: &TextureFXFields) -> bool
 {
     let Some(path) = FX_SHEETS.get(fx.m_tileImage.get() as usize)
@@ -200,7 +198,6 @@ impl RenderEngine
 
             TextureKind::Plain(rest) => match game::resources::readBeta(rest)
             {
-                // mod textures under /mods/ come from the mod files, terrain and item sheets get mod sprites painted in
                 None if rest.starts_with("/mods/") => match modloader::play::modAsset(rest)
                 {
                     Some(bytes) => readTextureImage(Some(bytes)),
@@ -280,7 +277,6 @@ impl RenderEngine
             Ok(image) =>
             {
                 self.setupTexture(&image, j);
-                // rewrite: grown mod sheets squeeze v back into the vanilla tile math
                 TextureScale::set(j, modloader::atlas::vScale(path));
                 self.resetFilter(path);
                 j
@@ -677,7 +673,6 @@ impl RenderEngine
                 Ok(image) =>
                 {
                     self.setupTexture(&image, id);
-                    // rewrite: a texture pack change keeps the grown sheet scale
                     TextureScale::set(id, modloader::atlas::vScale(&path));
                     self.resetFilters();
                 }

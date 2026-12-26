@@ -123,7 +123,7 @@ impl SpawnerAnimals
 
             'chunks: for chunkcoordintpair in &eligible
             {
-                // rewrite: a dimension that names its spawns per spot picks the spot first, vanilla keeps its order
+                // vanilla picks the spot last
                 let point: Option<ChunkPosition> = owned.then(|| {
                     Self::getRandomSpawningPointInChunk(
                         world,
@@ -208,7 +208,6 @@ impl SpawnerAnimals
                             continue;
                         }
 
-                        // mod entities in biome spawn lists are created by the loader
                         let Some(entityliving) = crate::hooks::createEntity(spawnEntry.m_entityClass, world)
                             .or_else(|| instantiate(constructorFor(spawnEntry.m_entityClass), world))
                         else
@@ -224,7 +223,6 @@ impl SpawnerAnimals
                             0.0,
                         );
 
-                        // mods may veto or allow a natural spawn
                         if crate::hooks::spawnAllowed(&entityliving, entityliving.getCanSpawnHere())
                         {
                             i2 += 1;
@@ -343,7 +341,6 @@ impl SpawnerAnimals
                     0.0,
                 );
 
-                // mods may veto or allow a natural spawn
                 if !crate::hooks::spawnAllowed(&entityliving, entityliving.getCanSpawnHere())
                 {
                     continue;

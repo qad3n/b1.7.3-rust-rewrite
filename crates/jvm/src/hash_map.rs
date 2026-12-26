@@ -14,7 +14,7 @@ struct Entry<K, V>
     m_next: Option<usize>,
 }
 
-// java.util.HashMap of jdk 6: same bucket spread, head insertion, resize order and iteration order
+// iteration order matches jdk 6
 #[derive(Clone)]
 pub struct JHashMap<K, V>
 {
@@ -267,7 +267,6 @@ impl<K: JavaObject + Clone, V: Clone> Default for JHashMap<K, V>
     fn default() -> Self { Self::new() }
 }
 
-// HashMap.HashIterator detached from the map so the map can change between steps as it can in java
 pub struct HashCursor
 {
     m_next: Option<usize>,
@@ -339,7 +338,6 @@ impl HashCursor
     }
 }
 
-// java.util.HashSet is a HashMap with a shared present value
 #[derive(Clone)]
 pub struct JHashSet<K>
 {

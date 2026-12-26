@@ -4,7 +4,6 @@ use jvm::object::JavaObject;
 use std::path::Path;
 use std::rc::Rc;
 
-// rewrite: a song file a mod streams from a jukebox started offset seconds in
 pub struct Stream<'a>
 {
     pub m_file: &'a Path,

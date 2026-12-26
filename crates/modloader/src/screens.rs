@@ -37,9 +37,7 @@ struct Screens
     m_tooltips: Vec<(usize, Handle)>,
     m_layers: Vec<(usize, Handle)>,
     m_worldRenders: Vec<(usize, Handle)>,
-    // set by the client, runs the world draw lists in its GL state
     m_worldDrawer: Option<Box<dyn Fn(f32)>>,
-    // set by the client, absent on the dedicated server
     m_opener: Option<Opener>,
 }
 
@@ -58,7 +56,6 @@ pub fn byId(id: &Identifier) -> Option<Rc<ScreenType>>
     SCREENS.with(|screens| screens.borrow().m_types.get(id).cloned())
 }
 
-// a slot a screen of the same name marks as output, pipes and other mods put nothing there
 pub fn output(id: &Identifier, slot: i32) -> bool
 {
     SCREENS.with(|screens| {
@@ -70,7 +67,6 @@ pub fn output(id: &Identifier, slot: i32) -> bool
     })
 }
 
-// screen numeric ids are their index in sorted identifier order, the same on every side with the same mods
 pub fn numeric(id: &Identifier) -> Option<i32>
 {
     SCREENS.with(|screens| screens.borrow().m_types.keys().position(|key| key == id).map(|index| index as i32))
@@ -108,7 +104,6 @@ pub fn setWorldDrawer(drawer: Box<dyn Fn(f32)>)
     SCREENS.with(|screens| screens.borrow_mut().m_worldDrawer = Some(drawer));
 }
 
-// every world render handler's ops for this frame, in mod load order
 pub fn worldOps(partial: f32, camera: [f64; 3]) -> Vec<Vec<mod_protocol::abi::ModelOp>>
 {
     let handlers: Vec<(usize, Handle)> = SCREENS.with(|screens| screens.borrow().m_worldRenders.clone());
@@ -135,7 +130,6 @@ pub fn drawWorld(partial: f32)
     });
 }
 
-// lines every tooltip handler adds under the item name, in mod load order
 pub fn tooltipLines(stack: &Rc<ItemStack>) -> Vec<String>
 {
     let handlers: Vec<(usize, Handle)> = SCREENS.with(|screens| screens.borrow().m_tooltips.clone());
@@ -169,7 +163,6 @@ fn overlaysOn(target: &str) -> Vec<(usize, Handle)>
     })
 }
 
-// an overlay filling the container hides every other overlay on the screen
 fn shownOn(target: &str) -> Vec<(usize, Handle)>
 {
     let overlays: Vec<(usize, Handle)> = overlaysOn(target);
@@ -197,7 +190,6 @@ pub fn drawOverlays(target: &str, size: [i32; 2], mouse: [i32; 2]) -> Vec<DrawLi
         .collect()
 }
 
-// the first overlay to take a click keeps it from the screen under it
 pub fn clickOverlays(target: &str, x: i32, y: i32, button: i32) -> bool
 {
     shownOn(target).into_iter().any(|(owner, handler)| {
@@ -216,7 +208,6 @@ fn askOverlay(owner: usize, handler: Handle, op: OverlayOp) -> bool
     matches!(runtime.call(&GuestCall::Overlay { handler, op }), Some(GuestReply::Bool(true)))
 }
 
-// the first overlay to take a key keeps it from the screen under it
 pub fn keyOverlays(target: &str, character: u32, key: i32, hovered: Option<StackData>) -> bool
 {
     shownOn(target)
@@ -229,7 +220,6 @@ pub fn scrollOverlays(target: &str, x: i32, y: i32, delta: i32) -> bool
     shownOn(target).into_iter().any(|(owner, handler)| askOverlay(owner, handler, OverlayOp::Scroll { x, y, delta }))
 }
 
-// whether any overlay covers the point, so the vanilla slot under it is not hovered
 pub fn coverOverlays(target: &str, x: i32, y: i32) -> bool
 {
     shownOn(target).into_iter().any(|(owner, handler)| askOverlay(owner, handler, OverlayOp::Cover { x, y }))
@@ -292,7 +282,6 @@ pub fn call(screen: &ScreenType, op: ScreenOp) -> Option<DrawList>
     }
 }
 
-// true when the screen kept the key, an older guest answers anything else and the vanilla keys run as before
 pub fn key(screen: &ScreenType, character: u32, key: i32) -> bool
 {
     let Some(runtime) = state::modAt(screen.m_mod)
@@ -320,7 +309,6 @@ pub fn drawHuds(partial: f32, width: i32, height: i32) -> Vec<DrawList>
         .collect()
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(modIndex: usize)
 {
     SCREENS.with(|screens| {

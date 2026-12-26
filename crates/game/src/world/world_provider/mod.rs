@@ -43,10 +43,8 @@ pub struct WorldProvider
     pub m_lightBrightnessTable: Field<[f32; 16]>,
     pub m_worldType: Cell<i32>,
     m_colorsSunriseSunset: Field<[f32; 4]>,
-    // rewrite: a mod dimension may be taller than vanilla, players still build only below the build limit
     pub m_height: Cell<i32>,
     pub m_buildLimit: Cell<i32>,
-    // rewrite: a mod dimension may generate from its own seed, as Forge's WorldProvider.getSeed
     pub m_seed: Cell<Option<i64>>,
 }
 
@@ -83,7 +81,6 @@ impl WorldProvider
         self.generateLightBrightnessTable();
     }
 
-    // the registry name of each dimension beta saves, beside its numeric id
     pub const NAMES: [(i32, &'static str); 2] = [(0, "overworld"), (-1, "the_nether")];
 
     pub fn getProviderForDimension(id: i32) -> Rc<Self>
@@ -93,7 +90,6 @@ impl WorldProvider
             -1 => Self::alloc(&WORLD_PROVIDER_HELL),
             0 => Self::alloc(&WORLD_PROVIDER_SURFACE),
             1 => Self::alloc(&WORLD_PROVIDER_SKY),
-            // dimensions registered by mods
             _ => crate::hooks::worldProvider(id).unwrap_or_else(|| jvm::throwable::npe()),
         }
     }

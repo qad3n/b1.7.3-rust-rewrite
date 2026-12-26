@@ -6,11 +6,8 @@ use crate::item::ItemStack;
 use crate::world::World;
 use std::rc::Rc;
 
-// rewrite: 1.7's EntityPlayer item in use, held while the use key is down until it runs out or is let go
-
 pub fn isUsingItem(this: &Entity) -> bool { fields(this).m_itemInUse.with(Option::is_some) }
 
-// ticks the item has been held in use, as getItemInUseDuration
 pub fn itemInUseDuration(this: &Entity) -> i32
 {
     fields(this)
@@ -40,7 +37,6 @@ pub fn clearItemInUse(this: &Entity)
     player.m_itemInUseCount.set(0);
 }
 
-// the use key let go early, the item hears how many ticks were left
 pub fn stopUsingItem(this: &Rc<Entity>)
 {
     if let Some(stack) = fields(this).m_itemInUse.get()
@@ -52,7 +48,6 @@ pub fn stopUsingItem(this: &Rc<Entity>)
     clearItemInUse(this);
 }
 
-// EntityPlayer.onUpdate's item in use, dropped when the held stack changes, finished when its ticks run out
 pub(crate) fn tick(this: &Rc<Entity>)
 {
     let Some(stack) = fields(this).m_itemInUse.get()
@@ -67,7 +62,7 @@ pub(crate) fn tick(this: &Rc<Entity>)
         clearItemInUse(this);
         return;
     }
-    // Forge's onUsingTick hears the count before this tick takes one off
+    // forge onUsingTick sees the count before the decrement
     let count: i32 = fields(this).m_itemInUseCount.get();
     stack.getItem().onUsingItemTick(&stack, this, count);
 
@@ -79,7 +74,7 @@ pub(crate) fn tick(this: &Rc<Entity>)
         return;
     }
 
-    // the side that owns the world finishes the use, a multiplayer client only lets go and waits for its slot
+    // multiplayer clients wait for the server slot
     if this.world().m_multiplayerWorld.get()
     {
         clearItemInUse(this);
@@ -89,7 +84,6 @@ pub(crate) fn tick(this: &Rc<Entity>)
     finish(this, &stack);
 }
 
-// EntityPlayer.onItemUseFinish, what the item gives back takes the stack's slot
 fn finish(this: &Rc<Entity>, stack: &Rc<ItemStack>)
 {
     let world: Rc<World> = this.world();

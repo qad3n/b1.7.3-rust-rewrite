@@ -20,14 +20,12 @@ struct Declared
 #[derive(Default)]
 struct Changes
 {
-    // in the order they were made, each holder and name once per tick
     m_order: Vec<(Holder, Identifier)>,
     m_seen: HashSet<(Holder, Identifier)>,
 }
 
 thread_local! {
     static DECLARED: RefCell<BTreeMap<Identifier, Declared>> = const { RefCell::new(BTreeMap::new()) };
-    // values of the world as a whole that are not saved, and a client's copy of the world's synced values
     static SCRATCH: RefCell<HashMap<(Holder, Identifier), Vec<u8>>> = RefCell::new(HashMap::new());
     static CHANGED: RefCell<Changes> = RefCell::new(Changes::default());
 }
@@ -63,7 +61,6 @@ pub fn declare(owner: &str, name: Identifier, spec: AttachmentSpec) -> Result<()
     Ok(())
 }
 
-// the owner of a synced value may listen for it changing on a side that draws the world
 fn notify(change: AttachmentChange)
 {
     let event: Identifier = attachmentEvent(&change.name);
@@ -144,7 +141,6 @@ fn read(holder: Holder, name: &Identifier, spec: AttachmentSpec) -> Result<Optio
         }
 
         Holder::World if !spec.saved => Ok(scratch(holder, name)),
-        // a client has no save, its copy of the world's values is the one the server sent
         Holder::World if context::mirroring() => Ok(scratch(holder, name)),
         Holder::World => Ok(crate::persist::worldValue(&key)),
     }
@@ -188,7 +184,6 @@ fn write(holder: Holder, name: &Identifier, spec: AttachmentSpec, data: Option<V
     Ok(())
 }
 
-// a tile or chunk keeps its saved values and the ones that only last as long as it does in two maps
 fn slots<'a>(
     saved: &'a RefCell<common::nbt::attachments::Attachments>,
     unsaved: &'a RefCell<common::nbt::attachments::Attachments>,
@@ -210,7 +205,6 @@ fn put(slots: &RefCell<common::nbt::attachments::Attachments>, key: String, data
 
 pub fn fetch(holder: Holder, name: &Identifier) -> Result<Option<Vec<u8>>, String> { read(holder, name, specOf(name)?) }
 
-// a store that changes nothing is dropped here, so a mod may write the same value every tick at no cost to the network
 pub fn store(owner: &str, holder: Holder, name: &Identifier, data: Option<Vec<u8>>) -> Result<(), String>
 {
     let spec: AttachmentSpec = specOf(name)?;
@@ -234,7 +228,6 @@ pub fn store(owner: &str, holder: Holder, name: &Identifier, data: Option<Vec<u8
 
     write(holder, name, spec, data)?;
 
-    // a server sends the change to clients, single player tells the mod itself, both once a tick
     if spec.synced
     {
         queue(holder, name.clone());
@@ -243,7 +236,6 @@ pub fn store(owner: &str, holder: Holder, name: &Identifier, data: Option<Vec<u8
     Ok(())
 }
 
-// the main data blob of a synced mod tile shares the queue under its channel name, so it too goes out once a tick
 fn tileData() -> Identifier { crate::network::sync::tileChannel() }
 
 pub fn tileDataChanged(dimension: i32, pos: BlockPos)
@@ -272,7 +264,6 @@ fn encode(holder: Holder, name: Identifier, data: Option<Vec<u8>>) -> Vec<u8>
     mod_protocol::wire::encode(&AttachmentChange { holder, name, data })
 }
 
-// once a server tick: every synced value that changed goes, as it stands now, to the players who can see its holder
 pub fn flush()
 {
     let changes: Vec<(Holder, Identifier)> = CHANGED.with(|changed| {
@@ -295,7 +286,7 @@ pub fn flush()
             continue;
         }
 
-        // a holder that went away since the change has nobody left to tell
+        // the holder may be gone by now
         let Ok(data) = fetch(holder, &name)
         else
         {
@@ -356,7 +347,6 @@ fn sendSynced(player: &Rc<Entity>, holder: Holder, slots: &RefCell<common::nbt::
     }
 }
 
-// a player who starts seeing a chunk gets the synced values on it and on its tile entities
 pub fn chunkSight(player: &Rc<Entity>, world: &World, chunk: &Chunk)
 {
     let dimension: i32 = context::dimension(world);
@@ -373,7 +363,6 @@ pub fn chunkSight(player: &Rc<Entity>, world: &World, chunk: &Chunk)
     }
 }
 
-// a player who starts seeing an entity, or who just joined and needs its own, gets the entity's synced values
 pub fn entitySight(entity: &Entity, player: &Rc<Entity>)
 {
     let Some(world) = entity.m_worldObj.get()
@@ -389,7 +378,6 @@ pub fn entitySight(entity: &Entity, player: &Rc<Entity>)
     }
 }
 
-// on login, respawn and dimension change a player's client gets the world's synced values and the player's own
 pub fn playerSight(player: &Rc<Entity>)
 {
     if !crate::side::isServer()
@@ -405,7 +393,6 @@ pub fn playerSight(player: &Rc<Entity>)
     entitySight(player, player);
 }
 
-// a client takes the server's value as it is, the rules about who may change what are the server's
 pub fn received(message: AttachmentChange)
 {
     let Ok(spec) = specOf(&message.name)
@@ -415,7 +402,7 @@ pub fn received(message: AttachmentChange)
         return;
     };
 
-    // a tile or entity the client has not built yet is told again when it comes into sight
+    // resent when the holder comes into sight
     if write(message.holder, &message.name, spec, message.data.clone()).is_err()
     {
         crate::log::debug(crate::log::LOADER, &format!("no holder yet for attachment {}", message.name));
@@ -425,7 +412,6 @@ pub fn received(message: AttachmentChange)
     notify(message);
 }
 
-// who declared what, for the registry report
 pub fn declared() -> Vec<(Identifier, String, AttachmentSpec)>
 {
     DECLARED.with(|declared| {
@@ -433,14 +419,12 @@ pub fn declared() -> Vec<(Identifier, String, AttachmentSpec)>
     })
 }
 
-// leaving a world or a server drops what was not saved
 pub fn reset()
 {
     SCRATCH.with(|values| values.borrow_mut().clear());
     CHANGED.with(|changed| *changed.borrow_mut() = Changes::default());
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     DECLARED.with(|declared| declared.borrow_mut().retain(|_, declared| declared.m_owner != owner));

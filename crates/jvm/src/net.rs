@@ -37,7 +37,7 @@ impl Response
 
 fn ioException(class: &'static ThrowableClass, message: String) -> Throwable { Throwable::new(class, Some(message)) }
 
-// http://host[:port]/path split into its parts, the stand-in speaks plain http only like the 2011 endpoints
+// plain http only
 fn splitUrl(url: &str) -> Result<(String, u16, String), Throwable>
 {
     let Some(rest) = url.strip_prefix("http://")
@@ -81,7 +81,6 @@ fn decodeChunked(body: &[u8]) -> Vec<u8>
     out
 }
 
-// one GET with the request headers HttpURLConnection of jdk 6 sends
 fn get(url: &str) -> Result<Response, Throwable>
 {
     let (host, port, path): (String, u16, String) = splitUrl(url)?;
@@ -113,7 +112,7 @@ fn get(url: &str) -> Result<Response, Throwable>
     Ok(Response { m_status: status, m_head: head, m_body: body })
 }
 
-// URL.openStream over HttpURLConnection, an error status throws like jdk 6 getInputStream
+// an error status throws like jdk 6
 pub fn openStream(url: &str) -> Result<Vec<u8>, Throwable>
 {
     let response: Response = get(url)?;
@@ -143,7 +142,7 @@ pub fn openStream(url: &str) -> Result<Vec<u8>, Throwable>
     Ok(response.m_body)
 }
 
-// HttpURLConnection.connect then getResponseCode, which reads the status line without following a redirect
+// does not follow redirects
 pub fn getResponseCode(url: &str) -> Result<i32, Throwable> { Ok(get(url)?.m_status) }
 
 pub fn socketAddressToString(address: &std::net::SocketAddr) -> String

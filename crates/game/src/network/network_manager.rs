@@ -1,7 +1,6 @@
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{self, Packet, PacketInput, PacketOutput};
 use crate::network::packets::{Packet0KeepAlive, Packet250ModPayload, Packet255KickDisconnect};
-// java monitors and null stream errors come from port
 use crate::port::network::{lock, npeError};
 use jvm::debug;
 use jvm::io::{
@@ -43,7 +42,6 @@ type Slot<T> = Arc<Mutex<Option<T>>>;
 
 fn cipherError(message: String) -> Throwable { ioError(&IO, &message) }
 
-// a server side connection may queue this much unprocessed input before it is dropped
 mod limits
 {
     pub const READ_PACKETS: usize = 4096;
@@ -86,7 +84,7 @@ impl Inbox
 
 fn wireSize(packet: &dyn Packet) -> usize { packet.getPacketSize().max(0) as usize + 1 }
 
-// between arming keys and the peer marker only these can still arrive in plaintext and none acts as the player
+// none of these acts as the player
 fn plaintextAllowed(packet: &dyn Packet) -> bool
 {
     packet::matches::<Packet0KeepAlive>(packet) || packet::matches::<Packet255KickDisconnect>(packet)
@@ -95,7 +93,6 @@ fn plaintextAllowed(packet: &dyn Packet) -> bool
 struct SocketInputStream
 {
     m_socket: TcpStream,
-    // set by the read thread right after the peer's secure marker
     m_open: Slot<auth::Opener>,
     m_plain: Vec<u8>,
     m_pos: usize,
@@ -198,7 +195,6 @@ impl InputStream for SocketInputStream
 struct SocketOutputStream
 {
     m_socket: TcpStream,
-    // set by the write thread right after it flushes its own secure marker
     m_seal: Slot<auth::Sealer>,
 }
 
@@ -276,10 +272,9 @@ struct Shared
     m_remoteSocketAddress: Option<std::net::SocketAddr>,
     m_open: Slot<auth::Opener>,
     m_seal: Slot<auth::Sealer>,
-    // armed by the auth handshake, each network thread takes its half at a secure marker
     m_armedOpen: Mutex<Option<auth::Opener>>,
     m_armedSeal: Mutex<Option<auth::Sealer>>,
-    // the stream slots stay locked through blocking reads so state is mirrored here
+    // stream slots stay locked during blocking reads
     m_readSecure: AtomicBool,
     m_writeSecure: AtomicBool,
 }
@@ -350,7 +345,7 @@ impl Shared
 
             if Packet250ModPayload::secureMarker(packet)
             {
-                // the marker leaves in plain text and every byte after it is sealed
+                // everything after the marker is sealed
                 output.flush()?;
 
                 let sealer: auth::Sealer =
@@ -417,7 +412,7 @@ impl Shared
                 TOTAL_READ_SIZE[packet.getPacketId() as usize].fetch_add(packet.getPacketSize() + 1, Ordering::Relaxed);
 
                 let size: usize = wireSize(packet.as_ref());
-                // armSecure holds this lock too so each packet is either queued before its scan or checked here after it
+                // armSecure holds this lock too
                 let mut inbox: std::sync::MutexGuard<'_, Inbox> = lock(&self.m_readPackets);
 
                 if Packet250ModPayload::secureMarker(packet.as_ref())
@@ -433,7 +428,7 @@ impl Shared
                     return Err(ioError(&IO, "plaintext packet after auth"));
                 }
 
-                // rewrite: a vanilla server queues input without limit so a flood could exhaust memory
+                // vanilla queues input without limit
                 if self.m_isServerHandler && inbox.full(size)
                 {
                     return Err(ioError(&IO, "read queue overflow"));
@@ -501,7 +496,7 @@ impl Shared
         self.m_isTerminating.store(true, Ordering::Relaxed);
         *lock(&self.m_terminationReason) = JString::from(reason);
         *lock(&self.m_disconnectReasonArgs) = args;
-        // rust has no Thread.stop so the killer thread only consumes its name
+        // consumes the name of java's killer thread
         jvm::thread::nextName();
         self.m_isRunning.store(false, Ordering::Relaxed);
 
@@ -695,7 +690,7 @@ impl NetworkManager
                 break;
             }
 
-            // rewrite: packets queued behind a shutdown are dropped, a refused login would run world packets with no world
+            // drops packets queued behind a shutdown
             if shared.m_isTerminating.load(Ordering::Relaxed)
             {
                 lock(&shared.m_readPackets).clear();
@@ -730,8 +725,7 @@ impl NetworkManager
 
     pub fn peerTag(&self) -> String { self.remoteIp().map_or_else(|| String::from("unknown peer"), auth::tag) }
 
-    // takes effect only at the next secure marker each way so no packet is ever read with the wrong cipher
-    // false when the peer already sent packets past its proof that could act for it unencrypted
+    // false when unsafe plaintext was already queued
     pub fn armSecure(&self, keys: auth::Keys) -> bool
     {
         let mut inbox: std::sync::MutexGuard<'_, Inbox> = lock(&self.m_shared.m_readPackets);

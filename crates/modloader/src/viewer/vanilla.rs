@@ -1,8 +1,6 @@
-// beta facts the viewer shows that live in game code rather than a table, each row names the code it mirrors so a
-// game change has one place to update here
+// must be updated with the game code
 use super::ANY_DAMAGE;
 
-// block items nobody holds: flowing liquids, fire, technical blocks and the blocks a separate item places
 pub(crate) const HIDDEN: [&str; 22] = [
     "flowing_water",
     "flowing_lava",
@@ -32,11 +30,9 @@ pub(crate) struct Variants
 {
     pub(crate) m_name: &'static str,
     pub(crate) m_count: i32,
-    // one name per damage where beta shares one name or has no lang line, empty where vanilla names each damage
     pub(crate) m_labels: &'static [&'static str],
 }
 
-// vanilla items whose damage values are distinct items or whose name beta never translated
 pub(crate) const VARIANTS: [Variants; 9] = [
     Variants { m_name: "sapling", m_count: 3, m_labels: &["Oak Sapling", "Spruce Sapling", "Birch Sapling"] },
     Variants { m_name: "log", m_count: 3, m_labels: &["Oak Wood", "Spruce Wood", "Birch Wood"] },
@@ -49,7 +45,6 @@ pub(crate) const VARIANTS: [Variants; 9] = [
     Variants { m_name: "dye", m_count: 16, m_labels: &[] },
 ];
 
-// the vanilla spawner keys of living entities, the rest of EntityList are projectiles, drops and vehicles
 pub(crate) const VANILLA_MOBS: [&str; 15] = [
     "Monster",
     "Creeper",
@@ -68,9 +63,9 @@ pub(crate) const VANILLA_MOBS: [&str; 15] = [
     "Wolf",
 ];
 
-// WorldGenDungeons.generate makes 8 picks for each chest
+// picks per chest in WorldGenDungeons.generate
 pub(crate) const DUNGEON_PICKS: i32 = 8;
-// pickCheckLootItem rolls one of 11 outcomes per pick
+// pickCheckLootItem rolls 11 outcomes
 const PICK: f32 = 1.0 / 11.0;
 
 mod note
@@ -81,7 +76,6 @@ mod note
     pub const UNSHEARED: &str = "Only unsheared, in its color";
 }
 
-// a drop beta rolls in code, written out as the viewer shows it
 pub(crate) struct Drop
 {
     pub(crate) m_item: &'static str,
@@ -94,7 +88,7 @@ pub(crate) struct Drop
 
 impl Drop
 {
-    // EntityLiving.dropFewItems drops nextInt(3) of getDropItemId
+    // zero to two as in EntityLiving.dropFewItems
     const fn few(item: &'static str) -> Self { Self::new(item, 0, 2, 1.0) }
 
     const fn new(item: &'static str, min: i32, max: i32, chance: f32) -> Self
@@ -113,7 +107,6 @@ pub(crate) struct Mob
     pub(crate) m_drops: &'static [Drop],
 }
 
-// getDropItemId and the dropFewItems overrides of every vanilla mob that drops anything
 pub(crate) const MOBS: [Mob; 12] = [
     Mob {
         m_key: "Creeper",
@@ -136,7 +129,6 @@ pub(crate) const MOBS: [Mob; 12] = [
     Mob { m_key: "Squid", m_drops: &[Drop::new("dye", 1, 3, 1.0)] },
 ];
 
-// WorldGenDungeons.pickCheckLootItem, the chance of each outcome in one pick
 pub(crate) const DUNGEON_LOOT: [Drop; 12] = [
     Drop::new("saddle", 1, 1, PICK),
     Drop::new("iron_ingot", 1, 4, PICK),

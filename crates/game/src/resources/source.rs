@@ -14,7 +14,6 @@ pub enum Source
 
 impl Source
 {
-    // a folder as it is or a zip file
     pub fn open(path: &Path) -> Result<Self, String>
     {
         if path.is_dir()
@@ -42,7 +41,7 @@ impl Source
             {
                 let entry: zip::read::ZipFile<'_, File> = archive.by_name(name).ok()?;
                 let mut bytes: Vec<u8> = Vec::new();
-                // rewrite: the declared size is not trusted so a forged entry cannot allocate or inflate without bound
+                // the declared size is not trusted
                 entry.take(ENTRY_LIMIT + 1).read_to_end(&mut bytes).ok()?;
 
                 if bytes.len() as u64 > ENTRY_LIMIT
@@ -67,7 +66,7 @@ impl Source
         }
     }
 
-    // file names under a prefix, with forward slashes, sorted so both sides see one order
+    // sorted for the same order on both sides
     pub fn list(&self, prefix: &str) -> Vec<String>
     {
         let mut names: Vec<String> = match self
@@ -99,7 +98,6 @@ impl Source
     }
 }
 
-// an archive name that climbs out with dot dots or starts at a root would land outside the folder it is unpacked to
 fn contained(path: &Path, name: &str) -> bool
 {
     let plain: bool = Path::new(name).components().all(|part| matches!(part, std::path::Component::Normal(_)));

@@ -24,7 +24,6 @@ pub enum Outcome
     Wait,
     Authed(Keys),
     Changed,
-    // a wrong password or invite, counted against the rate limits
     Fail(String),
     Refuse(String),
 }
@@ -42,7 +41,6 @@ enum State
     Done,
 }
 
-// one connection's join, or one player's password change, on the server side
 pub struct Handshake
 {
     m_name: String,
@@ -54,7 +52,7 @@ pub struct Handshake
 
 impl Handshake
 {
-    // op names always need an invite so nobody can register an op account before its owner does
+    // op names always need an invite
     pub fn join(vault: &Vault, name: &str, policy: Registration, op: bool) -> Result<(Self, Message), String>
     {
         let key: String = canonical(name).ok_or("Names may only use letters, digits and underscores (3 to 16)")?;

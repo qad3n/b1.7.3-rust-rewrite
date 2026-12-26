@@ -8,7 +8,6 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-// data files whose conditions or targets need every mod registered first, in the order they were read
 struct Waiting
 {
     m_owner: Owner,
@@ -18,7 +17,6 @@ struct Waiting
 
 thread_local! {
     static WAITING: RefCell<Vec<Waiting>> = const { RefCell::new(Vec::new()) };
-    // the override folder's data files, shown in the mods menu
     static OVERRIDES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -30,7 +28,6 @@ pub fn push(owner: &Owner, name: String, parsed: Parsed)
     WAITING.with(|waiting| waiting.borrow_mut().push(Waiting { m_owner: owner, m_name: name, m_parsed: parsed }));
 }
 
-// config/data holds data/<namespace>/<kind>/<path>.toml of any namespace, read after every mod so it wins
 pub fn loadOverrides(config: &Path) -> Vec<(String, String)>
 {
     let root: std::path::PathBuf = config.join("data");
@@ -69,7 +66,7 @@ pub fn loadOverrides(config: &Path) -> Vec<(String, String)>
     problems
 }
 
-// every mod registered, so conditions can be judged and waiting files applied in their read order
+// must run once every mod registered
 pub fn settle() -> Vec<(String, String)>
 {
     let waiting: Vec<Waiting> = WAITING.with(|waiting| waiting.borrow_mut().drain(..).collect());
@@ -93,7 +90,6 @@ pub fn settle() -> Vec<(String, String)>
     problems
 }
 
-// the first condition that does not hold, none when the file loads
 fn unmet(when: &LoadConditions) -> Option<String>
 {
     let active = |modid: &str| crate::state::byId(modid).is_some_and(|runtime| runtime.isActive());
@@ -117,7 +113,7 @@ fn unmet(when: &LoadConditions) -> Option<String>
         .or_else(|| first(&when.tag_filled, |kind, tag| (!filled(kind, tag)).then(|| format!("#{tag} is empty"))))
 }
 
-// conditions are keyed by registry folder, an unknown folder fails the condition
+// an unknown folder fails the condition
 fn first(
     table: &BTreeMap<String, Vec<Identifier>>,
     check: impl Fn(RegistryKind, &Identifier) -> Option<String>,
@@ -130,7 +126,6 @@ fn first(
     })
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     WAITING.with(|waiting| waiting.borrow_mut().retain(|file| file.m_owner.m_id != owner));

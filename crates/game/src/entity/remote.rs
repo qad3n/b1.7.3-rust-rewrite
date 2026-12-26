@@ -7,24 +7,22 @@ use std::rc::Rc;
 
 mod playback
 {
-    // vanilla's catch up length, used until two updates show how often the server sends this entity
     pub const DEFAULT_INTERVAL: i32 = 3;
-    // the tracker sends nothing while an entity rests so a longer gap says nothing about its send rate
+    // resting entities send no updates
     pub const REST_GAP: i32 = 20;
 }
 
 mod correction
 {
     pub const BLEND_TICKS: i32 = 3;
-    // a predicted entity this far off snaps instead of gliding back
     pub const SNAP_DISTANCE: f64 = 4.0;
 }
 
 mod placement
 {
-    // slabs stairs and rounding lift a box onto the block below it but walls never do
+    // only slabs stairs and rounding lift this far
     pub const STEP_LIMIT: f64 = 0.6;
-    // matches the horizontal slack vanilla gave received positions
+    // vanilla slack for received positions
     pub const BORDER: f64 = 0.03125;
     pub const SETTLE: f64 = 0.01;
 }
@@ -36,7 +34,6 @@ thread_local! {
 
 pub fn tick() { CLIENT_TICK.with(|tick| tick.set(tick.get() + 1)); }
 
-// set by the loader tick channel so samples carry the server tick they were sent on
 pub fn setServerTick(tick: Option<i32>) { SERVER_TICK.with(|cell| cell.set(tick)); }
 
 fn clientTick() -> i32 { CLIENT_TICK.with(Cell::get) }
@@ -80,7 +77,6 @@ impl Pose
     }
 }
 
-// the latest pose the server sent for an entity this client does not simulate and the ticks left to reach it
 #[derive(Default)]
 pub struct Track
 {
@@ -110,7 +106,7 @@ impl Track
         }
     }
 
-    // the entity reaches the new pose just as the server's next update is due, so it never stops or runs ahead
+    // arrives when the next update is due
     pub fn push(&self, pose: Pose)
     {
         let (tick, stamped): (i32, bool) = stamp();
@@ -133,10 +129,9 @@ impl Track
 
     pub fn latest(&self) -> Option<Pose> { self.m_target.get() }
 
-    // vehicles and hooks coast on their own physics once they reach the target, as vanilla did
+    // vehicles and hooks coast after the target
     pub fn playing(&self) -> bool { self.m_target.get().is_some() && self.m_steps.get() > 0 }
 
-    // one tick closer to the target, starting from wherever the entity is now
     pub fn next(&self, this: &Entity) -> Option<Pose> { self.advance(Pose::of(this)) }
 
     fn advance(&self, from: Pose) -> Option<Pose>
@@ -162,7 +157,6 @@ impl Track
         }
     }
 
-    // boats carts and hooks dead reckon with the last velocity once they reach the target
     pub fn setVelocity(&self, this: &Entity, x: f64, y: f64, z: f64)
     {
         self.m_velocity.set([x, y, z]);
@@ -177,7 +171,6 @@ impl Track
         this.m_motionZ.set(z);
     }
 
-    // a predicted entity glides to the server position over a few ticks, false when it is too far off
     pub fn correct(&self, current: [f64; 3], target: [f64; 3]) -> bool
     {
         let error: [f64; 3] = std::array::from_fn(|i| target[i] - current[i]);
@@ -222,14 +215,12 @@ impl Track
     }
 }
 
-// vehicles and hooks play received poses back as they are and restore the velocity the server sent
 pub fn setTarget(this: &Rc<Entity>, x: f64, y: f64, z: f64, yaw: f32, pitch: f32, _steps: i32)
 {
     this.m_remote.push(Pose::new(x, y, z, yaw, pitch));
     this.m_remote.restoreVelocity(this);
 }
 
-// puts an entity at a received pose without letting it sit inside walls
 pub fn place(this: &Rc<Entity>, pose: &Pose)
 {
     let world: Rc<World> = this.world();
@@ -250,7 +241,6 @@ pub fn place(this: &Rc<Entity>, pose: &Pose)
     this.setRotation(pose.m_yaw, pose.m_pitch);
 }
 
-// moves a mob through its own collision so steps sounds and ground state stay as before
 pub fn follow(this: &Rc<Entity>, pose: &Pose)
 {
     let [x, y, z]: [f64; 3] = pose.m_pos;
@@ -263,7 +253,7 @@ pub fn follow(this: &Rc<Entity>, pose: &Pose)
         return;
     }
 
-    // the server path went where this client world disagrees so the server wins once the spot is free
+    // the server position wins once free
     let world: Rc<World> = this.world();
     let target: Rc<AxisAlignedBB> =
         this.m_boundingBox.getOffsetBoundingBox(x - this.posX(), y - this.posY(), z - this.posZ());
@@ -274,7 +264,6 @@ pub fn follow(this: &Rc<Entity>, pose: &Pose)
     }
 }
 
-// how far a box must rise to clear the blocks it overlaps
 fn clearance(this: &Rc<Entity>, world: &Rc<World>, shape: &AxisAlignedBB) -> f64
 {
     let boxes: Rc<JArrayList<Rc<AxisAlignedBB>>> =

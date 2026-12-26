@@ -102,7 +102,7 @@ impl Material
         material
     }
 
-    // a fresh liquid material for a mod fluid, so beta's water and lava checks never see it
+    // beta water and lava checks never match it
     pub fn liquid(color: &Rc<MapColor>) -> Rc<Self>
     {
         Rc::new(Self::new(MaterialKind::Liquid, color).setNoPushMobility())

@@ -14,14 +14,12 @@ use std::rc::Rc;
 pub struct BlockEntry
 {
     pub m_spec: Option<BlockSpec>,
-    // set for the hidden extra ids of a block with more than 16 states, the block and which page of states
     pub m_page: Option<(Identifier, usize)>,
 }
 
 pub struct ItemEntry
 {
     pub m_spec: Option<ItemSpec>,
-    // set for the item form of a block, which shares the block numeric id
     pub m_block: Option<Identifier>,
 }
 
@@ -52,7 +50,6 @@ pub struct DimensionEntry;
 
 pub struct BiomeEntry;
 
-// later recipes for the same output take a numbered suffix in recipe list order
 fn unique(taken: &mut HashMap<String, i32>, name: String) -> String
 {
     let count: &mut i32 = taken.entry(name.clone()).or_insert(0);
@@ -64,10 +61,9 @@ fn unique(taken: &mut HashMap<String, i32>, name: String) -> String
     }
 }
 
-// registries whose numeric ids reach saves or the wire, blocks before items because block items share ids
+// blocks must come before items
 pub const SYNCED_ORDER: [&str; 6] = ["block", "item", "entity", "tile_entity", "dimension", "biome"];
 
-// each registry mirrors a game lookup table, the game arrays stay the hot path caches filled at freeze
 pub struct Registries
 {
     pub m_blocks: Registry<BlockEntry>,
@@ -119,7 +115,6 @@ impl Registries
 
     fn seedBlocksAndItems(&mut self)
     {
-        // the game names its own blocks and items, a row whose object the game did not build is left out
         for (id, name) in Block::NAMES.iter().copied().filter(|(id, _)| Block::byId(*id).is_some())
         {
             self.m_blocks.seed(Identifier::minecraft(name), id, BlockEntry { m_spec: None, m_page: None });
@@ -130,7 +125,7 @@ impl Registries
             self.m_items.seed(Identifier::minecraft(name), numeric, ItemEntry { m_spec: None, m_block: None });
         }
 
-        // a block item whose name a real item already uses, such as the bed block, takes a _block suffix
+        // names a real item uses get _block
         for (id, name) in Block::NAMES.iter().copied()
         {
             if Item::byId(id).is_none()
@@ -190,7 +185,6 @@ impl Registries
         }
     }
 
-    // the item path, with the damage value when a recipe makes a variant such as a dye colour
     fn outputName(&self, item: i32, damage: i32) -> String
     {
         let path: String =
@@ -203,7 +197,6 @@ impl Registries
         }
     }
 
-    // game and loader rows of the named registries, client-only rows such as particles come from the client
     fn seedNamed(&mut self)
     {
         let rows: [(RegistryKind, Vec<String>); 8] = [
@@ -296,7 +289,6 @@ impl Registries
     pub fn itemId(&self, id: &Identifier) -> Option<i32> { self.m_items.numeric(id) }
 }
 
-// java class keys such as PigZombie become pig_zombie
 fn snakeCase(key: &str) -> String
 {
     let mut out: String = String::with_capacity(key.len() + 4);

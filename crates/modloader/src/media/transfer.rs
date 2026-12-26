@@ -19,13 +19,11 @@ pub const CHUNK: &str = "loader:song_chunk";
 mod limits
 {
     pub const CHUNK_BYTES: usize = 32768;
-    // about 2.6 MB a second so a song arrives in seconds without starving the game's own packets
+    // about 2.6 MB a second
     pub const CHUNKS_PER_TICK: usize = 4;
-    // more than the largest song a mod may import so a server cannot grow a download without end
     pub const SONG_BYTES: usize = 128 << 20;
     pub const UPLOADS_PER_PLAYER: usize = 2;
     pub const UPLOADS: usize = 16;
-    // a download with no chunk for this long is asked for again by the next jukebox
     pub const STALL: std::time::Duration = std::time::Duration::from_secs(30);
 }
 
@@ -49,18 +47,15 @@ struct Upload
     m_next: usize,
 }
 
-// what a player's song request turns into on the server
 #[derive(Debug)]
 pub enum Admit
 {
-    // the player already gets this song, its upload starts over so a client that lost track catches up
     Restart(usize),
     Share(Rc<[u8]>),
     Read,
     Refuse,
 }
 
-// a jukebox on this client waiting for its song
 pub struct Waiter
 {
     pub m_dimension: i32,
@@ -76,17 +71,14 @@ struct Download
     m_heard: Instant,
 }
 
-// what a chunk from the server did to its download
 pub enum Arrival
 {
     Partial,
-    // a chunk of a song not asked for or of an upload this client already gave up
     Ignored,
     Complete(Vec<u8>, Vec<Waiter>),
     Dropped(String, Vec<Waiter>),
 }
 
-// the songs this client is fetching and the jukeboxes waiting on them, cleared when it leaves a server or world
 #[derive(Default)]
 pub struct Downloads
 {
@@ -120,7 +112,6 @@ pub fn register()
 
 fn id(name: &str) -> Identifier { Identifier::parse(name).expect("loader channel names are valid identifiers") }
 
-// a client lacking the song asks the server for it and starts it once the last chunk is in
 pub fn play(world: &Rc<World>, pos: BlockPos, song: Song) -> Result<(), String>
 {
     if let Some(file) = local(world, &song.hash)
@@ -146,7 +137,6 @@ pub fn play(world: &Rc<World>, pos: BlockPos, song: Song) -> Result<(), String>
     Ok(())
 }
 
-// the client left its server or world, or the game quits, so every song is asked for afresh next time
 pub fn reset()
 {
     DOWNLOADS.with(|downloads| *downloads.borrow_mut() = Downloads::default());
@@ -155,7 +145,6 @@ pub fn reset()
 
 impl Downloads
 {
-    // true when the song must be asked for, false while a download that still hears from the server brings it
     pub fn ask(&mut self, hash: &str, now: Instant) -> bool
     {
         let live: bool = self.m_active.get(hash).is_some_and(|download| now - download.m_heard < limits::STALL);
@@ -169,14 +158,12 @@ impl Downloads
         true
     }
 
-    // one wait per jukebox, a disc put in again replaces only its own
     pub fn wait(&mut self, waiter: Waiter)
     {
         self.m_waiting.retain(|waiting| waiting.m_dimension != waiter.m_dimension || waiting.m_pos != waiter.m_pos);
         self.m_waiting.push(waiter);
     }
 
-    // drops the download and hands back the jukeboxes that waited on it
     pub fn fail(&mut self, hash: &str) -> Vec<Waiter>
     {
         self.m_active.remove(hash);
@@ -194,7 +181,7 @@ impl Downloads
             return Arrival::Ignored;
         };
 
-        // chunk zero starts a download over and later chunks must follow in order
+        // chunk zero starts a download over
         if chunk.index == 0
         {
             download.m_bytes.clear();
@@ -250,7 +237,6 @@ impl Download
     }
 }
 
-// one upload per player and song, a few per player and in all, and the bytes of a song read once for everyone
 pub fn admit<'a>(active: impl Iterator<Item = (i32, &'a str, &'a Rc<[u8]>)>, player: i32, hash: &str) -> Admit
 {
     let mut mine: usize = 0;
@@ -296,7 +282,6 @@ fn local(world: &World, hash: &str) -> Option<PathBuf>
     Some(super::songPath(&dir, hash)).filter(|path| path.is_file())
 }
 
-// every listener counts from the same world time so all hear the same moment
 fn start(world: &World, pos: BlockPos, song: &Song, file: &Path)
 {
     let offset: f32 = (world.getWorldTime() - song.start) as f32 / TICKS_PER_SECOND;
@@ -354,7 +339,6 @@ pub fn sendChunks() { UPLOADS.with(|uploads| uploads.borrow_mut().retain_mut(Upl
 
 impl Upload
 {
-    // false once every chunk went out or the player left
     fn send(&mut self) -> bool
     {
         let total: u32 = u32::try_from(self.m_bytes.len().div_ceil(limits::CHUNK_BYTES)).unwrap_or(u32::MAX);
@@ -426,7 +410,7 @@ fn received(chunk: Chunk)
     }
 }
 
-// the disc may have come out while the song was on its way
+// the disc may be out by now
 fn resume(waiter: &Waiter, path: &Path)
 {
     let Some(world) = context::world(waiter.m_dimension)

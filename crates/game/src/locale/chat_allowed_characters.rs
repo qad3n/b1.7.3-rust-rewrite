@@ -11,7 +11,7 @@ fn getAllowedCharacters() -> String
 {
     let mut s: String = String::new();
 
-    // the allowed chat characters are game rules so texture packs never change them
+    // texture packs must never change these
     let Some(mut stream) = crate::resources::readJar("/font.txt").map(jvm::io::ByteArrayInputStream::new)
     else
     {

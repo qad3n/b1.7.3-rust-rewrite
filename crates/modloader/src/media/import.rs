@@ -8,16 +8,14 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-// yt-dlp takes this prefix as a search, the first hit short enough is kept
 const SEARCH: &str = "ytsearch5:";
-// youtube's stereo aac track that the game decodes itself so no ffmpeg is needed
+// stereo aac that needs no ffmpeg
 const FORMATS: &str = "140/bestaudio[acodec^=mp4a.40.2][audio_channels<=2]";
-// yt-dlp exits with this once it reached max downloads
 const ENOUGH_DOWNLOADED: i32 = 101;
-// most sites give an artist or uploader with a title even when their audio is locked
+// locked sites often still give a title
 const YT_DLP_FAILED: &str = "yt-dlp failed: ";
 const NAME_TEMPLATE: &str = "%(artist,uploader|)s %(track,title)s";
-// the generic extractor fetches any page so only sites yt-dlp knows by name are opened
+// the generic extractor would fetch any page
 const EXTRACTORS: &str = "default,-generic";
 
 const WORK_PREFIX: &str = ".import-";
@@ -26,7 +24,6 @@ const SONG: &str = "song.ogg";
 const SECONDS_PER_MINUTE: i32 = 60;
 const STDOUT: &str = "stdout.txt";
 const STDERR: &str = "stderr.txt";
-// a whole import with every download attempt and the encode
 const JOB_TIME: Duration = Duration::from_secs(300);
 const POLL: Duration = Duration::from_millis(100);
 
@@ -38,7 +35,6 @@ struct Job
     m_work: PathBuf,
 }
 
-// what the game thread shares with an import to stop it, the helper process included
 pub struct Control
 {
     m_cancelled: AtomicBool,
@@ -53,7 +49,6 @@ impl Control
         Self { m_cancelled: AtomicBool::new(false), m_deadline: Instant::now() + time, m_child: Mutex::new(None) }
     }
 
-    // kills the helper at once so it stops even when the game exits right after
     pub fn cancel(&self)
     {
         self.m_cancelled.store(true, Ordering::Relaxed);
@@ -63,7 +58,6 @@ impl Control
         }
     }
 
-    // why the import must stop, asked between its stages
     pub fn check(&self) -> Result<(), String>
     {
         if self.m_cancelled.load(Ordering::Relaxed)
@@ -79,7 +73,6 @@ impl Control
         Ok(())
     }
 
-    // the helper's exit, or the reason it was killed first
     pub fn wait(&self, child: Child) -> Result<ExitStatus, String>
     {
         *self.child() = Some(child);
@@ -132,7 +125,6 @@ thread_local! {
     static NEXT: Cell<i32> = const { Cell::new(1) };
 }
 
-// the download and the encode run off the game thread and the game thread polls the result
 pub fn start(dir: PathBuf, cache: PathBuf, text: String, limit: MediaLimit) -> i32
 {
     let id: i32 = NEXT.with(|next| next.replace(next.get() + 1));
@@ -155,7 +147,6 @@ pub fn start(dir: PathBuf, cache: PathBuf, text: String, limit: MediaLimit) -> i
     id
 }
 
-// true when the import was running, its helper is dead once this returns
 pub fn cancel(id: i32) -> bool
 {
     let job: Option<Job> = JOBS.with(|jobs| {
@@ -173,7 +164,6 @@ pub fn cancel(id: i32) -> bool
     true
 }
 
-// the world closed or the game quits, so no helper outlives it and no work folder stays behind
 pub fn reset()
 {
     let jobs: Vec<Job> = JOBS.with(|jobs| std::mem::take(&mut *jobs.borrow_mut()));
@@ -190,7 +180,6 @@ fn stop(job: &Job)
     crate::log::info(crate::log::LOADER, &format!("song import {} stopped", job.m_id));
 }
 
-// work folders of imports that no longer run, left by a crash or a kill
 fn sweep(dir: &Path)
 {
     let Ok(entries) = std::fs::read_dir(dir)
@@ -291,7 +280,6 @@ fn fetch(
     Ok(MediaInfo { hash, title, seconds, bytes: size })
 }
 
-// a youtube link downloads as is, any other link becomes a search for the song it names and plain text is a search
 fn target(program: &Path, work: &Path, text: &str, control: &Control) -> Result<String, String>
 {
     if !super::page::isLink(text)
@@ -299,7 +287,7 @@ fn target(program: &Path, work: &Path, text: &str, control: &Control) -> Result<
         return Ok(format!("{SEARCH}{text}"));
     }
 
-    // the name lookup runs here and not on the game thread
+    // must stay off the game thread
     super::page::check(text)?;
 
     if super::page::youtube(text)
@@ -337,7 +325,7 @@ fn named(program: &Path, work: &Path, link: &str, control: &Control) -> Result<S
     Ok(name)
 }
 
-// youtube refuses a download now and then and lets the same one through a moment later
+// youtube refuses a download now and then
 fn retried(
     program: &Path,
     work: &Path,
@@ -366,7 +354,7 @@ fn retried(
     }
 }
 
-// yt-dlp prints the title and length before the download and the file path after it
+// title and length then the file path
 fn download(
     program: &Path,
     work: &Path,
@@ -399,7 +387,7 @@ fn download(
     Ok((title.trim().to_owned(), seconds, PathBuf::from(path.trim())))
 }
 
-// the helper writes to files so a full pipe never stalls it, the answer is its standard output
+// a full pipe would stall the helper
 fn output(command: &mut Command, work: &Path, control: &Control) -> Result<String, String>
 {
     let stdout: PathBuf = work.join(STDOUT);

@@ -24,7 +24,6 @@ pub struct GuiTextField
     m_cursorCounter: Cell<i32>,
     pub m_isFocused: Cell<bool>,
     pub m_isEnabled: Cell<bool>,
-    // shows one star per character for password entry
     pub m_masked: Cell<bool>,
     m_parentGuiScreen: Rc<GuiScreen>,
 }
@@ -102,7 +101,6 @@ impl GuiTextField
         if isAllowedCharacter(chr)
             && (text.length() < self.m_maxStringLength.get() || self.m_maxStringLength.get() == 0)
         {
-            // port appendChar appends one utf16 unit like java string concat with a char
             self.m_text.set(text::appendChar(&text, chr));
         }
     }

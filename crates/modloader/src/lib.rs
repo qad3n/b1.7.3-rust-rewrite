@@ -76,7 +76,6 @@ thread_local! {
 
 pub fn paths() -> Option<LoaderPaths> { PATHS.with(|paths| paths.get().cloned()) }
 
-// each binary calls this once at startup with its game directory
 pub fn bootstrap(root: &Path)
 {
     let paths: LoaderPaths = LoaderPaths::under(root);
@@ -88,7 +87,7 @@ pub fn bootstrap(root: &Path)
         );
     }
 
-    // set before loading, config files read while mods register and freeze come from these folders
+    // must be set before loading
     PATHS.with(|slot| slot.set(paths.clone()).ok());
     lifecycle::load(&paths);
 }

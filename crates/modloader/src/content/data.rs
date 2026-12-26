@@ -7,7 +7,7 @@ use mod_protocol::spec::{BlockSpec, ItemSpec, RecipeSpec, WorldgenSpec};
 use std::cell::RefCell;
 
 thread_local! {
-    // worldgen applies after freeze, when block ids exist
+    // applied after freeze when block ids exist
     static PENDING_WORLDGEN: RefCell<Vec<(String, Identifier, WorldgenSpec)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -17,7 +17,6 @@ pub fn read(source: &mut Source, name: &str) -> Result<String, String>
     String::from_utf8(bytes).map_err(|_| format!("{name} is not UTF-8"))
 }
 
-// the mod a data file came from, the override folder has no mod and may not add content that runs mod code
 pub struct Owner
 {
     pub m_id: String,
@@ -32,7 +31,6 @@ impl Owner
     }
 }
 
-// files that name content other mods add, or that set conditions, wait until every mod registered
 fn waits(file: &DataFile) -> bool
 {
     matches!(
@@ -45,7 +43,6 @@ fn waits(file: &DataFile) -> bool
     )
 }
 
-// one parsed data file goes to the registry it names
 pub fn apply(owner: &Owner, file: DataFile) -> Result<(), String>
 {
     let modId: &str = &owner.m_id;
@@ -193,7 +190,7 @@ pub fn registerRecipe(id: Identifier, owner: &str, spec: RecipeSpec) -> Result<(
     })
 }
 
-// the feature's identifier seeds its random, so adding or removing other mods never moves its ores
+// the identifier seeds the feature's random
 pub fn registerWorldgen(owner: &str, id: Identifier, spec: WorldgenSpec)
 {
     PENDING_WORLDGEN.with(|list| list.borrow_mut().push((owner.to_owned(), id, spec)));
@@ -204,7 +201,7 @@ pub fn takeWorldgen() -> Vec<(String, Identifier, WorldgenSpec)>
     PENDING_WORLDGEN.with(|list| list.borrow_mut().drain(..).collect())
 }
 
-// data content registers before the mod code runs, so code can look it up
+// must run before the mod code
 pub fn load(owner: &Owner, source: &mut Source) -> Vec<String>
 {
     let mut problems: Vec<String> = Vec::new();
@@ -238,7 +235,6 @@ pub fn load(owner: &Owner, source: &mut Source) -> Vec<String>
     problems
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     PENDING_WORLDGEN.with(|list| list.borrow_mut().retain(|(queued, ..)| queued != owner));

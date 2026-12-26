@@ -10,14 +10,12 @@ use std::time::Instant;
 
 mod probes;
 
-// console and op tools for checking ported content without a client: generate terrain, map it, read columns
 pub const COMMAND: &str = "loader";
 const TEMPLATE_FOLDER: &str = "texturepacks/vanilla_template";
 const USAGE: &str = "loader gen <dim> <chunkX> <chunkZ> <radius> | map <dim> <chunkX> <chunkZ> <radius> <file.png> | column <dim> <x> <z> | tp <player> <dim> <x> <y> <z> [yaw pitch] | fill <dim> <x1> <y1> <z1> <x2> <y2> <z2> <block[key=value,...]> | use <player> <item> <x> <y> <z> <face> | entities <dim> | summon <dim> <entity> <x> <y> <z> | slot <dim> <x> <y> <z> <slot> <item|air> [count] [damage] | tile <dim> <x> <y> <z> | slice <dim> <x|z> <at> <from> <to> <file.png> | interact <player> <entity> | close <player> | container <player> <slot> | spawns <dim> <monster|creature|water> <x> <y> <z> | structures <dim> | structure <dim> <x> <y> <z> | locate <dim> <structure> <x> <z> [radius] | texturepack export [folder] | features | rows <kind> [mod] | states <block> | mods | give <player> <item|air> <slot> [count] [damage] | tick <dim> <x> <y> <z> <update|neighbour|display> | drops <dim> <x> <y> <z> <radius> [all] | hurt <dim> <entity> <amount> [player] | entity <dim> <entity> | recipes | assets | tool <block> | item <item> | tag <kind> <tag> | heal <player> | inventory <player>";
 
 mod map
 {
-    // height shading spans this many blocks either side of the middle of the world
     pub const SHADE_SPAN: f32 = 64.0;
     pub const MIN_SHADE: f32 = 0.45;
     pub const VOID: u32 = 0x000000;
@@ -47,8 +45,7 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
     context::world(dimension).ok_or_else(|| format!("dimension {dimension} is not loaded on this side"))
 }
 
-// loads every chunk in the square, which generates and populates the inner ones; prepareChunk loads where a
-// dedicated server's getChunk would hand back its empty stand in
+// dedicated getChunk may return an empty stand in
 fn generate(world: &World, centerX: i32, centerZ: i32, radius: i32) -> usize
 {
     let provider: Rc<dyn IChunkProvider> = world.chunkProvider();
@@ -89,7 +86,6 @@ fn topColor(world: &World, x: i32, z: i32) -> u32
     map::VOID
 }
 
-// a path an op typed, kept inside the game or server folder
 fn inside(path: &str) -> Result<PathBuf, String>
 {
     let relative: &Path = Path::new(path);
@@ -133,7 +129,6 @@ fn writeMap(world: &World, centerX: i32, centerZ: i32, radius: i32, path: &Path)
     Ok(format!("wrote {size}x{size} map of blocks {originX},{originZ} to {}", path.display()))
 }
 
-// a block's map color, glowing blocks drawn brighter so lit stone stands out in a slice
 fn blockColor(world: &World, x: i32, y: i32, z: i32) -> u32
 {
     let id: i32 = world.getBlockId(x, y, z);
@@ -155,7 +150,6 @@ fn blockColor(world: &World, x: i32, y: i32, z: i32) -> u32
     }
 }
 
-// a vertical cut through the world along x or z, top of the world at the top of the image
 fn slice(world: &World, args: &[String]) -> Result<String, String>
 {
     let axis: &str = args.get(2).map(String::as_str).ok_or(USAGE)?;
@@ -182,7 +176,6 @@ fn slice(world: &World, args: &[String]) -> Result<String, String>
     Ok(format!("wrote {width}x{height} slice at {axis}={at} to {}", path.display()))
 }
 
-// what one natural spawn attempt at the spot may pick, from the dimension's spawn list handler or its biome
 fn spawns(world: &Rc<World>, args: &[String]) -> Result<String, String>
 {
     let kind: EnumCreatureType = match args.get(2).map(String::as_str)
@@ -294,7 +287,6 @@ fn column(world: &World, x: i32, z: i32) -> String
     }
 }
 
-// a block by name with its named state, the numeric id when nothing names it
 fn stateName(id: i32, meta: i32) -> String
 {
     let Some(state) = crate::states::describe(id, meta)
@@ -307,7 +299,7 @@ fn stateName(id: i32, meta: i32) -> String
     format!("{}[{}]", state.block, values.join(","))
 }
 
-// ns:path or ns:path[key=value,...], the state syntax the column listing prints
+// state properties are optional as in ns:path[key=value]
 fn parseState(text: &str) -> Result<mod_protocol::abi::StateData, String>
 {
     let (name, values): (&str, &str) = match text.split_once('[')
@@ -339,7 +331,6 @@ fn namedPlayer(name: &str) -> Result<Rc<game::entity::Entity>, String>
         .ok_or_else(|| format!("no player named {name}"))
 }
 
-// puts an item in the player's hand and uses it on a block face, the same path a right click takes on the server
 fn useItem(args: &[String]) -> Result<String, String>
 {
     let name: &String = args.get(1).ok_or(USAGE)?;
@@ -366,7 +357,6 @@ fn useItem(args: &[String]) -> Result<String, String>
     Ok(format!("{name} used {id} on {x} {y} {z} face {face}: used {used}, now holding {held}"))
 }
 
-// right clicks an entity as a player would, the server side of the interaction
 fn interact(args: &[String]) -> Result<String, String>
 {
     let name: &String = args.get(1).ok_or(USAGE)?;
@@ -378,7 +368,6 @@ fn interact(args: &[String]) -> Result<String, String>
     Ok(format!("{name} interacted with {id}: {handled}"))
 }
 
-// one slot of the screen a player has open, as this side holds it
 fn openSlot(args: &[String]) -> Result<String, String>
 {
     let name: &String = args.get(1).ok_or(USAGE)?;
@@ -404,7 +393,6 @@ fn openSlot(args: &[String]) -> Result<String, String>
     })
 }
 
-// sends a player to any loaded dimension through the same queued move mods use
 fn teleport(args: &[String]) -> Result<String, String>
 {
     let name: &String = args.get(1).ok_or(USAGE)?;
@@ -422,7 +410,6 @@ fn teleport(args: &[String]) -> Result<String, String>
     Ok(format!("sending {name} to dimension {dimension} at {pos:?}"))
 }
 
-// places a box of one block by registry name, for building test setups from the console
 fn fill(world: &Rc<World>, args: &[String]) -> Result<String, String>
 {
     let corners: Vec<i32> = (2..8).map(|index| number(args, index)).collect::<Result<_, _>>()?;
@@ -474,7 +461,6 @@ fn inventoryTile(world: &World, args: &[String]) -> Result<Rc<game::tileentity::
         .ok_or_else(|| format!("no inventory at {x} {y} {z}"))
 }
 
-// fills one slot of a mod tile entity, for feeding machines from the console
 fn slot(world: &World, args: &[String]) -> Result<String, String>
 {
     let tile: Rc<game::tileentity::TileEntity> = inventoryTile(world, args)?;
@@ -495,10 +481,8 @@ fn slot(world: &World, args: &[String]) -> Result<String, String>
     Ok(format!("slot {index} set to {count} {name}"))
 }
 
-// lists an inventory's slots with their components, and mod data and attachments
 fn tile(world: &World, args: &[String]) -> Result<String, String>
 {
-    // any tile answers with its data, an inventory also with its slots
     let [x, y, z]: [i32; 3] = [number(args, 2)?, number(args, 3)?, number(args, 4)?];
     let tile: Rc<game::tileentity::TileEntity> =
         world.getBlockTileEntity(x, y, z).ok_or_else(|| format!("no tile entity at {x} {y} {z}"))?;
@@ -548,7 +532,6 @@ fn entities(world: &World) -> String
     format!("loaded [{}] players [{}]", loaded.join("; "), players.join("; "))
 }
 
-// writes the vanilla files as a modern texture pack folder to start a pack from
 fn texturePack(args: &[String]) -> Result<String, String>
 {
     if args.get(1).map(String::as_str) != Some("export")

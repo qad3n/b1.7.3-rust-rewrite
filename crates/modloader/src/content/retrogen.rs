@@ -4,7 +4,6 @@ use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-// the chunk attachment listing the stable keys of every feature that ran in the chunk
 const RECORD: &str = "loader:features";
 
 thread_local! {
@@ -23,7 +22,6 @@ fn write(chunk: &Rc<Chunk>, keys: &BTreeSet<i64>)
     chunk.setChunkModified();
 }
 
-// a populated chunk remembers which features it got, so a feature added later can be run there once
 pub fn record(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let keys: BTreeSet<i64> =
@@ -39,7 +37,6 @@ pub fn record(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     write(&chunk, &done);
 }
 
-// a loaded chunk that was populated without a feature loader.toml lists under [retrogen] gets it now
 pub fn backfill(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let wanted: Vec<Identifier> = RETROGEN.with(|cell| cell.get_or_init(super::features::retrogen).clone());
@@ -49,7 +46,7 @@ pub fn backfill(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     }
 
     let chunk: Rc<Chunk> = world.getChunkFromChunkCoords(chunkX, chunkZ);
-    // populate writes into the next chunks east and south, so those must exist as they did for populate
+    // populate writes into chunks east and south
     let ready: bool = chunk.m_isTerrainPopulated.get()
         && world.chunkExists(chunkX + 1, chunkZ)
         && world.chunkExists(chunkX, chunkZ + 1)

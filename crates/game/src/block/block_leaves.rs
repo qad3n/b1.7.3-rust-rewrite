@@ -46,7 +46,7 @@ fn colorMultiplier(_this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, 
     ColorizerFoliage::getFoliageColor(d, d2)
 }
 
-// beta keeps the check decay flag in bit 8, a mod's leaves may keep it in a named state the loader knows
+// beta check decay flag is bit 8
 fn decayStride(block: i32) -> i32
 {
     const CHECK_DECAY: i32 = 8;
@@ -56,7 +56,6 @@ fn decayStride(block: i32) -> i32
 
 pub fn decaying(block: i32, meta: i32) -> bool { meta / decayStride(block) % 2 == 1 }
 
-// the metadata with the check decay flag set
 pub fn marked(block: i32, meta: i32) -> i32
 {
     if decaying(block, meta)
@@ -77,7 +76,7 @@ fn cleared(block: i32, meta: i32) -> i32
     meta - decayStride(block)
 }
 
-// a leaf of any mod starts checking whether a log still holds it, false when it is no leaf or already checks
+// false when no leaf or already checking
 pub fn beginDecay(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
 {
     let block: i32 = world.getBlockId(x, y, z);
@@ -107,7 +106,6 @@ fn onBlockRemoval(_this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
             for l in -b0..=b0
             {
                 let i1: i32 = world.getBlockId(x + j, y + k, z + l);
-                // rewrite: mod leaves are flagged for decay like vanilla leaves
                 if tags::has(Tag::Leaves, i1)
                 {
                     let j1: i32 = world.getBlockMetadata(x + j, y + k, z + l);
@@ -148,7 +146,6 @@ fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, _rand
                 for n9 in -n3..=n3
                 {
                     let n8: i32 = world.getBlockId(x + n2, y + n10, z + n9);
-                    // rewrite: mod logs keep leaves alive and mod leaves carry the distance
                     blocks[at(n2, n10, n9)] = if tags::has(Tag::Logs, n8)
                     {
                         0

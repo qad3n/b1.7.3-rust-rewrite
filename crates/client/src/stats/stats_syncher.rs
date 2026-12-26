@@ -55,7 +55,6 @@ fn readStatsText(file: &Path) -> Option<String>
 {
     match std::fs::read(file)
     {
-        // port helpers decode in the platform charset and split lines like FileReader with readLine
         Ok(bytes) => Some(text::readLines(&text::decodePlatform(&bytes)).concat()),
 
         Err(error) =>

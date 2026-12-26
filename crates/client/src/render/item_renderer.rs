@@ -317,7 +317,6 @@ impl ItemRenderer
                 GL11::glScalef(1.0, 1.0, 1.0);
                 GL11::glTranslatef(5.6, 0.0, 0.0);
                 GL11::glScalef(1.0, 1.0, 1.0);
-                // the java (RenderPlayer) cast runs in port because Render has no subclass types to downcast
                 let renderplayer: Rc<Render> =
                     castToRenderPlayer(RenderManager::instance().getEntityRenderObject(&player));
                 render_player::drawFirstPersonHand(&renderplayer);
@@ -356,7 +355,6 @@ impl ItemRenderer
             GL11::glRotatef(59.0, 0.0, 0.0, 1.0);
             GL11::glRotatef((-65 * k) as f32, 0.0, 1.0, 0.0);
             GL11::glScalef(1.0, 1.0, 1.0);
-            // the java (RenderPlayer) cast runs in port because Render has no subclass types to downcast
             let renderplayer: Rc<Render> = castToRenderPlayer(RenderManager::instance().getEntityRenderObject(player));
             render_player::drawFirstPersonHand(&renderplayer);
             GL11::glPopMatrix();
@@ -609,7 +607,6 @@ impl ItemRenderer
     pub fn onItemUsed(&self) { self.m_equippedProgress.set(0.0); }
 }
 
-// rewrite: ItemRenderer.renderItemInFirstPerson for a bow drawn in use, it tilts back, trembles and stretches
 fn bowPull(player: &Rc<Entity>, stack: &Rc<ItemStack>, tickDelta: f32)
 {
     const BOW: i32 = 4;

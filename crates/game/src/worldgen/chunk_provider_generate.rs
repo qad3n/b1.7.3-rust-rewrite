@@ -30,7 +30,6 @@ pub struct ChunkProviderGenerate
     m_generatedTemperatures: Field<Option<Vec<f64>>>,
 }
 
-// everything provideChunk makes blocks with except the world, so a terrain worker can hold its own copy
 pub(crate) struct Terrain
 {
     m_rand: Random,
@@ -55,7 +54,7 @@ pub(crate) struct Terrain
     m_depthNoiseBuffer: Field<Option<Vec<f64>>>,
 }
 
-// a worker's terrain with its own biome source, only valid where the world uses the vanilla one
+// only valid with the vanilla biome source
 struct SurfaceSource
 {
     m_terrain: Terrain,
@@ -94,10 +93,10 @@ impl ChunkProviderGenerate
         })
     }
 
-    // blocks a worker made ahead, its random state carried over as if this generator had made them
+    // carries the worker's random state over
     fn prefetched(&self, world: &World, manager: &WorldChunkManager, chunkX: i32, chunkZ: i32) -> Option<Vec<i8>>
     {
-        // worker threads know only beta's biomes, so mod overworld biomes keep generation on this thread
+        // worker threads know only beta biomes
         if manager.m_class.m_name != WORLD_CHUNK_MANAGER.m_name || crate::hooks::overworldBiomes()
         {
             return None;
@@ -902,7 +901,7 @@ impl IChunkProvider for ChunkProviderGenerate
 
         populateDecorations(world, rand, &biome, i, j);
         populateSnow(world, &self.m_generatedTemperatures, i, j);
-        // mod ores and features generate after vanilla with their own random so vanilla terrain is unchanged
+        // mod features must not touch vanilla random
         crate::hooks::populate(&self.world(), chunkX, chunkZ);
         setFallInstantly(false);
     }

@@ -81,7 +81,6 @@ impl Gui
         GL11::glDisable(3042);
     }
 
-    // rewrite: a container background as the gui sheets paint it with rounded corners at any size
     pub fn drawPanel(&self, x: i32, y: i32, width: i32, height: i32)
     {
         let (w, h): (i32, i32) = (width, height);

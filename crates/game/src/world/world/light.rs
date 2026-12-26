@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 fn outside(x: i32, z: i32) -> bool { x < -32000000 || z < -32000000 || x >= 32000000 || z > 32000000 }
 
-// one cell's light reads with its own chunk looked up once since reads load and unload no chunks
+// valid while no chunks load or unload
 pub(crate) struct LightReader<'a>
 {
     m_world: &'a World,
@@ -22,7 +22,6 @@ impl<'a> LightReader<'a>
         Self { m_world: world, m_chunk: world.loadedChunk(x >> 4, z >> 4), m_chunkX: x >> 4, m_chunkZ: z >> 4 }
     }
 
-    // blockExists for a cell in the reader's own chunk
     pub(crate) fn loaded(&self, y: i32) -> bool { self.m_chunk.is_some() && y >= 0 && y < self.m_world.height() }
 
     fn local(&self, x: i32, y: i32, z: i32) -> Option<&Rc<Chunk>>

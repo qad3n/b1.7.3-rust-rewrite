@@ -23,7 +23,6 @@ fn registering() -> Result<(), String>
     }
 }
 
-// data other content reads, such as tags, loot and machine recipes, may still be added while setup runs
 fn loading() -> Result<(), String>
 {
     match state::phase()
@@ -45,7 +44,6 @@ fn resolve(kind: RegistryKind, id: &Identifier) -> Option<i32>
         RegistryKind::Recipe => registries.m_recipes.numeric(id),
         RegistryKind::Biome => registries.m_biomes.numeric(id),
         RegistryKind::Dimension => registries.m_dimensions.numeric(id),
-        // the named registries have no numeric ids
         _ => None,
     })
 }
@@ -55,7 +53,6 @@ fn nameOf(kind: RegistryKind, numeric: i32) -> Option<Identifier>
     registry::with(|registries| match kind
     {
         RegistryKind::Block if numeric == crate::states::AIR_BLOCK => Some(Identifier::minecraft(AIR)),
-        // a hidden state page id answers with the block it extends
         RegistryKind::Block => registries
             .m_blocks
             .byNumeric(numeric)
@@ -72,7 +69,6 @@ fn nameOf(kind: RegistryKind, numeric: i32) -> Option<Identifier>
 
 fn registryError(error: RegistryError) -> String { error.to_string() }
 
-// registration, lookups and loader queries, anything else goes on to the world handler
 pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostReply, Box<HostCall>>
 {
     let owner: String = runtime.id().to_owned();
@@ -304,7 +300,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
 
         HostCall::Worldgen(WorldgenRequest::RegisterWorldgen { name, spec }) =>
         {
-            // abi 2 never checked the name, one outside the namespace still registers under the block's path
+            // abi 2 never checked the name
             let fallback: Result<Identifier, String> =
                 Identifier::new(&owner, &format!("worldgen/{}", spec.block.path())).map_err(|error| error.to_string());
             unit(registering().and(runtime.own(&name).or(fallback)).map(|id| data::registerWorldgen(&owner, id, spec)))

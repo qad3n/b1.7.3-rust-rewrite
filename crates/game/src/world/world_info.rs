@@ -24,7 +24,7 @@ pub struct WorldInfo
     m_rainTime: Cell<i32>,
     m_thundering: Cell<bool>,
     m_thunderTime: Cell<i32>,
-    // the time of day minus the world time, apart only once a frozen day lets them drift
+    // time of day minus world time
     m_dayOffset: Cell<i64>,
     m_rules: Field<Rc<GameRules>>,
 }
@@ -136,7 +136,6 @@ impl WorldInfo
         nbt.setInteger("thunderTime", self.m_thunderTime.get());
         nbt.setBoolean("thundering", self.m_thundering.get());
 
-        // beta has one clock, so a save whose day never stopped keeps the vanilla keys only
         if self.m_dayOffset.get() != 0
         {
             nbt.setLong("DayTime", self.getDayTime());
@@ -166,7 +165,6 @@ impl WorldInfo
 
     pub fn rules(&self) -> Rc<GameRules> { self.m_rules.get() }
 
-    // every dimension of a save reads and changes the same rules
     pub fn shareRules(&self, other: &Self) { self.m_rules.set(other.rules()); }
 
     pub fn getSizeOnDisk(&self) -> i64 { self.m_sizeOnDisk.get() }

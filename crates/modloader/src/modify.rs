@@ -9,7 +9,6 @@ use std::cell::{RefCell, RefMut};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-// a field a block change can write, by name and whether a change sets it
 struct FieldRow
 {
     m_name: &'static str,
@@ -26,7 +25,6 @@ const FIELDS: [FieldRow; 7] = [
     FieldRow { m_name: "tool", m_present: |spec| spec.tool.is_some() },
 ];
 
-// a block's or item's values before any change, so a server's changes can be taken back on leaving it
 #[derive(Clone, Copy)]
 enum Original
 {
@@ -40,13 +38,11 @@ enum Original
     },
 }
 
-// both modify lists, what a server sends a client in place of the client's own
 pub type ModifyWire = (Vec<(String, BlockModifySpec)>, Vec<(String, ItemModifySpec)>);
 
 #[derive(Default)]
 struct State
 {
-    // owner and change in the order mods registered them, which is load order
     m_blocks: Vec<(String, BlockModifySpec)>,
     m_spawns: Vec<(String, SpawnModifySpec)>,
     m_items: Vec<(String, ItemModifySpec)>,
@@ -75,13 +71,12 @@ pub fn queueSpawn(owner: &str, spec: SpawnModifySpec)
     STATE.with(|state| state.borrow_mut().m_spawns.push((owner.to_owned(), spec)));
 }
 
-// the class name natural spawning keys entries by, vanilla mobs use their java class and mod mobs their identifier
+// java class or mod identifier per spawn entry
 thread_local! {
-    // spawn entries hold their entity class as a static name, built once per entity
+    // leaked once per entity
     static CLASSES: RefCell<HashMap<Identifier, &'static str>> = RefCell::new(HashMap::new());
 }
 
-// a spawn list handler's answer as spawn entries, unknown entities and empty weights left out with a warning
 pub fn spawnEntries(entries: &[mod_protocol::abi::SpawnEntry]) -> Vec<SpawnListEntry>
 {
     entries
@@ -112,7 +107,7 @@ fn cachedClass(entity: &Identifier) -> Option<&'static str>
     Some(class)
 }
 
-// the entity a spawn entry's class names, Entity<save key> for vanilla and the identifier for mods
+// vanilla classes are Entity<save key>
 pub fn spawnEntity(class: &str) -> Option<Identifier>
 {
     if let Some(saveKey) = class.strip_prefix("Entity")
@@ -166,7 +161,7 @@ fn applySpawn(biome: &BiomeGenBase, class: &'static str, spec: &SpawnModifySpec)
     }
 }
 
-// vanilla biomes after the loader adds mod mobs, in load order so a later mod overrides an earlier one
+// must run after the loader adds mod mobs
 pub fn applySpawns()
 {
     STATE.with(|state| {
@@ -193,7 +188,7 @@ pub fn applySpawns()
     });
 }
 
-// a mod biome gets the changes that name it when its biome object is built
+// must run when the biome is built
 pub fn applySpawnsTo(biome: &BiomeGenBase, id: &Identifier)
 {
     STATE.with(|state| {
@@ -230,7 +225,6 @@ fn blockOriginal(block: &Block) -> Original
     }
 }
 
-// every changed block and item gets its first recorded values back
 fn revert(originals: &mut BTreeMap<(bool, i32), Original>)
 {
     for ((_, numeric), original) in std::mem::take(originals)
@@ -266,7 +260,6 @@ pub fn snapshot() -> ModifyWire
     STATE.with(|state| (state.borrow().m_blocks.clone(), state.borrow().m_items.clone()))
 }
 
-// a modded server's changes stand in for the client's own until it disconnects
 pub fn replace(wire: ModifyWire)
 {
     STATE.with(|state| {
@@ -350,7 +343,7 @@ fn applyBlock(block: Rc<Block>, spec: &BlockModifySpec, tools: &mut HashMap<i32,
     }
 }
 
-// runs after every content build, so modded targets rebuilt at new ids get their changes again
+// must run after every content build
 pub fn apply()
 {
     STATE.with(|state| {
@@ -364,7 +357,6 @@ pub fn apply()
 
         for (owner, spec) in &state.m_blocks
         {
-            // the state pages of a block are the same block and take the same change
             let ids: Vec<i32> = crate::registry::with(|registries| crate::states::blockIds(registries, &spec.target));
             let blocks: Vec<Rc<Block>> = ids.into_iter().filter_map(crate::host::context::blockById).collect();
             if blocks.is_empty()
@@ -384,7 +376,7 @@ pub fn apply()
 
             for block in blocks
             {
-                // mod blocks are built afresh on every content build, only vanilla ones keep a changed value
+                // mod blocks are rebuilt every time
                 if spec.target.isVanilla()
                 {
                     remember(&mut state.m_originals, true, block.m_blockID, || blockOriginal(&block));
@@ -435,7 +427,6 @@ pub fn tool(block: i32) -> Option<ToolSpec> { STATE.with(|state| state.borrow().
 
 pub fn conflicts() -> Vec<String> { STATE.with(|state| state.borrow().m_conflicts.clone()) }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     STATE.with(|state| {

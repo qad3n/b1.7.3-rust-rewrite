@@ -12,7 +12,6 @@ use std::rc::Rc;
 
 struct Hooks;
 
-// the game reaches mods only through these, installed once and only when mods exist
 impl LoaderHooks for Hooks
 {
     fn fire(&self, event: game::hooks::GameEvent<'_>) -> bool { crate::gameevents::fire(event) }
@@ -58,7 +57,7 @@ impl LoaderHooks for Hooks
 
     fn populate(&self, world: &Rc<World>, chunkX: i32, chunkZ: i32)
     {
-        // a mod canopy grown block by block would take the light queue thousands of updates a chunk
+        // canopies would flood the light queue
         world.skyBatch(|| {
             content::worldgen::populate(world, chunkX, chunkZ);
             content::features::populate(world, chunkX, chunkZ);

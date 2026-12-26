@@ -84,7 +84,6 @@ pub(crate) fn updateRiderPosition(this: &Rc<Entity>)
     rider.setPosition(this.posX(), this.posY() + seat(this) + rider.getYOffset(), this.posZ());
 }
 
-// mods may seat riders higher or lower than the mount's own getMountedYOffset
 pub fn seat(this: &Rc<Entity>) -> f64 { crate::hooks::seat(this).unwrap_or_else(|| this.getMountedYOffset()) }
 
 pub(crate) fn getMountedYOffset(this: &Rc<Entity>) -> f64 { this.m_height.get() as f64 * 0.75 }

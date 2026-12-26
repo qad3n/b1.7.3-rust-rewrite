@@ -1,4 +1,4 @@
-# versioned hook catalog, a released contract never changes, a changed one gets a new version and the old keeps firing
+# released contracts never change and always keep firing
 
 [[hook]]
 name = "solid_side"

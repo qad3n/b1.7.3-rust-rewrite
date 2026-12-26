@@ -219,7 +219,7 @@ impl IChunkProvider for ChunkProviderLoadOrGenerate
             };
             self.setSlot(k, Some(Rc::clone(&chunk)));
 
-            // rewrite: mods observe a generated chunk once it is stored so reading it does not generate it again
+            // must run after the chunk is stored
             if generated
             {
                 crate::hooks::fire(crate::hooks::GameEvent::ChunkGenerate {

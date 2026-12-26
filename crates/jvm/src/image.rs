@@ -10,7 +10,6 @@ const READ_CHUNK: usize = 8192;
 
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
-// java.awt.Color as the ARGB int it carries
 pub struct Color;
 
 impl Color
@@ -19,7 +18,6 @@ impl Color
     pub const BLACK: i32 = 0xFF000000u32 as i32;
 }
 
-// java.awt.image.BufferedImage held as ARGB ints, the layout TYPE_INT_ARGB stores and getRGB returns
 pub struct BufferedImage
 {
     m_width: i32,
@@ -80,7 +78,6 @@ impl BufferedImage
         self.m_pixels.borrow_mut()[index] = rgb;
     }
 
-    // getRGB(int, int, int, int, int[], int, int)
     pub fn getRGBRegion(
         &self,
         startX: i32,
@@ -101,13 +98,12 @@ impl BufferedImage
         }
     }
 
-    // the int array behind getRaster().getDataBuffer()
     pub fn rasterData(&self) -> RefMut<'_, Vec<i32>> { self.m_pixels.borrow_mut() }
 
     pub fn getGraphics(&self) -> Graphics<'_> { Graphics { m_target: self, m_color: Color::BLACK } }
 }
 
-// the java2d alpha tables of AlphaMath.c the SrcOver blits round through
+// java2d alpha tables from AlphaMath.c
 struct AlphaTables
 {
     m_mul8: Vec<[u8; 256]>,
@@ -152,7 +148,6 @@ fn alphaTables() -> &'static AlphaTables
 
 fn channel(pixel: u32, shift: u32) -> u32 { (pixel >> shift) & 0xFF }
 
-// IntArgb onto IntArgb with AlphaComposite.SrcOver
 fn srcOver(src: i32, dst: i32) -> i32
 {
     let src: u32 = src as u32;
@@ -190,7 +185,6 @@ fn srcOver(src: i32, dst: i32) -> i32
     ((resA << 24) | (res[0] << 16) | (res[1] << 8) | res[2]) as i32
 }
 
-// java.awt.Graphics over a BufferedImage, as far as the game draws with it
 pub struct Graphics<'a>
 {
     m_target: &'a BufferedImage,
@@ -213,7 +207,7 @@ impl Graphics<'_>
         }
     }
 
-    // the stand-in has no fonts, so text is left out of the image
+    // draws nothing without fonts
     pub fn drawString(&self, _text: &str, _x: i32, _y: i32) {}
 
     pub fn drawImage(&self, image: &BufferedImage, x: i32, y: i32) -> bool
@@ -251,7 +245,7 @@ pub struct ImageIO;
 
 impl ImageIO
 {
-    // null when no reader takes the stream, IIOException when the png reader fails, the stream stays open
+    // null when no reader takes the stream
     pub fn read<S: InputStream>(input: Option<&mut S>) -> IoResult<Option<BufferedImage>>
     {
         let Some(input) = input
@@ -284,7 +278,6 @@ impl ImageIO
             .map_err(|error| io::ioError(&IIO, &format!("Error reading PNG image data: {error}")))
     }
 
-    // the game ships 8 bit rgba and palette pngs, expanded these give the ARGB ImageIO's getRGB reports
     fn decodePng(bytes: &[u8]) -> Result<BufferedImage, png::DecodingError>
     {
         let mut decoder: png::Decoder<&[u8]> = png::Decoder::new(bytes);
@@ -310,7 +303,6 @@ impl ImageIO
         Ok(BufferedImage::fromPixels(frame.width as i32, frame.height as i32, pixels))
     }
 
-    // the png writer, false for any other format name like a missing ImageWriter
     pub fn write(image: &BufferedImage, formatName: &str, output: &std::path::Path) -> IoResult<bool>
     {
         if !formatName.eq_ignore_ascii_case("png")

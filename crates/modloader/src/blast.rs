@@ -10,8 +10,7 @@ use std::rc::Rc;
 
 pub const BLAST: &str = "loader:blast";
 
-// a postcard BlockPos takes at most three five byte varints and the rest of a Blast fits the headroom so a list cut
-// to this stays under what a client takes and the cells left out still reach it as block changes
+// cells left out still arrive as block changes
 mod cells
 {
     const BYTES: usize = 15;
@@ -19,7 +18,6 @@ mod cells
     pub const MAX: usize = (mod_protocol::wire::limits::CLIENTBOUND_MAX - HEADROOM) / BYTES;
 }
 
-// what Packet60Explosion carries, for an explosion the loader ran in place of World.newExplosion
 #[derive(Serialize, Deserialize)]
 pub struct Blast
 {
@@ -29,9 +27,6 @@ pub struct Blast
     pub blocks: Vec<BlockPos>,
 }
 
-// what mods need to run their own explosions the way Explosion does: ray strength per block, taking a block out
-// with its explosion callback, and how much of an entity a blast point sees
-
 fn world(dimension: i32) -> Result<Rc<World>, String>
 {
     context::world(dimension).ok_or_else(|| format!("dimension {dimension} is not loaded"))
@@ -39,7 +34,6 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
 
 fn resistance(block: i32) -> f32 { context::blockById(block).map_or(0.0, |block| block.getExplosionResistance(None)) }
 
-// Explosion.doExplosionB for one block, with the caller's drop chance instead of vanilla's 0.3
 fn blast(world: &Rc<World>, pos: BlockPos, chance: f32) -> Result<(), String>
 {
     let Some(block) = Block::byId(world.getBlockId(pos.x, pos.y, pos.z))
@@ -62,7 +56,7 @@ fn density(world: &Rc<World>, from: [f64; 3], id: i32) -> Result<f32, String>
     Ok(world.getBlockDensity(&point, &entity.m_boundingBox))
 }
 
-// a whole explosion run here, a ray pass over thousands of blocks would overrun a guest call's time budget
+// a guest call would overrun its time budget
 fn explode(world: &Rc<World>, at: [f64; 3], power: f32, drop: f32, damage: f32, fire: bool) -> Result<(), String>
 {
     let explosion: Rc<Explosion> = Explosion::new(world, None, at[0], at[1], at[2], power);
@@ -80,7 +74,7 @@ fn explode(world: &Rc<World>, at: [f64; 3], power: f32, drop: f32, damage: f32, 
     Ok(())
 }
 
-// WorldServer.newExplosion sends the blast to players within 64 blocks, this path has to do the same
+// sent within 64 blocks like WorldServer.newExplosion
 fn announce(world: &Rc<World>, explosion: &Explosion, at: [f64; 3], power: f32)
 {
     let blocks: Vec<BlockPos> = explosion
@@ -101,7 +95,6 @@ fn announce(world: &Rc<World>, explosion: &Explosion, at: [f64; 3], power: f32)
     crate::network::reach::sphere(&crate::network::loader::id(BLAST), world, at, &bytes);
 }
 
-// NetClientHandler.handleExplosion: the client clears the blocks it was told and plays the sound and particles
 pub fn received(message: Blast)
 {
     let Some(world) = context::world(message.world)

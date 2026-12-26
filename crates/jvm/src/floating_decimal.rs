@@ -1,4 +1,4 @@
-// sun.misc.FloatingDecimal and FDBigInt of jdk 6u26, decompiled from rt.jar because src.zip leaves sun.* out
+// ported from the decompiled jdk 6u26 rt.jar
 
 use crate::throwable::{self, NUMBER_FORMAT};
 
@@ -2043,7 +2043,6 @@ fn hexDigit(c: u16) -> Option<i64>
     ch.to_digit(16).map(|digit| digit as i64)
 }
 
-// a hand matcher for HexFloatPattern ([-+])?0[xX](((hex+)\.?)|((hex*)\.(hex+)))[pP]([-+])?(digit+)[fFdD]?
 fn parseHexString(text: &[u16]) -> FloatingDecimal
 {
     let len: usize = text.len();

@@ -9,7 +9,6 @@ pub enum HookKind
 {
     Event,
     Component,
-    // save and load sites where the loader names blocks and items and keeps per mod data
     Storage,
 }
 

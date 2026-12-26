@@ -4,10 +4,8 @@ use mod_protocol::spec::FluidContainerSpec;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-// a peer listing this channel takes the content message while it joins
 pub const CONTENT: &str = "loader:content";
 
-// what a server's content is beyond numeric ids: names to check against and stores the client mirrors
 #[derive(Serialize, Deserialize)]
 pub struct Served
 {
@@ -20,13 +18,13 @@ pub struct Served
     pub modify: crate::modify::ModifyWire,
 }
 
-// sounds and vanilla particles only exist on the client, so they never take part in the check
+// sounds and vanilla particles are client only
 fn checked(kind: RegistryKind) -> bool
 {
     !kind.numbered() && !matches!(kind, RegistryKind::Particle | RegistryKind::Sound)
 }
 
-// content of client-only and server-only mods exists on one side by design
+// one sided mods exist on one side only
 fn shared(id: &Identifier) -> bool
 {
     crate::state::byId(id.namespace())
@@ -72,7 +70,6 @@ fn differences(label: &str, server: &[Identifier], own: &[Identifier], problems:
     problems.extend(own.iter().filter(|id| !server.contains(id)).map(|id| format!("{label} {id} not on the server")));
 }
 
-// every name the server and this client disagree on, a client that differs cannot follow the server's content
 pub fn mismatches(server: &Served) -> Vec<String>
 {
     let mut problems: Vec<String> = Vec::new();
@@ -97,7 +94,6 @@ pub fn mismatches(server: &Served) -> Vec<String>
     problems
 }
 
-// the server's stores stand in for the client's own until it disconnects
 pub fn apply(server: Served)
 {
     super::custom::replaceSynced(server.custom);

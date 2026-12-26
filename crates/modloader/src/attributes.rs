@@ -54,7 +54,7 @@ pub fn set(
     Ok(())
 }
 
-// writing the max health field from before api 1.27 becomes an added modifier on the beta 20
+// max health field from before api 1.27
 pub fn setMaxHealth(entity: &Rc<Entity>, health: i32)
 {
     let Some(living) = entity.m_ext.living()
@@ -78,7 +78,7 @@ pub fn setMaxHealth(entity: &Rc<Entity>, health: i32)
     syncOwn(entity);
 }
 
-// a save from before spec health raised max health can hold other modifiers but not this one
+// older saves can lack this modifier
 pub fn keepMaxHealth(entity: &Rc<Entity>, health: i32)
 {
     let missing: bool = entity
@@ -101,7 +101,6 @@ pub fn remove(entity: &Rc<Entity>, attribute: &Identifier, modifier: &Identifier
     Ok(())
 }
 
-// a player's client moves the player and draws its hearts and armor, so it needs that player's modifiers
 pub fn syncOwn(entity: &Rc<Entity>)
 {
     if !crate::side::isServer() || !entity.instanceOf("EntityPlayer")

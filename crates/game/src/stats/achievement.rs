@@ -43,13 +43,13 @@ impl Achievement
         StatBase::new(0x500000 + id, statName, StatBase::NUMBER_FORMATTER, StatExt::Achievement(achievement))
     }
 
-    // a stat that only carries a mod achievement's title and icon to beta's toast, never registered or saved
+    // toast carrier that is never registered or saved
     pub fn display(title: String, description: String, icon: Rc<ItemStack>) -> Rc<StatBase>
     {
         Self::placed(title, description, icon, [0, 0], None)
     }
 
-    // a mod achievement on the map, never registered so beta's list and display bounds never see it
+    // never registered and hidden from beta's display bounds
     pub fn placed(
         title: String,
         description: String,

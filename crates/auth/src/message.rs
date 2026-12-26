@@ -28,7 +28,7 @@ pub enum Message
     Ke1(Vec<u8>),
     Ke2(Vec<u8>),
     Ke3(Vec<u8>),
-    // the sender switches its writer to the session cipher right after this message
+    // sender encrypts everything after this message
     Secure,
     Result(String),
 }

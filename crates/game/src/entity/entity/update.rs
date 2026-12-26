@@ -157,7 +157,6 @@ pub(crate) fn addVelocity(this: &Rc<Entity>, dx: f64, dy: f64, dz: f64)
 
 pub(crate) fn applyEntityCollision(this: &Rc<Entity>, entity: &Rc<Entity>)
 {
-    // java compares references here and either side may be null
     if sameObject(entity.m_riddenByEntity.get().as_ref(), Some(this))
         || sameObject(entity.m_ridingEntity.get().as_ref(), Some(this))
     {
@@ -217,7 +216,6 @@ pub(crate) fn handleWaterMovement(this: &Rc<Entity>) -> bool
     let world: Rc<World> = this.world();
     let mut wet: bool = world.handleMaterialAcceleration(&bb, Material::water(), this);
 
-    // mod fluids that act like water push and wet entities too
     fluid::eachModded(FluidStyle::Water, |fluid| {
         wet |= world.handleMaterialAcceleration(&bb, Rc::clone(&fluid.m_material), this);
     });

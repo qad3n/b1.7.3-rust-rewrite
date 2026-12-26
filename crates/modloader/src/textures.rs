@@ -2,7 +2,6 @@ use std::cell::{RefCell, RefMut};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-// textures mods draw at runtime, argb pixels by texture name, a new version each time a mod sends them
 #[derive(Clone)]
 pub struct Dynamic
 {

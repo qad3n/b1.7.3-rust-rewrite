@@ -16,7 +16,6 @@ fn boolean(value: bool) -> GLboolean { if value { 1 } else { 0 } }
 
 fn offset(pointer: i64) -> *const c_void { pointer as usize as *const c_void }
 
-// constants keep lwjgl's names, the game passes the values the java compiler inlined
 impl GL11
 {
     pub const GL_ZERO: i32 = 0;
@@ -103,7 +102,6 @@ impl GL11
     pub const GL_TEXTURE_COORD_ARRAY: i32 = 0x8078;
 }
 
-// buffer arguments start at the buffer position and cover its remaining elements, as lwjgl passes them
 impl GL11
 {
     pub fn glAlphaFunc(func: i32, reference: f32)
@@ -114,7 +112,7 @@ impl GL11
     pub fn glBindTexture(target: i32, texture: i32)
     {
         glCall!(BindTexture(target as GLenum, texture as u32));
-        // rewrite: tall mod texture sheets rescale v through the texture matrix
+        // rescales v for tall mod sheets
         super::texture_scale::TextureScale::bound(texture);
     }
 
@@ -181,7 +179,6 @@ impl GL11
         glCall!(ColorPointer(size, kind as GLenum, stride, pointer.address()));
     }
 
-    // glColorPointer(int, int, int, long) into the bound buffer object
     pub fn glColorPointerOffset(size: i32, kind: i32, stride: i32, pointer: i64)
     {
         glCall!(ColorPointer(size, kind as GLenum, stride, offset(pointer)));
@@ -279,7 +276,7 @@ impl GL11
             return None;
         }
 
-        // SAFETY: a non null glGetString result is a nul terminated string the driver owns
+        // SAFETY: glGetString returns a driver owned nul terminated string
         let text: &CStr = unsafe { CStr::from_ptr(text as *const c_char) };
         Some(text.to_string_lossy().into_owned())
     }
@@ -309,7 +306,6 @@ impl GL11
     pub fn glMatrixMode(mode: i32)
     {
         glCall!(MatrixMode(mode as GLenum));
-        // rewrite: remembered so a texture bind can restore the caller's matrix mode
         super::texture_scale::TextureScale::matrixMode(mode);
     }
 
@@ -333,7 +329,6 @@ impl GL11
         glCall!(NormalPointer(Self::GL_BYTE as GLenum, stride, pointer.address()));
     }
 
-    // glNormalPointer(int, int, long) into the bound buffer object
     pub fn glNormalPointerOffset(kind: i32, stride: i32, pointer: i64)
     {
         glCall!(NormalPointer(kind as GLenum, stride, offset(pointer)));
@@ -394,7 +389,6 @@ impl GL11
         glCall!(TexCoordPointer(size, Self::GL_FLOAT as GLenum, stride, pointer.address()));
     }
 
-    // glTexCoordPointer(int, int, int, long) into the bound buffer object
     pub fn glTexCoordPointerOffset(size: i32, kind: i32, stride: i32, pointer: i64)
     {
         glCall!(TexCoordPointer(size, kind as GLenum, stride, offset(pointer)));
@@ -466,7 +460,6 @@ impl GL11
         glCall!(VertexPointer(size, Self::GL_FLOAT as GLenum, stride, pointer.address()));
     }
 
-    // glVertexPointer(int, int, int, long) into the bound buffer object
     pub fn glVertexPointerOffset(size: i32, kind: i32, stride: i32, pointer: i64)
     {
         glCall!(VertexPointer(size, kind as GLenum, stride, offset(pointer)));

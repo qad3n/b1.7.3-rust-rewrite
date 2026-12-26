@@ -13,11 +13,9 @@ pub mod colors
     pub const YELLOW: &str = "\x1b[33m";
     pub const GREY: &str = "\x1b[90m";
     pub const RESET: &str = "\x1b[0m";
-    // info keeps the terminal's own foreground so light themes stay readable
     pub const PLAIN: &str = "";
 }
 
-// B173_LOG picks the lowest level the console shows, the log file keeps every level
 const CONSOLE_LEVEL_VAR: &str = "B173_LOG";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -42,7 +40,6 @@ impl Level
     pub fn intValue(&self) -> i32 { self.m_value }
 }
 
-// the enclosing function as the compiler names it, read lazily by the formatter
 #[macro_export]
 macro_rules! function {
     () => {{
@@ -90,7 +87,6 @@ macro_rules! trace
     ($($arg:tt)+) => { $crate::logThrown!($crate::logging::Level::TRACE, None, $($arg)+) };
 }
 
-// where a record was logged from, macros name their function, methods their file and library code its module
 #[derive(Clone, Copy)]
 enum Site
 {
@@ -302,7 +298,6 @@ impl Logger
     pub fn trace(&self, message: &str) { self.log(Level::TRACE, message, None); }
 }
 
-// libraries that log through the log crate land in a named logger, only targets listed here show below warnings
 struct Bridge
 {
     m_logger: &'static Logger,
@@ -340,7 +335,6 @@ impl log::Log for Bridge
     fn flush(&self) {}
 }
 
-// the one game logger, every crate logs through it
 pub fn logger() -> &'static Logger { &MINECRAFT }
 
 pub fn bridge(logger: &'static Logger, targets: &'static [&'static str])
@@ -350,7 +344,7 @@ pub fn bridge(logger: &'static Logger, targets: &'static [&'static str])
     let bridge: &'static Bridge = BRIDGE.get_or_init(|| Bridge { m_logger: logger, m_targets: targets });
     match log::set_logger(bridge)
     {
-        // trace stays off so cranelift never builds its per instruction records
+        // trace stays off for cranelift
         Ok(()) => log::set_max_level(log::LevelFilter::Debug),
         Err(error) => logger.warning(&format!("library logging stays off: {error}")),
     }
@@ -380,7 +374,7 @@ fn consoleLevel() -> Level
     }
 }
 
-// a call site file like crates/client/src/client/minecraft/run.rs reads as client::client::minecraft::run
+// crates/client/src/client/minecraft/run.rs becomes client::client::minecraft::run
 fn modulePath(file: &str) -> String
 {
     let file: String = file.replace('\\', "/");
@@ -404,7 +398,7 @@ fn modulePath(file: &str) -> String
     path
 }
 
-// client::minecraft::run::<impl client::Minecraft>::run::{{closure}}::here reads as client::minecraft::run::Minecraft::run
+// impl blocks become their type name
 fn functionPath(raw: &str) -> String
 {
     let mut path: Vec<String> = Vec::new();
@@ -423,7 +417,7 @@ fn functionPath(raw: &str) -> String
     path.join("::")
 }
 
-// splits on :: outside of angle brackets
+// ignores separators inside angle brackets
 fn topSegments(raw: &str) -> Vec<&str>
 {
     let mut segments: Vec<&str> = Vec::new();
@@ -456,7 +450,6 @@ fn topSegments(raw: &str) -> Vec<&str>
     segments
 }
 
-// the bare type name of an impl block, trait impls name the type after for
 fn implType(inner: &str) -> String
 {
     let target: &str = inner.rsplit_once(" for ").map_or(inner, |(_, target)| target);
@@ -464,7 +457,6 @@ fn implType(inner: &str) -> String
     name.split('<').next().unwrap_or(name).to_owned()
 }
 
-// ansi colour only for a real terminal, piped output and NO_COLOR stay plain
 pub fn paint(color: &str, text: &str) -> String
 {
     static COLORED: OnceLock<bool> = OnceLock::new();
@@ -482,7 +474,6 @@ pub fn paint(color: &str, text: &str) -> String
     format!("{color}{body}{}{newlines}", colors::RESET)
 }
 
-// load timing for log lines, milliseconds under a second and seconds above
 pub fn took(started: Instant) -> String
 {
     let elapsed: Duration = started.elapsed();

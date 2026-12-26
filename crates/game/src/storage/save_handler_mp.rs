@@ -11,7 +11,7 @@ impl ISaveHandler for SaveHandlerMP
 
     fn checkSessionLock(&self) {}
 
-    // java returns null here and rust throws the npe its caller would hit
+    // java returns null and its caller throws
     fn getChunkLoader(&self, _provider: &Rc<WorldProvider>) -> Rc<dyn IChunkLoader> { jvm::throwable::npe() }
 
     fn saveWorldInfoAndPlayer(&self, _info: &Rc<WorldInfo>, _players: &[Rc<Entity>]) {}

@@ -8,7 +8,6 @@ use std::cell::{Cell, RefCell, RefMut};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-// beta numbers a mod fluid takes unless its spec sets its own
 mod defaults
 {
     pub const WATER_TICKS: i32 = 5;
@@ -19,14 +18,11 @@ mod defaults
 }
 
 thread_local! {
-    // mod fluids by identifier, their blocks and bucket resolved to numbers on every content build
     static SPECS: RefCell<BTreeMap<Identifier, FluidSpec>> = const { RefCell::new(BTreeMap::new()) };
-    // every item that holds a fluid, vanilla buckets first
     static CONTAINERS: RefCell<Vec<FluidContainerSpec>> = RefCell::new(vanillaContainers());
 }
 
 const BUCKET: i32 = 1000;
-// a container row's full_meta that takes any damage
 const ANY_DAMAGE: i32 = -1;
 
 fn vanillaContainers() -> Vec<FluidContainerSpec>
@@ -68,7 +64,6 @@ thread_local! {
     static OWN_CONTAINERS: crate::stash::Stash<Vec<FluidContainerSpec>> = const { crate::stash::Stash::new() };
 }
 
-// a modded server's containers stand in for the client's own until it disconnects
 pub fn replaceContainers(containers: Vec<FluidContainerSpec>)
 {
     let own: Vec<FluidContainerSpec> = CONTAINERS.with(|slot| slot.replace(containers));
@@ -95,7 +90,6 @@ fn holds(container: &FluidContainerSpec, name: &Identifier, damage: i32) -> bool
     container.full == *name && (container.full_meta == ANY_DAMAGE || container.full_meta == damage)
 }
 
-// the fluid a full container holds
 pub fn contained(stack: &StackData) -> Option<FluidStack>
 {
     let name: Identifier = itemName(stack.id)?;
@@ -108,7 +102,6 @@ pub fn contained(stack: &StackData) -> Option<FluidStack>
     })
 }
 
-// whether the stack is an empty container some fluid fills
 pub fn empty(stack: &StackData) -> bool
 {
     let Some(name) = itemName(stack.id)
@@ -148,7 +141,7 @@ pub fn drain(stack: &StackData) -> Option<ContainerSwap>
     Some(ContainerSwap { stack: left, fluid: FluidStack { fluid: container.fluid, amount: container.amount } })
 }
 
-// the fluid row exists from registration on, so blocks that name it as their material find it when they are built
+// must exist before blocks name it
 pub fn register(id: Identifier, spec: FluidSpec) -> Result<(), String>
 {
     crate::registry::claim(mod_protocol::abi::RegistryKind::Fluid, &id)?;
@@ -205,7 +198,6 @@ pub fn register(id: Identifier, spec: FluidSpec) -> Result<(), String>
         m_fog: Cell::new(None),
     });
 
-    // a fluid's own bucket drains to a vanilla bucket like water's
     if let Some(bucket) = &spec.bucket
     {
         let container: FluidContainerSpec = FluidContainerSpec {
@@ -233,7 +225,6 @@ pub fn material(name: &str) -> Option<Rc<Material>>
     fluid::byName(name).map(|fluid| Rc::clone(&fluid.m_material))
 }
 
-// the flowing block a fluid bucket item places
 pub fn bucketFlowing(bucket: &Identifier) -> Option<i32>
 {
     let flowing: Identifier = SPECS.with(|specs| {
@@ -242,7 +233,7 @@ pub fn bucketFlowing(bucket: &Identifier) -> Option<i32>
     crate::registry::with(|registries| registries.m_blocks.numeric(&flowing))
 }
 
-// block and bucket numbers change with every id map, so each content build sets them again
+// must run again on every id map
 pub fn push()
 {
     let specs: Vec<(Identifier, FluidSpec)> =
@@ -273,7 +264,6 @@ pub fn push()
         row.m_still.set(still);
         row.m_bucket.set(bucket.unwrap_or(0));
 
-        // the still and flowing blocks' own textures, animated when their sprites carry frames
         if let (Some(stillBlock), Some(flowingBlock)) =
             (game::block::Block::byId(still), game::block::Block::byId(flowing))
         {
@@ -281,7 +271,6 @@ pub fn push()
             row.m_flowSprite.set(flowingBlock.m_blockIndexInTexture.get());
         }
 
-        // the still block's colour tints the fog under the fluid
         let tint: Option<u32> = crate::registry::with(|registries| {
             registries.m_blocks.get(&spec.still).and_then(|row| row.m_value.m_spec.as_ref()).and_then(|spec| spec.color)
         });
@@ -289,14 +278,12 @@ pub fn push()
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     SPECS.with(|specs| specs.borrow_mut().retain(|id, _| id.namespace() != owner));
     fluid::removeNamespace(owner);
 }
 
-// puts the fluid containers back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let saved: Vec<FluidContainerSpec> = containers();

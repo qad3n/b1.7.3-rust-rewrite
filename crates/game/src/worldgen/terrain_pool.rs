@@ -8,13 +8,10 @@ use std::thread::JoinHandle;
 
 mod limits
 {
-    // queued plus finished chunks, each finished one holds 32 KiB of blocks
     pub const SLOTS: usize = 512;
-    // chunks remembered as handed out so prefetch never makes them twice
     pub const SEEN: usize = 1 << 20;
     pub const WORKERS: usize = 6;
     pub const PREFETCH_RADIUS: i32 = 2;
-    // generators a worker keeps for the seeds it serves
     pub const SOURCES: usize = 4;
     pub const STACK_BYTES: usize = 16 * 1024 * 1024;
 }
@@ -28,7 +25,6 @@ pub(crate) enum TerrainKind
     Nether,
 }
 
-// a chunk's blocks before population plus the generator random state after making them
 pub(crate) struct Generated
 {
     pub(crate) m_blocks: Vec<i8>,
@@ -83,7 +79,6 @@ impl State
         }
     }
 
-    // drop the oldest waiting or unclaimed chunk to make room
     fn evict(&mut self) -> bool
     {
         let oldest: Option<Job> = self
@@ -129,7 +124,7 @@ impl State
                 }
             }
         }
-        // nearest first once pushed to the front in reverse
+        // nearest ends up first
         ring.sort_by_key(|job| -((job.m_x - center.m_x).abs().max((job.m_z - center.m_z).abs())));
 
         for job in ring
@@ -302,7 +297,6 @@ fn pool() -> Option<&'static Arc<Pool>>
     POOL.get_or_init(start).as_ref()
 }
 
-// terrain made ahead on a worker, or none when the caller has to make it itself
 pub(crate) fn take(kind: TerrainKind, seed: i64, chunkX: i32, chunkZ: i32) -> Option<Generated>
 {
     pool()?.take(Job { m_kind: kind, m_seed: seed, m_x: chunkX, m_z: chunkZ })

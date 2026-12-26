@@ -18,7 +18,6 @@ use jvm::throwable::OrNpe;
 use std::cell::Cell;
 use std::rc::Rc;
 
-// block columns in a chunk
 pub const COLUMNS: i32 = 256;
 
 thread_local! {
@@ -29,14 +28,12 @@ pub struct Chunk
 {
     pub m_class: &'static ChunkClass,
     pub m_blocks: Field<Vec<i8>>,
-    // the bits of 24-bit block ids above the low byte, allocated once a mod block above 255 is placed
     pub m_high: Field<High>,
     pub m_isChunkLoaded: Cell<bool>,
     pub m_worldObj: Field<Option<Rc<World>>>,
     pub m_data: Field<Option<Rc<NibbleArray>>>,
     pub m_skylightMap: Field<Option<Rc<NibbleArray>>>,
     pub m_blocklightMap: Field<Option<Rc<NibbleArray>>>,
-    // rewrite: wider than a byte so a column of a taller dimension can reach its top
     pub m_heightMap: Field<Vec<i16>>,
     pub m_lowestBlockHeight: Cell<i32>,
     pub m_xPosition: i32,
@@ -48,11 +45,8 @@ pub struct Chunk
     pub m_neverSave: Cell<bool>,
     pub m_hasEntities: Cell<bool>,
     pub m_lastSaveTime: Cell<i64>,
-    // rewrite: per mod chunk data, saved under loader:attachments
     pub m_attachments: std::cell::RefCell<common::nbt::attachments::Attachments>,
-    // rewrite: mod values that last as long as this object and are never saved
     pub m_unsaved: std::cell::RefCell<common::nbt::attachments::Attachments>,
-    // rewrite: blocks per column, the world height when the chunk was made
     pub m_height: i32,
 }
 
@@ -146,7 +140,7 @@ impl Chunk
         low | high << 8
     }
 
-    // chunk packets carry only low id bytes so a resent region drops the high bits a chunk extension then restores
+    // a chunk extension restores them after a resend
     pub fn clearHigh(&self, start: i32, len: i32)
     {
         if self.m_high.with(High::empty)
@@ -172,7 +166,7 @@ impl Chunk
 
     pub fn volume(&self) -> i32 { COLUMNS * self.m_height }
 
-    // McRegion order, x << 11 | z << 7 | y at the vanilla height
+    // same order as McRegion
     pub fn index(&self, x: i32, y: i32, z: i32) -> i32 { (x << 4 | z) * self.m_height + y }
 
     pub fn fill(&self)

@@ -9,12 +9,10 @@ thread_local! {
     static PIXELS: RefCell<Option<ByteBuffer>> = const { RefCell::new(None) };
 }
 
-// the largest area one upload covers, a two tile sprite of 256 pixel tiles in rgba
 const MAX_TILE_BYTES: i32 = 512 * 512 * 4;
 
 const SHEETS: [&str; 2] = ["/terrain.png", "/gui/items.png"];
 
-// copies rgba pixels into the bound texture through one shared direct buffer
 pub(crate) fn uploadTile(x: i32, y: i32, size: i32, rgba: &[u8])
 {
     PIXELS.with(|pixels| {
@@ -32,7 +30,6 @@ pub(crate) fn uploadTile(x: i32, y: i32, size: i32, rgba: &[u8])
     });
 }
 
-// a texture effect in vanilla's own list that plays texture pack animations, it uploads nothing of its own
 pub struct TexturePackSprites
 {
     m_fx: TextureFXFields,
@@ -44,7 +41,7 @@ impl TexturePackSprites
     pub fn new(engine: &Rc<RenderEngine>) -> Self
     {
         let fx: TextureFXFields = TextureFXFields::new(0);
-        // a tile size of zero keeps vanilla from copying this effect's own pixels anywhere
+        // zero stops vanilla copying these pixels
         fx.m_tileSize.set(0);
         Self { m_fx: fx, m_engine: Rc::downgrade(engine) }
     }

@@ -2,7 +2,6 @@ use crate::block::Block;
 use std::collections::BTreeSet;
 use std::sync::{LazyLock, PoisonError, RwLock, RwLockReadGuard};
 
-// item ids sit past the 256 block ids
 const PORK_RAW: i32 = 256 + 63;
 const PORK_COOKED: i32 = 256 + 64;
 const WORD_BITS: usize = 64;
@@ -14,7 +13,6 @@ pub enum Registry
     Item,
 }
 
-// every set of ids the engine asks about, a row in ROWS holds its name and beta members
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tag
 {
@@ -45,7 +43,7 @@ pub struct TagRow
     pub m_seeds: &'static [i32],
 }
 
-// rows follow Tag order so a tag indexes its row
+// rows must follow Tag order
 pub const ROWS: [TagRow; 17] = [
     TagRow { m_tag: Tag::Climbable, m_name: "climbable", m_registry: Registry::Block, m_seeds: &[Block::LADDER] },
     TagRow { m_tag: Tag::Leaves, m_name: "leaves", m_registry: Registry::Block, m_seeds: &[Block::LEAVES] },
@@ -145,7 +143,6 @@ pub const ROWS: [TagRow; 17] = [
     TagRow { m_tag: Tag::WolfFood, m_name: "wolf_food", m_registry: Registry::Item, m_seeds: &[PORK_RAW, PORK_COOKED] },
 ];
 
-// biome tags, keyed by the biome's name since beta biomes have no numeric ids
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum BiomeTag
 {
@@ -159,7 +156,7 @@ pub struct BiomeTagRow
     pub m_seeds: &'static [&'static str],
 }
 
-// rows follow BiomeTag order
+// rows must follow BiomeTag order
 pub const BIOME_ROWS: [BiomeTagRow; 1] =
     [BiomeTagRow { m_tag: BiomeTag::Snowy, m_name: "snowy", m_seeds: &["Taiga", "Ice Desert", "Tundra"] }];
 
@@ -172,13 +169,12 @@ pub fn biomeHas(tag: BiomeTag, biome: &str) -> bool
     BIOMES.read().unwrap_or_else(PoisonError::into_inner)[tag as usize].contains(biome)
 }
 
-// the loader's resolved biome names replace the beta seeds of one biome tag
 pub fn setBiomes(tag: BiomeTag, names: BTreeSet<String>)
 {
     BIOMES.write().unwrap_or_else(PoisonError::into_inner)[tag as usize] = names;
 }
 
-// shared with chunk generation threads, so one lock instead of a thread local
+// shared with chunk generation threads
 static SETS: LazyLock<RwLock<Vec<Vec<u64>>>> = LazyLock::new(|| RwLock::new(ROWS.iter().map(seeded).collect()));
 
 pub fn row(tag: Tag) -> &'static TagRow { &ROWS[tag as usize] }
@@ -197,7 +193,6 @@ pub fn has(tag: Tag, id: i32) -> bool
     sets[tag as usize].get(index / WORD_BITS).is_some_and(|word| word & (1 << (index % WORD_BITS)) != 0)
 }
 
-// the loader's resolved members replace the beta seeds of one tag
 pub fn set(tag: Tag, ids: &[i32])
 {
     let bits: Vec<u64> = build(ids);
@@ -212,7 +207,6 @@ pub fn reset()
 
 fn seeded(row: &TagRow) -> Vec<u64> { build(row.m_seeds) }
 
-// sized by the highest member, an id past the end is in no tag
 fn build(ids: &[i32]) -> Vec<u64>
 {
     let members: Vec<usize> = ids.iter().filter_map(|id| usize::try_from(*id).ok()).collect();

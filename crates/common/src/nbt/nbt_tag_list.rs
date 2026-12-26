@@ -47,7 +47,7 @@ impl NBTTagList
 
         let i: i32 = input.readInt()?;
 
-        // rewrite: end tags take no bytes so a count of them could build billions of tags from a few input bytes
+        // end tags take no input bytes
         if self.m_tagType.get() == 0 && i > 0
         {
             return Err(jvm::io::ioError(&throwable::IO, "NBT list of end tags"));

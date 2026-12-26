@@ -23,7 +23,6 @@ impl Minecraft
     {
         let flag: bool = false;
         let s: Option<String> = username;
-        // awt frame and canvas are stand-ins over the lwjgl window and the game runs on this thread
         let frame: Rc<Frame> = Rc::new(Frame);
         let canvas: Rc<Canvas> = Rc::new(Canvas::new(window::WIDTH, window::HEIGHT));
         let minecraft: Rc<Self> = Self::new(Some(canvas), None, window::WIDTH, window::HEIGHT, flag);
@@ -33,7 +32,7 @@ impl Minecraft
         let session: Session = match (s, sessionId)
         {
             (Some(s), Some(sessionId)) => Session::new(Some(s), Some(sessionId)),
-            // rewrite: no name is resolved once the options with the last chosen name are loaded
+            // name resolves once the options are loaded
             (None, Some(sessionId)) => Session::new(None, Some(sessionId)),
             _ => Session::new(Some(guestName()), Some(String::new())),
         };
@@ -57,7 +56,6 @@ impl Minecraft
         let name: Option<String> = args.first().cloned();
         let sessionId: String = args.get(1).cloned().unwrap_or_else(|| "-".to_owned());
 
-        // rewrite: an optional third argument host:port joins that server on start like the applet server param
         Self::startMainThread(name, Some(sessionId), args.get(2).cloned());
     }
 }

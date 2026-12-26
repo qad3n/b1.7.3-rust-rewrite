@@ -7,7 +7,6 @@ use std::cell::{Cell, Ref, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 
-// mod stats on a page of their own, opened by a button on the vanilla stats screen
 mod layout
 {
     pub const ROW_HEIGHT: i32 = 12;
@@ -36,7 +35,6 @@ mod color
     pub const DETAIL: i32 = 0xA0A0A0;
 }
 
-// the vanilla stats screen opens the page with this button id
 pub const OPEN_BUTTON: i32 = 400;
 
 struct Row
@@ -53,7 +51,6 @@ struct PageExt
     m_title: &'static str,
     m_rows: Vec<Row>,
     m_page: Cell<usize>,
-    // index of the first row on each page, rows wrap their detail so pages hold what fits
     m_starts: RefCell<Vec<usize>>,
 }
 
@@ -155,7 +152,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
         }
     },
 
-    // the wheel turns pages without wrapping
     mouseMovedOrUp: |this, mouseX, mouseY, button| {
         let ext: &PageExt = fields(this);
         let last: usize = pages(this) - 1;
@@ -206,7 +202,6 @@ fn page(parent: &Rc<GuiScreen>, title: &'static str, rows: Vec<Row>) -> Rc<GuiSc
     GuiScreen::construct(&CLASS, Box::new(ext))
 }
 
-// every registered mod stat as beta lists its general stats, then the mod content this player counted
 pub fn stats(parent: &Rc<GuiScreen>, player: &Entity) -> Rc<GuiScreen>
 {
     let mut registered: Vec<Rc<ModStat>> = named::stats();
@@ -235,7 +230,6 @@ fn statRow(label: String, value: String) -> Row
     Row { m_label: label, m_value: value, m_detail: String::new(), m_color: color::VALUE }
 }
 
-// content stats read as their kind then the name of what they count as its tooltip shows it
 fn label(name: &str) -> String
 {
     let (kind, id): (&str, &str) = name.split_once('/').unwrap_or(("", name));

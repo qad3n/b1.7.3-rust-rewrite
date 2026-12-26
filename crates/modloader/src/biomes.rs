@@ -10,16 +10,14 @@ use std::rc::{Rc, Weak};
 const COLUMNS: usize = 256;
 const CHUNK_SHIFT: i32 = 4;
 const CHUNK_WIDTH: i32 = 16;
-// chunks of biome columns a source keeps before it starts over
 const CACHE_LIMIT: usize = 4096;
 
-// what a biome source said about one chunk, x fastest
+// x fastest
 struct Columns
 {
     m_biomes: Vec<u32>,
 }
 
-// a mod dimension whose biomes the mod names column by column, one per world chunk manager
 struct Source
 {
     m_mod: usize,
@@ -33,13 +31,10 @@ struct Source
     m_chunks: RefCell<HashMap<(i32, i32), Rc<Columns>>>,
 }
 
-// a column a mod turned to another biome, by dimension id and block x and z
 type Column = (Identifier, i32, i32);
 
 thread_local! {
-    // sources by the address of the chunk manager they answer for
     static SOURCES: RefCell<HashMap<usize, Rc<Source>>> = RefCell::new(HashMap::new());
-    // columns mods turned to other biomes, saved with the world and sent to every client
     static OVERRIDES: RefCell<BTreeMap<Column, Identifier>> = const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -107,7 +102,6 @@ impl Source
         columns
     }
 
-    // the columns of a chunk that mods turned, laid over what the source said
     fn overlay(&self, chunkX: i32, chunkZ: i32, columns: &mut Columns)
     {
         let (x0, z0): (i32, i32) = (chunkX * 16, chunkZ * 16);
@@ -196,7 +190,6 @@ fn loadBlockGeneratorData(
     biomes
 }
 
-// WorldChunkManagerHell with every column asked of the mod
 pub const MOD_BIOME_SOURCE: WorldChunkManagerClass = WorldChunkManagerClass {
     m_name: "WorldChunkManagerMod",
     m_parent: Some(&WORLD_CHUNK_MANAGER_HELL),
@@ -239,7 +232,6 @@ pub const MOD_BIOME_SOURCE: WorldChunkManagerClass = WorldChunkManagerClass {
     ..WORLD_CHUNK_MANAGER_HELL
 };
 
-// the chunk manager of a mod dimension with a biome source, none for one without
 pub fn manager(
     world: &Rc<World>,
     dimension: &ModDimension,
@@ -264,7 +256,7 @@ pub fn manager(
         .collect();
     let biomes: Vec<Rc<BiomeGenBase>> = ids.iter().map(makeBiome).collect();
     let (temperature, rainfall): (f64, f64) = climates[0];
-    // a fresh hell manager takes the mod class before anything else holds it, so vanilla code stays untouched
+    // must be patched before anything shares it
     let mut manager: Rc<WorldChunkManager> = WorldChunkManager::newHell(Rc::clone(&biomes[0]), temperature, rainfall);
     Rc::get_mut(&mut manager).expect("a new chunk manager has one owner").m_class = &MOD_BIOME_SOURCE;
 
@@ -283,7 +275,6 @@ pub fn manager(
     Some(manager)
 }
 
-// the biome a column holds by name, a mod dimension's from its source and the overworld's from the vanilla rows
 pub fn biomeAt(world: &World, x: i32, z: i32) -> Option<Identifier>
 {
     let manager: Rc<WorldChunkManager> = world.getWorldChunkManager();
@@ -301,7 +292,6 @@ pub fn biomeAt(world: &World, x: i32, z: i32) -> Option<Identifier>
         .map(|(name, _)| Identifier::minecraft(name))
 }
 
-// what the game spawns of a kind in a biome by name, every mod's entries and edits applied
 pub fn spawns(biome: &Identifier, kind: mod_protocol::spec::CreatureKind) -> Result<Vec<SpawnEntry>, String>
 {
     let object: Rc<BiomeGenBase> = if biome.isVanilla()
@@ -325,7 +315,6 @@ pub fn spawns(biome: &Identifier, kind: mod_protocol::spec::CreatureKind) -> Res
     Ok(entries)
 }
 
-// a mod turns one column of its dimension to another biome of the dimension's source, on the side owning the world
 pub fn setBiome(world: &Rc<World>, x: i32, z: i32, biome: Identifier) -> Result<(), String>
 {
     let numeric: i32 = crate::host::context::dimension(world);
@@ -350,7 +339,6 @@ pub fn setBiome(world: &Rc<World>, x: i32, z: i32, biome: Identifier) -> Result<
     Ok(())
 }
 
-// records a turned column, drops the chunks that held its old biome and redraws it where a client sees it
 pub fn turn(dimension: Identifier, x: i32, z: i32, biome: Identifier)
 {
     OVERRIDES.with(|overrides| overrides.borrow_mut().insert((dimension.clone(), x, z), biome));
@@ -370,7 +358,6 @@ pub fn turn(dimension: Identifier, x: i32, z: i32, biome: Identifier)
     }
 }
 
-// every turned column, for a client that just joined
 pub fn columns() -> Vec<crate::network::loader::BiomeColumn>
 {
     OVERRIDES.with(|overrides| {
@@ -414,29 +401,24 @@ pub fn save(world: &World)
     }
 }
 
-// a client forgets the columns a server turned when it leaves that server
 pub fn reset() { OVERRIDES.with(|overrides| overrides.borrow_mut().clear()); }
 
-// a source forgets its chunks with the world that owned it
+// must run when its world goes away
 pub fn forget(manager: &WorldChunkManager) { SOURCES.with(|sources| sources.borrow_mut().remove(&key(manager))); }
 
-// a mod biome in minecraft:is_overworld at its climate, reaching further the higher its weight
 struct Placed
 {
     m_climate: (f64, f64),
     m_reach: f64,
     m_biome: Rc<BiomeGenBase>,
-    // the vanilla blocks its surface generated as and the mod blocks that take their place
     m_swaps: Vec<(i32, Identifier)>,
 }
 
 thread_local! {
-    // built on first use after each tag change, an empty list costs one check per column
     static OVERWORLD: RefCell<Option<Rc<Vec<Placed>>>> = const { RefCell::new(None) };
 }
 
 const OVERWORLD_TAG: &str = "is_overworld";
-// how far in temperature and downfall a mod biome of the base weight reaches from its own climate
 const CLIMATE_REACH: f64 = 0.1;
 const BASE_WEIGHT: f64 = 10.0;
 
@@ -472,8 +454,7 @@ fn placed() -> Rc<Vec<Placed>>
     list
 }
 
-// a fresh overworld chunk gets each mod biome's surface blocks in place of the vanilla ones they generated as,
-// found by name at this moment so the terrain is the same whatever numbers the blocks hold
+// blocks are found by name here
 pub(crate) fn surface(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let list: Rc<Vec<Placed>> = placed();
@@ -489,7 +470,6 @@ pub(crate) fn surface(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     let height: i32 = chunk.height();
     let mut swapped: bool = false;
 
-    // columns run x first then z, as the generator reads them
     for (column, biome) in columns.iter().enumerate()
     {
         let Some(placed) =
@@ -522,14 +502,13 @@ pub(crate) fn surface(world: &Rc<World>, chunkX: i32, chunkZ: i32)
         }
     }
 
-    // the blocks changed under a finished light map
+    // the light map was already finished
     if swapped
     {
         chunk.populateHeightMap();
     }
 }
 
-// the nearest overworld mod biome whose reach covers the climate, beta's biome otherwise
 pub fn overworld(temperature: f64, downfall: f64) -> Option<Rc<BiomeGenBase>>
 {
     let list: Rc<Vec<Placed>> = placed();

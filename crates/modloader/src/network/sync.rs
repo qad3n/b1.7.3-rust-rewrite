@@ -16,7 +16,6 @@ pub struct TileData
 
 pub fn tileChannel() -> Identifier { Identifier::parse(TILE_DATA).expect("the loader channel name is valid") }
 
-// the bytes of a mod tile entity marked sync, none for any other tile
 fn message(tile: &TileEntity) -> Option<TileData>
 {
     let ext: &crate::tiles::ModTileExt = tile.tryExt::<crate::tiles::ModTileExt>()?;
@@ -28,7 +27,6 @@ fn message(tile: &TileEntity) -> Option<TileData>
     })
 }
 
-// mod tile entities marked sync send their bytes to players near them, vanilla only syncs signs
 pub fn tileChanged(tile: &Rc<TileEntity>)
 {
     if !crate::side::isServer()
@@ -57,7 +55,6 @@ pub fn tileChanged(tile: &Rc<TileEntity>)
     }
 }
 
-// a player opening a screen synced tile's screen gets its data as it stands, changes follow while it stays open
 pub fn opened(player: &Rc<game::entity::Entity>, tile: &TileEntity)
 {
     if !crate::tiles::screenSynced(tile) || !crate::side::isServer()
@@ -71,7 +68,6 @@ pub fn opened(player: &Rc<game::entity::Entity>, tile: &TileEntity)
     }
 }
 
-// a player who starts seeing a chunk gets the data of its synced mod tiles, which before only followed changes
 pub fn chunkTiles(player: &Rc<game::entity::Entity>, chunk: &game::world::Chunk)
 {
     for tile in chunk.m_chunkTileEntityMap.get().values()

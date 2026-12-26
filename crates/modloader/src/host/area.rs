@@ -1,9 +1,9 @@
-// host work sized by a mod's arguments runs outside the watchdog so every area and blast is bounded here
+// host work runs outside the watchdog
 mod limits
 {
-    // blocks an area may span on each axis, above ic2's reactor blast which checks about 650
+    // ic2 reactor blast checks about 650
     pub const SPAN: f64 = 1024.0;
-    // explosion power, above ic2's reactor at 160
+    // ic2 reactor reaches 160
     pub const POWER: f32 = 256.0;
 }
 

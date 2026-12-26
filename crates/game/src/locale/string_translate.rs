@@ -10,17 +10,16 @@ thread_local! {
     static INSTANCE: RefCell<Option<Rc<StringTranslate>>> = const { RefCell::new(None) };
 }
 
-// the beta files load in this order and a modern json file goes on top within each texture pack
+// load order matters
 const LANG_FILES: [&str; 2] = ["/lang/en_US.lang", "/lang/stats_US.lang"];
 const LANG_JSON: &str = "lang/en_us.json";
 
-// rewrite options the vanilla lang files never had
 const REWRITE_KEYS: [(&str, &str); 2] = [("options.vsync", "Use VSync"), ("options.fullscreen", "Fullscreen")];
 
 pub struct StringTranslate
 {
     m_translateTable: Properties,
-    // keys from texture packs the player picked that win over mod lang files too
+    // texture pack keys win over mod files
     m_packTable: Properties,
 }
 
@@ -50,7 +49,6 @@ fn loadCopies(table: &mut Properties, copies: Vec<(usize, Vec<u8>)>) -> jvm::io:
 {
     for (which, bytes) in copies
     {
-        // each namespace lists the beta files then the json file
         match LANG_FILES.get(which % (LANG_FILES.len() + 1))
         {
             Some(_) => table.load(&mut ByteArrayInputStream::new(bytes))?,
@@ -61,7 +59,6 @@ fn loadCopies(table: &mut Properties, copies: Vec<(usize, Vec<u8>)>) -> jvm::io:
     Ok(())
 }
 
-// texture pack keys in every namespace since lang keys share one table
 fn loadPackTable(table: &mut Properties)
 {
     let all: Vec<Location> = crate::resources::namespaces().iter().flat_map(|namespace| locations(namespace)).collect();
@@ -72,12 +69,11 @@ fn loadPackTable(table: &mut Properties)
     }
 }
 
-// every texture pack copy lowest first so a higher pack replaces single keys
 fn loadTables(table: &mut Properties) -> jvm::io::IoResult<()>
 {
     let copies: Vec<(usize, Vec<u8>)> = crate::resources::readEach(&locations(crate::resources::MINECRAFT));
 
-    // beta threw when a jar lang file was missing
+    // beta throws when a jar file is missing
     for which in 0..LANG_FILES.len()
     {
         if !copies.iter().any(|(file, _)| *file == which)
@@ -117,10 +113,8 @@ impl StringTranslate
         INSTANCE.with(|instance| Rc::clone(instance.borrow_mut().get_or_insert_with(|| Rc::new(Self::new()))))
     }
 
-    // texture packs changed so the next lookup loads the tables again
     pub fn reload() { INSTANCE.with(|instance| *instance.borrow_mut() = None); }
 
-    // texture pack keys then mod lang files then the vanilla table
     fn lookup(&self, key: &str) -> Option<String>
     {
         self.m_packTable

@@ -134,7 +134,7 @@ fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, rando
             return;
         }
 
-        // java reads the block's shared array so a tick nested in flowIntoBlock rewrites the directions left to check
+        // a nested tick rewrites the shared directions
         for direction in 0..4
         {
             if ext(this).m_isOptimalFlowDirection.get()[direction as usize]
@@ -278,7 +278,6 @@ fn blockBlocksFlow(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
     }
 
     let block: Rc<Block> = Block::byId(n).orNpe();
-    // by class so mod doors and ladders hold water back like beta's
     let holds: bool = n == Block::SIGN_POST
         || n == Block::REED
         || block.instanceOf(block_door::CLASS.m_name)

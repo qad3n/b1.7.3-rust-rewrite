@@ -121,7 +121,6 @@ impl DataWatcher
         match self.object(id)
         {
             WatchedValue::Byte(value) => value,
-            // a wrong boxed type throws the ClassCastException of the java cast
             other => crate::port::watchedCastError(&other, "java.lang.Byte"),
         }
     }
@@ -131,7 +130,6 @@ impl DataWatcher
         match self.object(id)
         {
             WatchedValue::Int(value) => value,
-            // a wrong boxed type throws the ClassCastException of the java cast
             other => crate::port::watchedCastError(&other, "java.lang.Integer"),
         }
     }
@@ -141,7 +139,6 @@ impl DataWatcher
         match self.object(id)
         {
             WatchedValue::String(value) => value,
-            // a wrong boxed type throws the ClassCastException of the java cast
             other => crate::port::watchedCastError(&other, "java.lang.String"),
         }
     }

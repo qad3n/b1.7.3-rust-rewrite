@@ -13,15 +13,12 @@ const FILE: &str = "structures.dat";
 
 mod limits
 {
-    // starts are indexed in square cells of 1 << CELL_SHIFT blocks
     pub const CELL_SHIFT: i32 = 8;
-    // locate asks a finder about every chunk out to this many chunks
     pub const LOCATE_RADIUS: i32 = 128;
     pub const CHUNK_SHIFT: i32 = 4;
     pub const CHUNK_CENTER: i32 = 8;
 }
 
-// the structures the game itself builds, named by the key its structure hook passes
 struct VanillaRow
 {
     m_key: &'static str,
@@ -58,7 +55,7 @@ struct Built
     m_records: Vec<Record>,
     m_cells: HashMap<(i32, i32, i32), Vec<usize>>,
     m_keys: HashSet<(Identifier, i32, BlockPos)>,
-    // starts in dimensions no registry names now, written back untouched so removing a mod loses nothing
+    // written back for removed mods
     m_orphans: Vec<Saved>,
     m_warned: HashSet<(Identifier, Identifier)>,
 }
@@ -102,7 +99,6 @@ fn dimensionNumeric(id: &Identifier) -> Option<i32>
     crate::registry::with(|registries| registries.m_dimensions.numeric(id))
 }
 
-// the owner, dimension and finder of a kind
 fn kindOf(id: &Identifier) -> Option<(Option<usize>, Identifier, Option<Handle>)>
 {
     KINDS.with(|kinds| {
@@ -121,7 +117,6 @@ fn intersects(min: [i32; 3], max: [i32; 3], otherMin: [i32; 3], otherMax: [i32; 
     (0..3).all(|axis| max[axis] >= otherMin[axis] && min[axis] <= otherMax[axis])
 }
 
-// the boxes that stand for a start, its pieces or its whole box when it has none
 fn boxes(start: &StructureStart) -> Vec<([i32; 3], [i32; 3])>
 {
     match start.pieces.is_empty()
@@ -168,7 +163,6 @@ impl Built
         found
     }
 
-    // a structure of one mod built into another mod's is logged once per pair of kinds, generation stays as it is
     fn warnOverlaps(&mut self, dimension: i32, start: &StructureStart)
     {
         for index in self.near(dimension, start.min, start.max)
@@ -196,7 +190,6 @@ impl Built
     }
 }
 
-// a mod records a start of its own kind, a vanilla start comes from the game with no owner
 fn add(owner: Option<usize>, world: &World, start: StructureStart) -> Result<(), String>
 {
     if !crate::side::isAuthority(world)
@@ -246,7 +239,7 @@ pub fn addModded(modIndex: usize, world: &World, start: StructureStart) -> Resul
     add(Some(modIndex), world, start)
 }
 
-// the game's structure hook, recorded only while mods are loaded so a vanilla world gains no files
+// vanilla worlds gain no files
 pub fn addVanilla(world: &World, key: &str, min: [i32; 3], max: [i32; 3])
 {
     if !crate::play::active() || !crate::side::isAuthority(world)
@@ -272,7 +265,6 @@ pub fn addVanilla(world: &World, key: &str, min: [i32; 3], max: [i32; 3])
     }
 }
 
-// the recorded starts crossing a box, each with only the pieces that cross it
 pub fn find(world: &World, min: [i32; 3], max: [i32; 3], structure: Option<&Identifier>) -> Vec<StructureStart>
 {
     let numeric: i32 = context::dimension(world);
@@ -330,7 +322,6 @@ fn finds(world: &World, owner: usize, handler: Handle, chunkX: i32, chunkZ: i32)
     matches!(reply, Some(GuestReply::Bool(true)))
 }
 
-// rings of chunks around the start, stopping once a ring lies farther than the best hit
 fn foundNear(world: &World, owner: usize, handler: Handle, from: BlockPos, radius: i32) -> Option<Located>
 {
     let (centerX, centerZ): (i32, i32) = (from.x >> limits::CHUNK_SHIFT, from.z >> limits::CHUNK_SHIFT);
@@ -368,7 +359,6 @@ fn foundNear(world: &World, owner: usize, handler: Handle, from: BlockPos, radiu
     best.map(|(_, found)| found)
 }
 
-// the nearest start of a kind, recorded ones and the kind's finder both count and the closer wins
 pub fn locate(world: &Rc<World>, structure: &Identifier, from: BlockPos, radius: i32)
 -> Result<Option<Located>, String>
 {
@@ -446,7 +436,6 @@ pub fn save(world: &World)
     }
 }
 
-// every kind with its owner and how many starts this world has recorded of it
 pub fn summary() -> String
 {
     let counts: BTreeMap<Identifier, usize> = BUILT.with(|built| {
@@ -497,7 +486,6 @@ pub fn describe(start: &StructureStart) -> String
     )
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(modIndex: usize)
 {
     KINDS.with(|kinds| kinds.borrow_mut().retain(|kind| kind.m_owner != Some(modIndex)));

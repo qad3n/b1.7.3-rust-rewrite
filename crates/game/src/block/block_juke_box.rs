@@ -12,7 +12,6 @@ use std::rc::Rc;
 pub struct RecordPlayerExt
 {
     pub m_record: Cell<i32>,
-    // rewrite: a mod disc keeps its data components through the jukebox
     pub m_components: RefCell<Attachments>,
 }
 
@@ -46,7 +45,6 @@ pub fn newRecordPlayer() -> Rc<TileEntity>
 
 fn recordPlayerAt(world: &Rc<World>, x: i32, y: i32, z: i32) -> Rc<TileEntity>
 {
-    // port cast is the java tile entity cast and throws ClassCastException on a wrong class
     tile_entity::cast(world.getBlockTileEntity(x, y, z), "BlockJukeBox$TileEntityRecordPlayer")
 }
 
@@ -63,7 +61,6 @@ pub fn ejectRecord(world: &Rc<World>, x: i32, y: i32, z: i32, record: i32)
     world.setBlockMetadataWithNotify(x, y, z, 1);
 }
 
-// rewrite: inserts a whole stack so a mod disc keeps its components until it comes back out
 pub fn insertStack(world: &Rc<World>, x: i32, y: i32, z: i32, stack: &ItemStack)
 {
     ejectRecord(world, x, y, z, stack.m_itemID.get());

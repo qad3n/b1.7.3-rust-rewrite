@@ -9,12 +9,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 thread_local! {
-    // recipes and smelting inputs the loader added, removed again before a rebuild under new ids
     static ADDED: RefCell<Vec<Rc<dyn IRecipe>>> = const { RefCell::new(Vec::new()) };
     static SMELTED: RefCell<Vec<(i32, Identifier)>> = const { RefCell::new(Vec::new()) };
-    // registry names of the live crafting recipes by address, vanilla ones from seeding and mod ones as applied
+    // keyed by recipe address
     static NAMES: RefCell<HashMap<*const (), Identifier>> = RefCell::new(HashMap::new());
-    // bumped whenever the recipe tables are rebuilt or texture packs change names so cached content views reload
     static GENERATION: Cell<i32> = const { Cell::new(0) };
 }
 
@@ -30,7 +28,7 @@ pub fn craftingName(recipe: &Rc<dyn IRecipe>) -> Option<Identifier>
     NAMES.with(|names| names.borrow().get(&address(recipe)).cloned())
 }
 
-// a later mod smelting recipe for the same input replaced the earlier ones in the furnace table
+// a later recipe for one input wins
 pub fn smeltingName(input: i32) -> Option<Identifier>
 {
     SMELTED.with(|smelted| smelted.borrow().iter().rev().find(|(added, _)| *added == input).map(|(_, id)| id.clone()))
@@ -74,7 +72,6 @@ pub fn stackOf(spec: &StackSpec) -> Result<Rc<ItemStack>, String>
     Ok(ItemStack::withDamage(itemId(&spec.item)?, spec.count, spec.meta))
 }
 
-// recipe stack damage that takes every damage value of an item
 const ANY_DAMAGE: i32 = -1;
 
 pub fn validate(spec: &RecipeSpec) -> Result<(), String>
@@ -195,7 +192,6 @@ fn addShaped(
     Ok(())
 }
 
-// a tag slot takes any damage value of its members, read from the tags as they stand now
 fn ingredientOf(spec: &IngredientSpec) -> Result<Ingredient, String>
 {
     match (&spec.item, &spec.tag)
@@ -223,11 +219,11 @@ fn ingredientOf(spec: &IngredientSpec) -> Result<Ingredient, String>
     }
 }
 
-// removals use the vanilla list order the registry was seeded from, so they run before any mod recipe is added
+// must run before any mod recipe is added
 pub fn removeVanilla(indices: &mut Vec<i32>)
 {
     indices.sort_unstable();
-    // two mods removing one recipe would otherwise shift the list and remove its neighbour
+    // a repeated index would remove a neighbour
     indices.dedup();
 
     let manager: Rc<CraftingManager> = CraftingManager::getInstance();

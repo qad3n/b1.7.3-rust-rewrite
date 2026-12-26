@@ -156,7 +156,7 @@ impl IChunkProvider for ChunkProvider
         self.m_chunkMap.update(|map| map.put(key, Rc::clone(&chunk)));
         self.m_chunkList.add(Rc::clone(&chunk));
 
-        // rewrite: mods observe a generated chunk once it is stored so reading it does not generate it again
+        // must run after the chunk is stored
         if generated
         {
             crate::hooks::fire(crate::hooks::GameEvent::ChunkGenerate { world: &self.m_world, x: chunkX, z: chunkZ });

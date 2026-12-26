@@ -1,4 +1,4 @@
-// String.format for the conversions the game's lang files use, %s, %d, %% and %n with optional explicit argument indexes
+// only %s %d %% %n and argument indexes
 pub fn format(pattern: &str, args: &[String]) -> String
 {
     let chars: Vec<char> = pattern.chars().collect();

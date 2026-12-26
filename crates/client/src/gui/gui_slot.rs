@@ -201,7 +201,6 @@ impl GuiSlot
         }
     }
 
-    // rewrite: a wheel notch scrolls as far as a scroll button press
     pub fn scrollWheel(self: &Rc<Self>, wheel: i32)
     {
         if wheel != 0

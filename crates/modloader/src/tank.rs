@@ -4,13 +4,12 @@ use mod_protocol::Identifier;
 use mod_protocol::abi::{BlockPos, FluidStack, Holder, TankLevel};
 use mod_protocol::spec::{AttachmentSpec, TankSpec};
 
-// what a tile's loader-kept tank holds, an attachment so it is saved with the tile and reaches clients
 const STORED: &str = "tank";
 const FACES: i32 = 6;
 
 fn storedName() -> Identifier { crate::network::loader::id(&format!("{}:{STORED}", crate::log::LOADER)) }
 
-// once before mods load, on both sides, so a client knows the value the server sends
+// once before mods load on both sides
 pub fn declareStore()
 {
     let spec: AttachmentSpec = AttachmentSpec { saved: true, synced: true, kept: false };
@@ -51,7 +50,7 @@ fn setHeld(world: &World, pos: BlockPos, stack: Option<FluidStack>) -> Result<()
     crate::attach::store(crate::log::LOADER, holder(world, pos), &storedName(), bytes)
 }
 
-// a face outside the six block faces is the tile's own code reaching in, which no mask shuts out
+// faces outside the six skip the mask
 fn open(mask: u8, face: i32) -> bool { !(0..FACES).contains(&face) || mask & (1 << face) != 0 }
 
 fn takes(spec: &TankSpec, fluid: &Identifier) -> bool
@@ -61,7 +60,6 @@ fn takes(spec: &TankSpec, fluid: &Identifier) -> bool
 
 pub fn kept(world: &World, pos: BlockPos) -> bool { tank(world, pos).is_some() }
 
-// pours into the tank through a face, the amount it took: only a fluid it accepts, and only its own once it holds one
 pub fn fill(world: &World, pos: BlockPos, face: i32, stack: &FluidStack, simulate: bool) -> i32
 {
     let Some(tank) =
@@ -78,7 +76,7 @@ pub fn fill(world: &World, pos: BlockPos, face: i32, stack: &FluidStack, simulat
     }
 
     let amount: i32 = now.map_or(0, |now| now.amount);
-    // a world saved before a mod lowered the capacity can hold more than the tank takes now
+    // a mod may have lowered the capacity
     let room: i32 = (tank.m_spec.capacity - amount).max(0);
     let taken: i32 = stack.amount.clamp(0, room);
     let filled: FluidStack = FluidStack { fluid: stack.fluid.clone(), amount: amount + taken };
@@ -93,7 +91,6 @@ pub fn fill(world: &World, pos: BlockPos, face: i32, stack: &FluidStack, simulat
     taken
 }
 
-// takes up to max out of the tank through a face
 pub fn drain(world: &World, pos: BlockPos, face: i32, max: i32, simulate: bool) -> Option<FluidStack>
 {
     tank(world, pos).filter(|tank| open(tank.m_spec.output_faces, face))?;
@@ -126,7 +123,6 @@ pub fn level(world: &World, pos: BlockPos) -> Option<TankLevel>
     })
 }
 
-// the owning mod sets its tank directly
 pub fn set(owner: usize, world: &World, pos: BlockPos, stack: Option<FluidStack>) -> Result<(), String>
 {
     let tank: Tank = tank(world, pos).ok_or_else(|| format!("no loader-kept tank at {pos:?}"))?;

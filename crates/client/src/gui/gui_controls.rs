@@ -46,7 +46,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
             this.m_height.get() / 6 + 168,
             &stringTranslate.translateKey("gui.done"),
         ));
-        // mod keybinds live on their own page behind a button, the vanilla list stays as it is
         crate::modded::keys::addButton(this);
         ext.m_screenTitle.set(stringTranslate.translateKey("controls.title"));
     },

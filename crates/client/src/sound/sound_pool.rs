@@ -39,7 +39,7 @@ impl SoundPool
         self.add(key, path.to_owned(), file)
     }
 
-    // the pool name of a file such as random/click1.ogg is random.click
+    // random/click1.ogg becomes random.click
     pub fn key(&self, path: &str) -> String
     {
         let mut path: String = match path.find('.')
@@ -66,7 +66,6 @@ impl SoundPool
 
     pub fn add(&self, key: String, name: String, file: &Path) -> Rc<SoundPoolEntry>
     {
-        // port fileUrl is java File.toURI().toURL()
         let soundPoolEntry: Rc<SoundPoolEntry> = Rc::new(SoundPoolEntry::new(name, file_url::fileUrl(file)));
         self.m_nameToSoundPoolEntriesMapping.borrow_mut().entry(key).or_default().push(Rc::clone(&soundPoolEntry));
         self.m_allSoundPoolEntries.borrow_mut().push(Rc::clone(&soundPoolEntry));
@@ -74,7 +73,6 @@ impl SoundPool
         soundPoolEntry
     }
 
-    // drops every entry so a texture pack change can add them again
     pub fn clear(&self)
     {
         self.m_nameToSoundPoolEntriesMapping.borrow_mut().clear();

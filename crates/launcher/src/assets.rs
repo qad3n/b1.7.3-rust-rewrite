@@ -19,7 +19,7 @@ mod url
     pub const MCASSET: &str = "https://mcasset.cloud/b1.7.3/assets";
 }
 
-// beta has no status effect art so the effect boxes and icons come from the first release with the same sheet
+// effect art comes from the first release
 mod effects
 {
     pub const VERSION_ID: &str = "1.0";
@@ -34,7 +34,6 @@ const SOUNDS_STAMP: &str = ".sounds-installed";
 
 const SOUND_FOLDERS: &[&str] = &["sound", "newsound", "music", "newmusic", "streaming"];
 
-// one agent keeps connections alive across the sound downloads
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(ureq::Agent::new_with_defaults);
 
 pub(crate) fn install(root: &Path, dataDir: &Path, clientJar: Option<PathBuf>) -> Result<()>
@@ -49,7 +48,6 @@ pub(crate) fn install(root: &Path, dataDir: &Path, clientJar: Option<PathBuf>) -
     let effectsStamp: PathBuf = root.join(effects::STAMP);
     if !stampMatches(&effectsStamp, effects::VERSION_ID)
     {
-        // the game runs without the sheet so a failure only costs the effect art
         match fetchEffects(root)
         {
             Ok(()) => write(&effectsStamp, effects::VERSION_ID.as_bytes())?,
@@ -84,7 +82,6 @@ fn localJar() -> Option<PathBuf>
         .or_else(|| mojangDir().map(|dir| dir.join(LAUNCHER_JAR)).filter(|jar| jar.is_file()))
 }
 
-// the official launcher's .minecraft folder, where it keeps the b1.7.3 jar once that version was played
 fn mojangDir() -> Option<PathBuf>
 {
     let fromEnv = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);

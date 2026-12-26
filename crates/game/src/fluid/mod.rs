@@ -4,7 +4,6 @@ use crate::world::World;
 use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
 
-// which beta liquid a fluid behaves like for sounds, particles, render pass, hardening, fire and slow spreading
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FluidStyle
 {
@@ -17,22 +16,18 @@ pub struct Fluid
     pub m_name: String,
     pub m_material: Rc<Material>,
     pub m_style: FluidStyle,
-    // ids change when a world remaps them, so the loader sets them again
+    // worlds may remap these ids
     pub m_flowing: Cell<i32>,
     pub m_still: Cell<i32>,
     pub m_bucket: Cell<i32>,
     pub m_tickRate: i32,
-    // levels lost per block of flow in the overworld and in the nether
     pub m_decay: i32,
     pub m_netherDecay: i32,
-    // two sources beside a flowing block make a new source
     pub m_infinite: bool,
-    // a vanilla liquid makes sources as its game rule says instead
     pub m_sourceRule: Option<GameRule>,
-    // still and flowing sprites, beta's flowing water and lava sit one slot after the still sprite
+    // beta flowing sprite sits one slot later
     pub m_sprite: Cell<i32>,
     pub m_flowSprite: Cell<i32>,
-    // the fog colour under the fluid, None keeps water's or lava's
     pub m_fog: Cell<Option<u32>>,
 }
 
@@ -107,7 +102,6 @@ pub fn byName(name: &str) -> Option<Rc<Fluid>>
     FLUIDS.with(|fluids| fluids.borrow().iter().find(|fluid| fluid.m_name == name).cloned())
 }
 
-// a mod fluid of the same style as a vanilla liquid counts as that liquid for entities
 pub fn alike(material: &Rc<Material>, liquid: &Rc<Material>) -> bool
 {
     let (Some(fluid), Some(wanted)) = (of(material), of(liquid))
@@ -128,10 +122,9 @@ pub fn add(fluid: Fluid)
     });
 }
 
-// the terrain sprite of a fluid block, any unknown liquid draws as water as beta did
+// unknown liquids draw as water like beta
 pub fn sprite(material: &Rc<Material>) -> i32 { of(material).map_or(beta::WATER_SPRITE, |fluid| fluid.m_sprite.get()) }
 
-// the sprite a fluid block shows on a face, mod fluids name their flowing sprite instead of the next slot
 pub fn faceSprite(material: &Rc<Material>, face: i32, still: i32) -> i32
 {
     match of(material).filter(|fluid| !fluid.vanilla())
@@ -143,7 +136,6 @@ pub fn faceSprite(material: &Rc<Material>, face: i32, still: i32) -> i32
     }
 }
 
-// the fog colour of a mod fluid the entity's eyes are in
 pub fn fogAround(entity: &Rc<crate::entity::Entity>) -> Option<u32>
 {
     let world: Rc<crate::world::World> = entity.m_worldObj.get()?;
@@ -153,7 +145,6 @@ pub fn fogAround(entity: &Rc<crate::entity::Entity>) -> Option<u32>
     of(&world.getBlockMaterial(x, y, z)).filter(|fluid| !fluid.vanilla()).and_then(|fluid| fluid.m_fog.get())
 }
 
-// runs for each mod fluid of a style without collecting them, entity movement asks this every tick
 pub fn eachModded(style: FluidStyle, mut body: impl FnMut(&Fluid))
 {
     FLUIDS.with(|fluids| {

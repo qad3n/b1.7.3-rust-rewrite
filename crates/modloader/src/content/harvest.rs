@@ -5,14 +5,13 @@ use game::tags::Tag;
 use mod_protocol::spec::{ToolClass, ToolSpec};
 use std::rc::Rc;
 
-// tool class and the mineable tag its effective blocks are in
 const MINEABLE: [(ToolClass, Tag); 3] = [
     (ToolClass::Pickaxe, Tag::MineablePickaxe),
     (ToolClass::Axe, Tag::MineableAxe),
     (ToolClass::Shovel, Tag::MineableShovel),
 ];
 
-// vanilla tools answer tagged blocks themselves, a mod tool mines them at its own speed
+// vanilla tools answer tagged blocks themselves
 fn taggedSpeed(block: &Rc<Block>, stack: &Rc<ItemStack>) -> Option<f32>
 {
     let item: Rc<Item> = stack.getItem();
@@ -26,7 +25,6 @@ fn taggedSpeed(block: &Rc<Block>, stack: &Rc<ItemStack>) -> Option<f32>
     super::itemData(item.m_shiftedIndex).and_then(|data| data.m_tool.as_ref().map(|tool| tool.speed))
 }
 
-// the class that mines a block best, from its tool component or else its mineable tag
 pub fn toolClass(block: &Rc<Block>) -> Option<ToolClass>
 {
     if let Some(tool) = toolFor(block)
@@ -37,14 +35,12 @@ pub fn toolClass(block: &Rc<Block>) -> Option<ToolClass>
     MINEABLE.iter().find(|(_, tag)| game::tags::has(*tag, block.m_blockID)).map(|(class, _)| *class)
 }
 
-// a modify change wins over the block's own spec
 fn toolFor(block: &Rc<Block>) -> Option<ToolSpec>
 {
     crate::modify::tool(block.m_blockID).or_else(|| super::blockData(block.m_blockID)?.m_tool.clone())
 }
 
-// only blocks with a tool component, or held mod tools, change the vanilla answer
-// as in forge the component gates only materials that need a tool, so dirt and wood still drop by hand
+// gates only materials that need a tool
 pub fn canHarvest(block: &Rc<Block>, stack: Option<&Rc<ItemStack>>) -> Option<bool>
 {
     if block.m_blockMaterial.getIsHarvestable()

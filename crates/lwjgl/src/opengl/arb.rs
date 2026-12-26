@@ -47,7 +47,6 @@ impl ARBVertexBufferObject
         glCall!(BindBufferARB(target as u32, buffer as u32));
     }
 
-    // uploads the bytes between position and limit
     pub fn glBufferDataARB(target: i32, data: &ByteBuffer, usage: i32)
     {
         glCall!(BufferDataARB(target as u32, data.remaining() as isize, data.address(), usage as u32));

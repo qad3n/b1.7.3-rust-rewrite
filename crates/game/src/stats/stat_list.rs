@@ -123,7 +123,7 @@ fn element(array: &'static std::thread::LocalKey<RefCell<StatArray>>, index: i32
             jvm::throwable::throw(&jvm::throwable::ARRAY_INDEX, &index.to_string());
         }
 
-        // mod content past beta's arrays counts by name, so an id past the end has no stat here
+        // mod content counts by name instead
         stats.get(index as usize).cloned().flatten()
     })
 }
@@ -232,7 +232,6 @@ fn initItemsCraftedStats()
             continue;
         };
 
-        // a mod item past beta's array counts by name instead
         if integer as usize >= stats.len()
         {
             continue;

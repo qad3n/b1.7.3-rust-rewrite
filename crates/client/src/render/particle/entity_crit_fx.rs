@@ -7,7 +7,6 @@ use jvm::math;
 use std::cell::Cell;
 use std::rc::Rc;
 
-// rewrite: 1.7's EntityCritFX, a grey speck that browns as green and blue fade each tick
 mod crit
 {
     pub const KEEP_MOTION: f32 = 0.1;
@@ -24,7 +23,7 @@ mod crit
     pub const FALL: f32 = 0.02;
 }
 
-// beta's sheet has no crit sprite so it keeps the snow shovel frames
+// beta has no crit sprite
 fn onUpdate(this: &Rc<Entity>)
 {
     entity_fx::setPrevPosition(this);

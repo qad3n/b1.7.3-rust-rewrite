@@ -17,15 +17,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 pub const MOD_DATA: &str = "ModData";
-// the ModData key holding the bytes mirrored to clients, saved with the entity like any other mod data
-// a mod id and the synced bytes it owns on one entity
 type OwnedBytes = (String, Vec<u8>);
 
-// one blob per entity before abi 3, the first mod to read it after an upgrade takes it over
+// one blob per entity before abi 3
 const LEGACY_SYNCED_KEY: &str = "loader:synced";
-// the loader namespace is reserved, so no mod's own data key can take this form
 const SYNCED_PREFIX: &str = "loader:synced/";
-// the loader's own synced bytes on an entity hold its uid as 8 bytes little endian
 const UID_OWNER: &str = "loader";
 const PATH_RANGE: f32 = 16.0;
 
@@ -39,8 +35,7 @@ pub struct EntityTemplate
     pub m_create: Constructor,
 }
 
-// a thrown or shot entity the mod drives: the loader moves it by its motion and faces it along its flight,
-// the mod's tick handles gravity, drag and impacts
+// the mod handles gravity and drag and impacts
 fn projectileUpdate(this: &Rc<Entity>)
 {
     this.onEntityUpdate();
@@ -63,7 +58,6 @@ pub const PROJECTILE: EntityClass = EntityClass {
     ..game::entity::entity_snowball::CLASS
 };
 
-// a block in flight the mod steers, drawn like falling sand, moved by its motion with no gravity or landing
 pub const MOVING_BLOCK: EntityClass = EntityClass {
     m_name: "EntityModBlock",
     m_parent: Some(&game::entity::entity_falling_sand::CLASS),
@@ -71,7 +65,7 @@ pub const MOVING_BLOCK: EntityClass = EntityClass {
     ..game::entity::entity_falling_sand::CLASS
 };
 
-// falling sand's shape with its position at the block's center
+// position is the block center
 fn createMovingBlock(world: Option<Rc<World>>) -> Rc<Entity>
 {
     const SIZE: f32 = 0.98;
@@ -85,7 +79,6 @@ fn createMovingBlock(world: Option<Rc<World>>) -> Rc<Entity>
 
 mod primed
 {
-    // EntityTNTPrimed.onUpdate
     pub const GRAVITY: f32 = 0.04;
     pub const DRAG: f32 = 0.98;
     pub const GROUND_DRAG: f32 = 0.7;
@@ -93,7 +86,7 @@ mod primed
     pub const SMOKE_HEIGHT: f64 = 0.5;
 }
 
-// EntityTNTPrimed's fall, bounce and smoke for a block the mod picks, the mod's tick sets it off below zero
+// the mod sets it off below zero
 fn primedUpdate(this: &Rc<Entity>)
 {
     this.m_prevPosX.set(this.posX());
@@ -132,7 +125,7 @@ fn primedUpdate(this: &Rc<Entity>)
     }
 }
 
-// a primed block keeps its fuse in falling sand's fallTime, which nothing else of it reads
+// fuse lives in the falling sand fallTime
 pub const PRIMED_BLOCK: EntityClass = EntityClass {
     m_name: "EntityModPrimedBlock",
     m_parent: Some(&game::entity::entity_falling_sand::CLASS),
@@ -152,7 +145,6 @@ pub const PRIMED_BLOCK: EntityClass = EntityClass {
     ..game::entity::entity_falling_sand::CLASS
 };
 
-// EntityTNTPrimed.fuse or a primed block's, 0 for anything else
 pub fn fuse(entity: &Entity) -> i32
 {
     if entity.instanceOf("EntityTNTPrimed")
@@ -183,7 +175,6 @@ pub fn setFuse(entity: &Entity, value: i32)
     }
 }
 
-// EntityMob that never looks for a target and only fights whoever hurts it, the pig zombie's anger without the zombie
 pub const NEUTRAL_MONSTER: EntityClass = EntityClass {
     m_name: "EntityModNeutralMob",
     m_parent: Some(&game::entity::entity_mob::CLASS),
@@ -191,7 +182,6 @@ pub const NEUTRAL_MONSTER: EntityClass = EntityClass {
     ..game::entity::entity_mob::CLASS
 };
 
-// EntityMob that never fights even when hurt, as a later mob running only tasks without a target
 pub const PASSIVE_MONSTER: EntityClass = EntityClass {
     m_name: "EntityModPassiveMob",
     m_parent: Some(&game::entity::entity_mob::CLASS),
@@ -200,7 +190,6 @@ pub const PASSIVE_MONSTER: EntityClass = EntityClass {
     ..game::entity::entity_mob::CLASS
 };
 
-// EntityMob that stays on peaceful, for bosses and guards whose mod decides what peaceful means for them
 pub const LASTING_MONSTER: EntityClass = EntityClass {
     m_name: "EntityModLastingMob",
     m_parent: Some(&game::entity::entity_mob::CLASS),
@@ -217,14 +206,12 @@ pub const LASTING_NEUTRAL_MONSTER: EntityClass = EntityClass {
 
 pub const ENTITY_TEMPLATES: [EntityTemplate; 22] = [
     EntityTemplate { m_name: "projectile", m_class: &PROJECTILE, m_create: game::entity::entity_snowball::new },
-    // EntityArrow itself: flies, sticks in blocks, drawn by RenderArrow and picked up when a player shot it
     EntityTemplate {
         m_name: "arrow",
         m_class: &game::entity::entity_arrow::CLASS,
         m_create: game::entity::entity_arrow::new,
     },
     EntityTemplate { m_name: "moving_block", m_class: &MOVING_BLOCK, m_create: createMovingBlock },
-    // EntityMob itself: hunts players in sight, melee, gone on peaceful, never burns
     EntityTemplate {
         m_name: "monster",
         m_class: &game::entity::entity_mob::CLASS,
@@ -297,7 +284,6 @@ pub const ENTITY_TEMPLATES: [EntityTemplate; 22] = [
         m_class: &game::entity::entity_pig_zombie::CLASS,
         m_create: game::entity::entity_pig_zombie::new,
     },
-    // a lit block falling and bouncing as primed TNT does until the mod sets it off
     EntityTemplate { m_name: "primed_block", m_class: &PRIMED_BLOCK, m_create: createMovingBlock },
     EntityTemplate { m_name: "lasting_monster", m_class: &LASTING_MONSTER, m_create: game::entity::entity_mob::new },
     EntityTemplate {
@@ -317,22 +303,18 @@ pub struct EntityType
     m_texture: Option<JString>,
 }
 
-// what mods keep on entities, by entity id then by key
 type EntityValues = HashMap<i32, BTreeMap<String, Vec<u8>>>;
 
 thread_local! {
-    // synced bytes that reached a client before the entity they belong to
+    // bytes that arrived before their entity
     static STASHED: RefCell<HashMap<i32, Vec<OwnedBytes>>> = RefCell::new(HashMap::new());
     static TYPES: RefCell<HashMap<Identifier, Rc<EntityType>>> = RefCell::new(HashMap::new());
-    // per entity mod bytes by entity id, saved under ModData for every entity that has them
     static DATA: RefCell<EntityValues> = RefCell::new(HashMap::new());
-    // per entity mod values that live only while the entity is in a world
     static TRANSIENT: RefCell<EntityValues> = RefCell::new(HashMap::new());
-    // the id each uid of the open save goes by, a row is trusted only while that entity still holds the uid
+    // trusted only while the entity holds the uid
     static UIDS: RefCell<HashMap<u64, i32>> = RefCell::new(HashMap::new());
 }
 
-// saved entity values go in ModData, a player's kept ones survive death as well
 const STATE_SAVED: &str = "state:";
 const STATE_KEPT: &str = "state+:";
 
@@ -345,13 +327,12 @@ fn template(spec: &EntitySpec) -> Result<&'static EntityTemplate, String>
     })
 }
 
-// a spawner casts what it makes to EntityLiving, so only living templates may fill one
+// spawners cast to EntityLiving
 pub fn living(spec: &EntitySpec) -> bool
 {
     template(spec).is_ok_and(|template| template.m_class.isSubclassOf("EntityLiving"))
 }
 
-// mod textures load through the /mods/ path the client texture loader serves from mod assets
 pub fn modTexturePath(texture: &str) -> Option<String>
 {
     let id: Identifier = Identifier::parse(texture).ok()?;
@@ -452,7 +433,6 @@ fn interact(this: &Rc<Entity>, player: &Rc<Entity>) -> bool
     }
 }
 
-// the guest answers whether the hit lands, the template then applies it
 fn hurt(this: &Rc<Entity>, damage: &DamageSource, amount: i32) -> bool
 {
     let source: Option<i32> = damage.m_attacker.map(|source| source.m_entityId.get());
@@ -505,7 +485,6 @@ fn deathSound(this: &Rc<Entity>) -> Option<String>
     sound(this, |sounds| &sounds.death).unwrap_or_else(|| (parentClass(this).getDeathSound)(this))
 }
 
-// an Ai behavior replaces the template's AI tick entirely
 fn ai(this: &Rc<Entity>) { callEntity(this, EntityCall::Ai { entity: entityInfo(this) }); }
 
 fn travel(this: &Rc<Entity>, strafe: f32, forward: f32)
@@ -708,7 +687,6 @@ fn storedUid(id: i32) -> Option<u64>
     DATA.with(|data| data.borrow().get(&id).and_then(|map| map.get(&key)).and_then(|bytes| decodeUid(bytes)))
 }
 
-// the entity that goes by id in a loaded world and still holds uid
 fn holder(uid: u64, id: i32) -> Option<Rc<Entity>>
 {
     if storedUid(id) != Some(uid)
@@ -719,7 +697,7 @@ fn holder(uid: u64, id: i32) -> Option<Rc<Entity>>
     crate::host::context::worlds().iter().find_map(|world| crate::host::context::entityById(world, id))
 }
 
-// an entity still being read is in no world yet, the game still knows it exists unless its ids are the server's
+// entities still being read have no world yet
 fn holds(uid: u64, id: i32) -> bool
 {
     if storedUid(id) != Some(uid)
@@ -731,7 +709,6 @@ fn holds(uid: u64, id: i32) -> bool
     held || holder(uid, id).is_some()
 }
 
-// a uid read or set on an entity names it from now on, refused while another loaded entity holds the same uid
 fn index(entity: &Entity, bytes: &[u8]) -> bool
 {
     let id: i32 = entity.m_entityId.get();
@@ -774,7 +751,6 @@ fn unindex(uid: u64, id: i32)
     });
 }
 
-// the uid that names an entity for the life of the save, given on first ask in a world that owns its entities
 pub fn uid(entity: &Rc<Entity>) -> Option<u64>
 {
     if let Some(uid) = storedUid(entity.m_entityId.get())
@@ -799,10 +775,8 @@ pub fn byUid(uid: u64) -> Option<Rc<Entity>>
     holder(uid, id)
 }
 
-// uids name entities of one save, so rows of the save open before mean nothing
 pub fn clearUids() { UIDS.with(|uids| uids.borrow_mut().clear()); }
 
-// a mod's seat height on a mount, kept beside the mods' own entity data
 const SEAT_KEY: &str = "loader:seat";
 
 pub fn seat(mount: &Entity) -> Option<f64>
@@ -815,7 +789,6 @@ pub fn setSeat(mount: &Entity, height: f64) { setData(mount, SEAT_KEY, height.to
 
 fn syncedKey(owner: &str) -> String { format!("{SYNCED_PREFIX}{owner}") }
 
-// each mod keeps its own synced bytes on an entity, so two mods syncing data on the player never overwrite each other
 pub fn synced(entity: &Entity, owner: &str) -> Vec<u8>
 {
     let key: String = syncedKey(owner);
@@ -843,7 +816,6 @@ pub fn synced(entity: &Entity, owner: &str) -> Vec<u8>
 
 pub fn setSynced(entity: &Entity, owner: &str, bytes: Vec<u8>) { setData(entity, &syncedKey(owner), bytes); }
 
-// every mod's synced bytes on an entity, by owner
 fn allSynced(entity: &Entity) -> Vec<OwnedBytes>
 {
     DATA.with(|data| {
@@ -858,7 +830,6 @@ fn allSynced(entity: &Entity) -> Vec<OwnedBytes>
     })
 }
 
-// the server keeps the bytes and mirrors them to the players near the entity
 pub fn publishSynced(entity: &Rc<Entity>, owner: &str, bytes: Vec<u8>)
 {
     setSynced(entity, owner, bytes.clone());
@@ -886,7 +857,6 @@ pub fn claimStashedSynced(entity: &Entity)
     }
 }
 
-// living entities draw through RenderLiving, projectiles through the plain model renderer
 pub fn isLivingClass(className: &str) -> bool
 {
     TYPES.with(|types| {
@@ -907,7 +877,6 @@ pub fn modelByClass(className: &str) -> Option<mod_protocol::spec::EntityModelSp
         .and_then(|entityType| entityType.m_spec.model.clone())
 }
 
-// the guest's draw program for this frame, None draws the spec at rest
 pub fn pose(entity: &Rc<Entity>, input: mod_protocol::abi::PoseInput) -> Option<mod_protocol::abi::Pose>
 {
     let entityType: Rc<EntityType> = typeOf(entity)?;
@@ -935,7 +904,6 @@ fn forgetId(id: i32)
     DATA.with(|data| data.borrow_mut().remove(&id));
 }
 
-// drops every value kept for an entity that is gone for good
 pub fn release(entity: &Entity) { releaseId(entity.m_entityId.get()); }
 
 fn releaseId(id: i32)
@@ -944,7 +912,6 @@ fn releaseId(id: i32)
     TRANSIENT.with(|values| values.borrow_mut().remove(&id));
 }
 
-// a client drops what it holds for the entities of a server world it leaves, their ids mean nothing after
 pub fn reset()
 {
     STASHED.with(|stash| stash.borrow_mut().clear());
@@ -953,10 +920,9 @@ pub fn reset()
     clearUids();
 }
 
-// ids started over and one an entity that is gone went by names a new one, nothing kept for the old one may stay
 pub fn recycle(id: i32)
 {
-    // a mirroring client goes by the server's ids and its own counter names nothing
+    // a client goes by the server's ids
     if crate::host::context::mirroring()
     {
         return;
@@ -971,7 +937,6 @@ fn stateKey(owner: &str, key: &str, kept: bool) -> String
     format!("{prefix}{owner}/{key}")
 }
 
-// a mod's named value on an entity, transient or saved with it
 pub fn value(entity: &Entity, owner: &str, key: &str, saved: bool) -> Vec<u8>
 {
     if !saved
@@ -1033,7 +998,6 @@ fn attachKey(name: &str, spec: AttachmentSpec) -> String
     format!("{prefix}{name}")
 }
 
-// an attachment on an entity: saved ones travel in its save, the rest end when it leaves its world
 pub fn attached(entity: &Entity, name: &str, spec: AttachmentSpec) -> Option<Vec<u8>>
 {
     let id: i32 = entity.m_entityId.get();
@@ -1068,7 +1032,6 @@ pub fn attach(entity: &Entity, name: &str, spec: AttachmentSpec, bytes: Option<V
     });
 }
 
-// every attachment on an entity by name, saved or not
 pub fn attachedAll(entity: &Entity) -> Vec<(String, Vec<u8>)>
 {
     let id: i32 = entity.m_entityId.get();
@@ -1092,7 +1055,7 @@ pub fn attachedAll(entity: &Entity) -> Vec<(String, Vec<u8>)>
     saved.into_iter().chain(unsaved).collect()
 }
 
-// an entity left its world; a player who travels keeps everything, one who died keeps only kept values
+// travel keeps everything and death only kept values
 pub fn removed(entity: &Entity)
 {
     let id: i32 = entity.m_entityId.get();
@@ -1117,7 +1080,6 @@ pub fn removed(entity: &Entity)
     });
 }
 
-// each mod key becomes one byte array in the ModData compound of the entity
 pub fn writeData(entity: &Entity, nbt: &NBTTagCompound)
 {
     let Some(map) = DATA.with(|data| data.borrow().get(&entity.m_entityId.get()).cloned())
@@ -1211,7 +1173,6 @@ pub(crate) fn spawnList(
     }
 }
 
-// natural spawning finds mod entities by their identifier, which the spawner hands to the loader
 fn addSpawn(biome: &game::worldgen::BiomeGenBase, entityType: &EntityType, spawn: &mod_protocol::spec::SpawnSpec)
 {
     let className: &'static str = Box::leak(entityType.m_id.to_string().into_boxed_str());
@@ -1232,7 +1193,6 @@ pub fn registerSpawns()
     }
 }
 
-// spawn entries naming a mod biome join it when its biome object is built
 pub fn addSpawns(biome: &game::worldgen::BiomeGenBase, id: &Identifier)
 {
     for entityType in types()
@@ -1265,19 +1225,17 @@ mod tracking
     pub const FREQUENCY: i32 = 3;
 }
 
-// the tracker reads range, update frequency and velocity sending from the entity spec instead of its class chain
 pub fn tracking(entity: &Entity) -> Option<(i32, i32, bool)>
 {
     let spec: EntitySpec = typeOf(entity)?.m_spec.clone();
     Some((
         spec.tracking_range.unwrap_or(tracking::RANGE),
         spec.update_frequency.unwrap_or(tracking::FREQUENCY),
-        // vanilla tracks mobs without velocity since a client walks remote mobs to their positions
+        // vanilla tracks mobs without velocity
         spec.send_velocity.unwrap_or(!entity.instanceOf("EntityLiving")),
     ))
 }
 
-// a mod entity waits for the player's mod handshake, a spawn sent before it would be dropped and never resent
 pub fn canTrack(entity: &Entity, player: &Entity) -> bool
 {
     let channel: Identifier = crate::network::loader::id(crate::network::loader::SPAWN_ENTITY);
@@ -1286,7 +1244,6 @@ pub fn canTrack(entity: &Entity, player: &Entity) -> bool
         || crate::netsync::peerHasChannel(player.m_entityId.get(), &channel)
 }
 
-// true when the loader handled the spawn, a vanilla client simply never sees mod entities
 pub fn sendSpawn(entity: &Rc<Entity>, player: &Rc<Entity>) -> bool
 {
     let Some(numeric) = numericOf(entity).filter(|_| typeOf(entity).is_some())
@@ -1311,7 +1268,7 @@ pub fn sendSpawn(entity: &Rc<Entity>, player: &Rc<Entity>) -> bool
     true
 }
 
-// a moving block's block, metadata and fuse live in falling sand's fields, which the spawn message does not carry
+// the spawn message carries none of these fields
 fn movingMessage(entity: &Entity) -> Option<MovingBlock>
 {
     if !entity.instanceOf("EntityFallingSand")
@@ -1340,7 +1297,6 @@ fn sendMovingBlock(entity: &Rc<Entity>, player: &Rc<Entity>)
     crate::network::sendToPlayer(&channel, player, mod_protocol::wire::encode(&message));
 }
 
-// a server write to what a moving block draws reaches the players near it, as one set right after its spawn
 pub fn syncMovingBlock(entity: &Entity)
 {
     let owned: bool = entity.m_worldObj.get().is_some_and(|world| !world.m_multiplayerWorld.get());
@@ -1359,12 +1315,11 @@ pub fn syncMovingBlock(entity: &Entity)
     crate::network::reach::entity(&channel, entity, &mod_protocol::wire::encode(&message));
 }
 
-// the synced bytes of any entity, players included, for a player who just started seeing it
 pub fn sendSynced(entity: &Rc<Entity>, player: &Rc<Entity>)
 {
     crate::attach::entitySight(entity, player);
 
-    // a mod block falling from the sand or gravel template spawns as vanilla sand so its real block follows
+    // mod falling blocks travel as vanilla sand
     let disguised: bool = typeOf(entity).is_none()
         && movingMessage(entity).is_some_and(|message| {
             message.block != game::block::Block::SAND && message.block != game::block::Block::GRAVEL
@@ -1384,7 +1339,6 @@ pub fn sendSynced(entity: &Rc<Entity>, player: &Rc<Entity>)
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn removeMod(modIndex: usize)
 {
     TYPES.with(|types| types.borrow_mut().retain(|_, entityType| entityType.m_owner != modIndex));

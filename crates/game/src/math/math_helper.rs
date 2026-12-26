@@ -31,12 +31,12 @@ pub fn floor_double(x: f64) -> i32
     if x < n as f64 { n - 1 } else { n }
 }
 
-// entity packets carry positions in 1/32 blocks and round to nearest so neither side biases into blocks
+// 1/32 blocks rounded to nearest
 pub fn encodePos(value: f64) -> i32 { floor_double(value * POS_SCALE + 0.5) }
 
 pub fn wrapDegrees(angle: f64) -> f64 { (angle + HALF_TURN).rem_euclid(TURN) - HALF_TURN }
 
-// turns the short way round so a yaw near the seam never spins a whole circle
+// turns the short way round
 pub fn lerpDegrees(from: f32, to: f32, t: f64) -> f32 { (from as f64 + wrapDegrees((to - from) as f64) * t) as f32 }
 
 pub fn lerp3(from: [f64; 3], to: [f64; 3], t: f64) -> [f64; 3]
@@ -72,7 +72,6 @@ pub fn stringNullOrLengthZero(string: Option<&jvm::string::JString>) -> bool
     }
 }
 
-// 0xRRGGBB as red, green and blue from 0 to 1
 pub fn rgb(color: u32) -> [f32; 3]
 {
     const CHANNEL: u32 = 0xFF;

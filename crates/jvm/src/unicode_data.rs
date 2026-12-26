@@ -1,4 +1,4 @@
-// generated from java.lang.Character and sun.text.Normalizer of jdk 6u26 (unicode 4.0)
+// generated from jdk 6u26 Character and Normalizer
 
 pub(crate) const DIGIT_VALUES: &[(u32, u32, u8)] = &[
     (0x30, 0x39, 0),

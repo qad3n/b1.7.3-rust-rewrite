@@ -3,21 +3,19 @@ use jvm::{debug, info};
 use sdl2::{EventPump, Sdl, VideoSubsystem};
 use std::cell::{RefCell, RefMut};
 
-// compositor window rules and desktop files match on this name
+// compositor rules and desktop files match this
 const APP_ID: &str = "beta173";
 
-// sdl reads these at startup and the same names set in the environment win over them
 const HINTS: &[Hint] = &[
     Hint { m_name: "SDL_APP_ID", m_value: APP_ID },
     Hint { m_name: "SDL_VIDEO_X11_WMCLASS", m_value: APP_ID },
     Hint { m_name: "SDL_VIDEO_WAYLAND_WMCLASS", m_value: APP_ID },
-    // windows then counts window points like other desktops and gives the extra pixels to the drawable
+    // window points like on other desktops
     Hint { m_name: "SDL_WINDOWS_DPI_SCALING", m_value: "1" },
-    // borderless fullscreen stays up while another window has focus
     Hint { m_name: "SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS", m_value: "0" },
 ];
 
-// sdl2 and sdl3 spell the driver hint differently
+// sdl2 and sdl3 spell the hint differently
 const DRIVER_HINTS: [&str; 2] = ["SDL_VIDEODRIVER", "SDL_VIDEO_DRIVER"];
 const WAYLAND_DRIVERS: &str = "wayland,x11";
 
@@ -27,7 +25,7 @@ struct Hint
     m_value: &'static str,
 }
 
-// the sdl handles lwjgl keeps behind its static classes, all on the main thread
+// main thread only
 pub(crate) struct Platform
 {
     pub m_sdl: Sdl,
@@ -47,7 +45,6 @@ fn hint(name: &str, value: &str)
     }
 }
 
-// native wayland scales sharply and locks the pointer without going through xwayland
 fn preferWayland()
 {
     if std::env::var_os("WAYLAND_DISPLAY").is_none()
@@ -78,7 +75,6 @@ fn start() -> Result<Platform, LWJGLException>
     Ok(Platform { m_sdl: sdl, m_video: video, m_events: events })
 }
 
-// runs body with sdl started, the first call starts it like lwjgl's Display class initializer
 pub(crate) fn with<R>(body: impl FnOnce(&mut Platform) -> R) -> Result<R, LWJGLException>
 {
     PLATFORM.with(|platform| {

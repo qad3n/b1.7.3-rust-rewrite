@@ -2,10 +2,9 @@ use jvm::calendar::{self, DateFields};
 use jvm::{info, warning};
 use std::path::{Path, PathBuf};
 
-// rewrite: kept beside level.dat so level.dat itself stays byte for byte vanilla
 const STAMP_FILE: &str = "rewrite.format";
 const BACKUP_DIR: &str = "backups";
-// raise when a new step joins upgrade so worlds stamped earlier convert and back up again
+// raise when upgrade gains a step
 pub(crate) const CURRENT: i32 = 1;
 
 fn stampPath(world: &Path) -> PathBuf { world.join(STAMP_FILE) }
@@ -62,7 +61,6 @@ fn backupName(saveName: &str) -> String
     )
 }
 
-// backups sit in a folder beside the worlds so the world list never shows them
 pub fn backup(world: &Path) -> std::io::Result<PathBuf>
 {
     let name: String = world.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());

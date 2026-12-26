@@ -21,7 +21,6 @@ const POLICIES: [PolicyRow; 3] = [
     PolicyRow { m_key: "closed", m_policy: Registration::Closed },
 ];
 
-// password accounts for offline mode, the vault holds every secret and is sealed on disk
 pub struct ServerAuth
 {
     m_vault: RefCell<Vault>,
@@ -60,7 +59,6 @@ impl ServerAuth
     }
 }
 
-// holds one pending login slot for an address until the login handler is dropped
 pub struct Ticket
 {
     m_auth: Rc<ServerAuth>,

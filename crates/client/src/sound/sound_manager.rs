@@ -16,7 +16,6 @@ use std::f32::consts::PI;
 use std::path::Path;
 use std::rc::Rc;
 
-// the one source records stream through
 const STREAMING: &str = "streaming";
 
 thread_local! {
@@ -37,7 +36,7 @@ pub struct SoundManager
     m_options: Field<Option<Rc<GameSettings>>>,
     m_rand: Random,
     m_ticksBeforeMusic: Cell<i32>,
-    // every file added in order so a texture pack change can rebuild the pools
+    // kept in order for pool rebuilds
     m_installs: RefCell<Vec<Install>>,
 }
 
@@ -172,7 +171,6 @@ impl SoundManager
         }
     }
 
-    // a texture pack above the origin of a file may replace it
     pub fn install(&self, pool: Pool, path: &str, file: &Path, origin: Origin)
     {
         self.pool(pool).addSound(path, file);
@@ -183,7 +181,6 @@ impl SoundManager
         self.m_installs.borrow_mut().push(install);
     }
 
-    // adds every file again in its first order with texture pack files and sounds.json events on top
     pub fn rebuild(&self)
     {
         for pool in [Pool::Sounds, Pool::Streaming, Pool::Music]
@@ -215,7 +212,6 @@ impl SoundManager
 
     pub fn playRandomMusicIfReady(&self)
     {
-        // rewrite: a mod dimension with its own music plays it instead of the vanilla tracks
         if crate::modded::music::tick(self)
         {
             return;
@@ -245,7 +241,6 @@ impl SoundManager
         }
     }
 
-    // a background track by sound pool name, for mod dimension music, false while sound is off or busy
     pub fn playMusicNamed(&self, name: &str) -> bool
     {
         if !loaded() || self.options().m_musicVolume.get() == 0.0
@@ -329,7 +324,6 @@ impl SoundManager
         }
     }
 
-    // rewrite: a song file a mod streams through the record source starting offset seconds in
     pub fn playFile(&self, file: &Path, x: f32, y: f32, z: f32, offset: f32)
     {
         if !self.stopStreaming()
@@ -341,7 +335,6 @@ impl SoundManager
         self.stream(&file_url::fileUrl(file), &identifier, [x, y, z], offset);
     }
 
-    // false while sound is off
     fn stopStreaming(&self) -> bool
     {
         if !loaded() || self.options().m_soundVolume.get() == 0.0
@@ -464,7 +457,6 @@ impl Default for SoundManager
     fn default() -> Self { Self::new() }
 }
 
-// sound events join the sound registry as minecraft:<key> or <modid>:<rest of key>, music stays out
 fn nameSound(pool: Pool, origin: Origin, key: &str)
 {
     if matches!(pool, Pool::Music)

@@ -1,5 +1,4 @@
 use crate::entity::Entity;
-// java.io.File calls are port stand-ins
 use crate::port::file;
 use crate::storage::mc_region_chunk_loader::McRegionChunkLoader;
 use crate::storage::save_handler::SaveHandler;
@@ -32,7 +31,7 @@ impl ISaveHandler for SaveOldDir
     fn getChunkLoader(&self, provider: &Rc<WorldProvider>) -> Rc<dyn IChunkLoader>
     {
         let file: &Path = self.m_base.getSaveDirectory();
-        // mod dimensions use ids from 2 up and save beside the nether in their own DIM folder
+        // mod dimensions use ids from 2 up
         let dimension: i32 = provider.m_worldType.get();
         if dimension >= 2
         {

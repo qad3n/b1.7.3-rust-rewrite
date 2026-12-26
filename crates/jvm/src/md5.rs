@@ -1,4 +1,3 @@
-// the per round shift amounts and sine derived constants of RFC 1321
 const SHIFTS: [u32; 64] = [
     7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
     4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15,
@@ -16,7 +15,6 @@ fn sineTable() -> [u32; 64]
     table
 }
 
-// MessageDigest.getInstance("MD5").digest
 pub fn digest(message: &[u8]) -> [u8; 16]
 {
     let table: [u32; 64] = sineTable();

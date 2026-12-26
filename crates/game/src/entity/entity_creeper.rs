@@ -167,7 +167,7 @@ pub const CLASS: EntityClass = EntityClass {
     onUpdate,
     getHurtSound: |_| Some("mob.creeper".to_string()),
     getDeathSound: |_| Some("mob.creeperdeath".to_string()),
-    // beta drops this disc in onDeath right after dropFewItems so a loot table that replaces beta drops removes it too
+    // beta drops this disc right after dropFewItems
     killDrops: |this, killer| {
         if killer.is_some_and(|killer| killer.instanceOf("EntitySkeleton"))
         {

@@ -1,4 +1,4 @@
-// declares a java vtable as a table of fn pointers plus forwarding methods, a subclass const overrides fields with ..PARENT
+// subclass consts override fields with ..PARENT
 #[macro_export]
 macro_rules! vtable
 {

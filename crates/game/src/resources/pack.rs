@@ -13,25 +13,19 @@ mod files
 }
 
 const TEXTURE: &str = ".png";
-// zip files that must exist on disk such as sounds are unpacked here under the data folder
 const CACHE: &str = ".cache/texturepacks";
 
-// the list screen shows two description lines of at most this many utf16 units
 const LINE_LIMIT: usize = 34;
 const LINES: usize = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Layout
 {
-    // assets/<namespace>/... behind a pack.mcmeta
     Modern,
-    // the extracted beta jar itself
     Jar,
-    // a beta texture pack zip that beta only read textures from
     Legacy,
 }
 
-// a pack.mcmeta filter.block entry hiding files of the packs below
 struct Filter
 {
     m_namespace: Option<Regex>,
@@ -71,7 +65,6 @@ impl Pack
         }
     }
 
-    // a zip or a folder from the texturepacks folder, legacy when it has no pack.mcmeta
     pub fn open(path: &Path) -> Result<Self, String>
     {
         let mut source: Source = Source::open(path)?;
@@ -109,7 +102,6 @@ impl Pack
         self.m_source.borrow_mut().read(&file)
     }
 
-    // a file on disk for players that open paths so zip entries are unpacked to the cache first
     pub(crate) fn disk(&self, location: &Location) -> Option<PathBuf>
     {
         let file: String = self.file(location)?;
@@ -158,7 +150,6 @@ impl Pack
         }
     }
 
-    // true when this pack hides the location in the packs below it
     pub(crate) fn blocks(&self, location: &Location) -> bool
     {
         self.m_filters.iter().any(|filter| filter.blocks(location))
@@ -169,7 +160,6 @@ impl Pack
         self.file(location).is_some_and(|file| self.m_source.borrow().contains(&file))
     }
 
-    // where this pack keeps a location since a beta texture pack only holds textures
     fn file(&self, location: &Location) -> Option<String>
     {
         match self.m_layout
@@ -181,7 +171,7 @@ impl Pack
     }
 }
 
-// beta split pack.txt on any line break and dropped a trailing empty line
+// beta split pack.txt on any line break
 fn legacyText(bytes: &[u8]) -> String { String::from_utf8_lossy(bytes).replace("\r\n", "\n").replace('\r', "\n") }
 
 fn truncate(line: &str) -> String
@@ -195,13 +185,12 @@ fn truncate(line: &str) -> String
     String::from_utf16_lossy(&units[..LINE_LIMIT])
 }
 
-// slash separated parts with no empty dot or parent part and no drive or stream colon
 fn inside(file: &str) -> bool
 {
     !file.contains([':', '\0', '\\']) && file.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
-// java patterns match the whole text so each one is anchored
+// anchored like java patterns matching whole text
 fn pattern(pack: &str, value: Option<&Value>) -> Option<Option<Regex>>
 {
     let Some(text) = value.and_then(Value::as_str)
@@ -235,7 +224,6 @@ fn filters(pack: &str, block: &Value) -> Vec<Filter>
         .collect()
 }
 
-// a modern description is a string or a text component tree
 fn flatten(value: &Value, text: &mut String)
 {
     match value

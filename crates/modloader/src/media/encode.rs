@@ -11,15 +11,14 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 use vorbis_rs::{VorbisBitrateManagementStrategy, VorbisEncoder, VorbisEncoderBuilder};
 
-// vorbis quality 0.4 is about 128 kbps for stereo music and sounds like the source
+// about 128 kbps in stereo
 const QUALITY: f32 = 0.4;
-// one stream per file so any fixed serial is valid and keeps the output the same for the same input
+// any fixed serial is valid
 const SERIAL: i32 = 1;
 const MAX_CHANNELS: usize = 2;
 
 type Encoder = VorbisEncoder<BufWriter<File>>;
 
-// decodes whatever the site served and writes it as ogg vorbis, the one format the sound engine plays
 pub fn compress(source: &Path, song: &Path) -> Result<(), String>
 {
     let file: File = File::open(source).map_err(|error| format!("could not open the download: {error}"))?;
@@ -72,7 +71,7 @@ pub fn compress(source: &Path, song: &Path) -> Result<(), String>
     sink.flush().map_err(|error| format!("could not write the song: {error}"))
 }
 
-// the encoder starts with the first decoded block since some formats only state their channels there
+// some formats state channels only here
 fn append(encoder: &mut Option<Encoder>, decoded: AudioBufferRef, song: &Path) -> Result<(), String>
 {
     let frames: usize = decoded.frames();

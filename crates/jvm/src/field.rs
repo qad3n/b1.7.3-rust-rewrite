@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
-// a java reference or object field, the borrow never outlives one call so reentrant code cannot panic
+// the borrow never outlives one call
 #[derive(Default)]
 pub struct Field<T>
 {
@@ -31,7 +31,6 @@ impl<T: Default> Field<T>
     pub fn take(&self) -> T { std::mem::take(&mut *self.m_value.borrow_mut()) }
 }
 
-// a java reference field whose target owns this object, held weakly so the pair is freed like the java gc frees it
 pub struct WeakField<T>
 {
     m_value: RefCell<Weak<T>>,

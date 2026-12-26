@@ -1,4 +1,3 @@
-// beta's block shapes by render type id, a mod names one to draw its block in that shape
 pub struct RenderTypeRow
 {
     pub m_id: i32,

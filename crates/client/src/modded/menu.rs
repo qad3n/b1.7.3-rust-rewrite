@@ -40,7 +40,6 @@ pub(crate) mod text
 {
     pub const LINE_HEIGHT: i32 = 10;
     pub const ROW_MARGIN: i32 = 30;
-    // the slot draws rows 2 in from the highlight edge
     pub const ROW_INSET: i32 = 2;
 }
 
@@ -139,7 +138,7 @@ pub(crate) fn fit(font: &FontRenderer, text: &str, width: i32) -> String
     format!("{cut}{ELLIPSIS}")
 }
 
-// a word wider than the line stays whole here and is cut by fit
+// overlong words stay whole here
 fn wrap(font: &FontRenderer, text: &str, width: i32) -> Vec<String>
 {
     let mut lines: Vec<String> = Vec::new();
@@ -174,7 +173,6 @@ fn wrap(font: &FontRenderer, text: &str, width: i32) -> Vec<String>
     lines
 }
 
-// wraps every text to the width and ends the last kept line with an ellipsis when lines are cut
 pub(crate) fn wrapLines(font: &FontRenderer, texts: &[Line], width: i32, limit: usize) -> Vec<Line>
 {
     let mut lines: Vec<Line> = texts
@@ -210,7 +208,6 @@ fn entry(title: &str, status: Status, details: Vec<Line>) -> Entry
     }
 }
 
-// fits the row and info texts once per layout instead of every frame
 fn place(font: &FontRenderer, entry: &mut Entry, width: i32)
 {
     let titleWidth: i32 = width - font.getStringWidth(entry.m_status.row().m_label) - listing::STATUS_GAP;
@@ -229,7 +226,6 @@ fn fileName(file: &str) -> String
     Path::new(file).file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-// loader problems for a running mod may carry no file
 fn owns(runtime: &ModRuntime, problem: &Problem) -> bool
 {
     problem.m_mod == runtime.id() && (problem.m_file.is_empty() || problem.m_file == runtime.m_file)
@@ -264,7 +260,6 @@ fn modEntry(runtime: Rc<ModRuntime>, problems: &mut Vec<Problem>) -> Entry
     Entry { m_runtime: Some(Rc::clone(&runtime)), ..entry(&title, status, details) }
 }
 
-// problems of one file that never became a running mod
 fn problemEntry(problems: Vec<Problem>) -> Entry
 {
     let first: &Problem = &problems[0];
@@ -314,7 +309,6 @@ fn entries() -> Vec<Entry>
         entries.push(entry(KEY_CONFLICT_TITLE, Status::Warning, details));
     }
 
-    // data files the player or server owner put in config/data, applied after every mod
     let overrides: Vec<String> = modloader::content::deferred::overrides();
     if !overrides.is_empty()
     {
@@ -554,7 +548,6 @@ pub fn modsScreen(parent: &Rc<GuiScreen>) -> Rc<GuiScreen>
     GuiScreen::construct(&MOD_LIST, Box::new(state))
 }
 
-// the button only appears when mod files are present
 pub fn addModsButton(screen: &GuiScreen, x: i32, y: i32)
 {
     if modloader::play::present()
@@ -563,7 +556,6 @@ pub fn addModsButton(screen: &GuiScreen, x: i32, y: i32)
     }
 }
 
-// the title screen line above the copyright, the loader version and how many mods loaded
 pub fn drawModCount(screen: &GuiScreen, font: &FontRenderer)
 {
     if !modloader::play::present()
@@ -571,7 +563,6 @@ pub fn drawModCount(screen: &GuiScreen, font: &FontRenderer)
         return;
     }
 
-    // GuiMainMenu draws the copyright 10 from the bottom and 2 from the right edge
     const BOTTOM: i32 = 20;
     const RIGHT: i32 = 2;
 
@@ -582,7 +573,6 @@ pub fn drawModCount(screen: &GuiScreen, font: &FontRenderer)
     screen.m_gui.drawString(font, &text, x, screen.m_height.get() - BOTTOM, WHITE);
 }
 
-// load problems show before the title screen, every one of them at once
 pub fn startScreen(main: Rc<GuiScreen>) -> Rc<GuiScreen>
 {
     if state::problems().is_empty()

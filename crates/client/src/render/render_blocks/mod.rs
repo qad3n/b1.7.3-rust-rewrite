@@ -18,8 +18,6 @@ use std::rc::Rc;
 
 type Draw = fn(&mut RenderBlocks, &Rc<Block>, i32, i32, i32) -> bool;
 
-// how each beta render type draws in the world and whether its item is a 3d block, indexed by the ids in
-// game::block::render_type
 struct ShapeRow
 {
     m_draw: Draw,
@@ -125,7 +123,7 @@ pub struct RenderBlocks
     m_ambientOcclusionLevel: i32,
 }
 
-// rewrite: the row keeps every bit so sprites past slot 255 land in the grown terrain sheet
+// keeps bits past slot 255
 pub(crate) fn spriteOrigin(sprite: i32) -> (i32, i32) { ((sprite & 0xF) << 4, sprite & !0xF) }
 
 impl RenderBlocks
@@ -179,7 +177,6 @@ impl RenderBlocks
         let n: i32 = block.getRenderType();
 
         block.setBlockBoundsBasedOnState(&*self.world(), x, y, z);
-        // rewrite: a mod block may turn the sprites of its faces where it stands, with no mods nothing is looked up
         let turns: Option<[i32; 6]> = if modloader::play::active()
         {
             modloader::behavior::faceRotations(block, &*self.world(), x, y, z)
@@ -195,7 +192,6 @@ impl RenderBlocks
 
         let drawn: bool = match n
         {
-            // mod block models are lists of cuboids
             modloader::content::blocks::MODEL_RENDER_TYPE | modloader::content::blocks::ITEM_MODEL_RENDER_TYPE =>
             {
                 crate::modded::renderModel(self, block, x, y, z)
@@ -210,11 +206,10 @@ impl RenderBlocks
         {
             self.setFaceRotations([0; 6]);
         }
-        // rewrite: a mod block may lay sprites over its faces after it is drawn
         crate::modded::renderOverlays(self, block, x, y, z) || drawn
     }
 
-    // the uvRotate fields by face index, face 2 draws through renderEastFace and its north rotation and so on
+    // face 2 draws through renderEastFace
     fn setFaceRotations(&mut self, turns: [i32; 6])
     {
         [

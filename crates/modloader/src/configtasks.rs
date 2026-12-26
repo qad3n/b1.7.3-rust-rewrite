@@ -3,7 +3,6 @@ use mod_protocol::abi::{GuestCall, GuestReply, Handle};
 use mod_protocol::handshake::Hello;
 use std::cell::RefCell;
 
-// a configuration step a mod runs with each joining client that has the mod, before play
 struct Task
 {
     m_id: Identifier,
@@ -29,7 +28,6 @@ pub fn register(modIndex: usize, id: Identifier, handler: Handle) -> Result<(), 
     })
 }
 
-// the tasks of mods the joining client also runs, in load order
 pub fn forPeer(peer: &Hello) -> Vec<Identifier>
 {
     TASKS.with(|tasks| {
@@ -47,7 +45,7 @@ fn find(id: &Identifier) -> Option<(usize, Handle)>
     TASKS.with(|tasks| tasks.borrow().iter().find(|task| task.m_id == *id).map(|task| (task.m_mod, task.m_handler)))
 }
 
-// what the server sends this player for the task, None to skip it
+// none skips the task
 pub fn payload(id: &Identifier, player: &str) -> Option<Vec<u8>>
 {
     let (modIndex, handler) = find(id)?;
@@ -64,7 +62,6 @@ pub fn payload(id: &Identifier, player: &str) -> Option<Vec<u8>>
     }
 }
 
-// the client side of a task, an error refuses the join with its reason
 pub fn receive(id: &Identifier, data: Vec<u8>) -> Result<(), String>
 {
     let (modIndex, handler) = find(id).ok_or_else(|| format!("no configuration task {id} here"))?;
@@ -77,5 +74,4 @@ pub fn receive(id: &Identifier, data: Vec<u8>) -> Result<(), String>
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(modIndex: usize) { TASKS.with(|tasks| tasks.borrow_mut().retain(|task| task.m_mod != modIndex)); }

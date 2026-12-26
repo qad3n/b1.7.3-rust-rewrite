@@ -370,7 +370,6 @@ pub(crate) fn moveEntityWithHeading(this: &Rc<Entity>, sideways: f32, forwards: 
     animateWalk(this);
 }
 
-// leg swing follows how far the entity moved this tick
 pub fn animateWalk(this: &Entity)
 {
     let living: &LivingFields = fields(this);
@@ -385,17 +384,14 @@ pub fn animateWalk(this: &Entity)
     living.m_walkAnimationProgress.set(living.m_walkAnimationProgress.get() + living.m_walkAnimationSpeed.get());
 }
 
-// beta swims every living entity at 0.02 in water and lava, swim speed modifiers scale it
 fn swimSpeed(this: &Entity) -> f32
 {
     const SWIM_SPEED: f32 = 0.02;
     attribute::value(this, Attribute::SWIM_SPEED, SWIM_SPEED as f64) as f32
 }
 
-// beta moves every living entity at 0.02 in the air, air speed modifiers scale it
 fn airSpeed(this: &Entity) -> f32 { attribute::value(this, Attribute::AIR_SPEED, attribute::AIR_SPEED) as f32 }
 
-// beta walks every living entity at 0.1 on the ground, movement speed modifiers scale it
 fn landSpeed(this: &Entity) -> f32
 {
     const LAND_SPEED: f32 = 0.1;
@@ -408,7 +404,6 @@ pub(crate) fn isOnLadder(this: &Rc<Entity>) -> bool
     let j: i32 = math_helper::floor_double(this.m_boundingBox.minY());
     let k: i32 = math_helper::floor_double(this.posZ());
     let id: i32 = this.world().getBlockId(i, j, k);
-    // mod blocks can be climbable
     tags::has(Tag::Climbable, id)
 }
 
@@ -419,12 +414,12 @@ pub(crate) fn onLivingUpdate(this: &Rc<Entity>)
 
     if living.m_isMultiplayerEntity.get()
     {
-        // a mount the local player steers keeps predicting and only jumps back once it strays far
+        // steered mounts only jump back when far off
         if this.m_riddenByEntity.get().is_some_and(|rider| rider.instanceOf("EntityPlayerSP"))
         {
             this.m_remote.rein(this);
         }
-        // the server moves remote mobs, the client only walks them toward its latest position
+        // the client only follows remote mobs
         else
         {
             if let Some(pose) = this.m_remote.next(this)

@@ -4,7 +4,7 @@ use jvm::io::{IoResult, ioError};
 use jvm::throwable::IO;
 use std::any::Any;
 
-// mod loader traffic, only ever sent between two modded peers, protocol 14 has no custom payload packet
+// only ever sent between two modded peers
 #[derive(Clone, Default)]
 pub struct Packet250ModPayload
 {
@@ -16,7 +16,6 @@ pub struct Packet250ModPayload
 mod limits
 {
     pub const CLIENTBOUND: u32 = 1 << 20;
-    // rewrite: covers the loader serverbound frame limit and the auth messages with room to spare
     pub const SERVERBOUND: u32 = 1 << 17;
 }
 
@@ -60,7 +59,6 @@ impl Packet250ModPayload
 
     pub fn auth(message: &auth::Message) -> Self { Self::new(auth::CHANNEL, message.encode()) }
 
-    // the network threads switch ciphers right at this packet
     pub fn secureMarker(packet: &dyn Packet) -> bool
     {
         let any: &dyn Any = packet;
@@ -68,7 +66,7 @@ impl Packet250ModPayload
             .is_some_and(|payload| payload.m_channel == auth::CHANNEL && auth::Message::secure(&payload.m_data))
     }
 
-    // a payload completing a chunk packet waits in the chunk queue behind it
+    // must queue behind the chunk packet it completes
     pub fn withChunkData(channel: u32, data: Vec<u8>) -> Self
     {
         Self { m_base: PacketBase::chunkData(), m_channel: channel, m_data: data }

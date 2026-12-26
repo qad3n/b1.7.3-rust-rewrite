@@ -2,11 +2,9 @@ pub(crate) struct Sprite
 {
     pub(crate) m_slot: usize,
     pub(crate) m_name: &'static str,
-    // tiles across and down the sprite covers
     pub(crate) m_span: usize,
 }
 
-// modern sprite names for beta sheet slots and a slot missing here keeps the sheet pixels
 pub(crate) const TERRAIN: &[Sprite] = &[
     Sprite { m_slot: 0, m_name: "grass_block_top", m_span: 1 },
     Sprite { m_slot: 1, m_name: "stone", m_span: 1 },
@@ -302,6 +300,6 @@ pub(crate) const ITEMS: &[Sprite] = &[
     Sprite { m_slot: 241, m_name: "music_disc_cat", m_span: 1 },
 ];
 
-// sprites the beta texture effects redraw every tick so an exported template leaves them out and the effects keep running
+// beta redraws these every tick
 pub(crate) const EFFECTS: &[&str] =
     &["nether_portal", "fire_0", "fire_1", "water_still", "water_flow", "lava_still", "lava_flow", "compass", "clock"];

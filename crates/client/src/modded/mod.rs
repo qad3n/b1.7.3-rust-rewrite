@@ -33,15 +33,12 @@ use std::cell::{RefCell, RefMut};
 use std::rc::{Rc, Weak};
 
 const CLICK_SOUND: &str = "random.click";
-// mod particles this close around the first person player's box are on its body, such as effect swirls
 const BODY_MARGIN: f64 = 0.5;
 
 thread_local! {
-    // buttons the container overlays drew last frame, kept so a click can find them
     static OVERLAY_BUTTONS: RefCell<Vec<ButtonRect>> = const { RefCell::new(Vec::new()) };
 }
 
-// what only the client can do for mods: open screens, place server entities, measure the screen
 struct ClientPlatform
 {
     m_mc: Weak<Minecraft>,
@@ -121,7 +118,6 @@ impl modloader::netplay::Platform for ClientPlatform
     }
 }
 
-// single player dimension travel, as Minecraft::usePortal does for the nether but to any dimension and point
 pub(crate) fn travel(mc: &Minecraft, player: &Rc<Entity>, dimension: i32, pos: [f64; 3])
 {
     let Some(world) = mc.m_theWorld.get()
@@ -148,7 +144,7 @@ pub(crate) fn travel(mc: &Minecraft, player: &Rc<Entity>, dimension: i32, pos: [
     modloader::play::dimensionChanged(player, world.worldProvider().m_worldType.get(), dimension);
 }
 
-// a single player container reads the real tile inventory, a server window mirrors it with a plain inventory
+// server windows mirror a plain inventory
 fn open(mc: &Rc<Minecraft>, request: OpenRequest)
 {
     let OpenRequest { m_screen: screenType, m_pos: pos, m_data: data, m_window: window } = request;
@@ -201,7 +197,7 @@ pub fn install(mc: &Rc<Minecraft>)
             return;
         };
 
-        // the render engine exists once a world draws, the mod sprite effect joins vanilla's list then
+        // render engine exists once a world draws
         if let Some(engine) = mc.m_renderEngine.get()
         {
             textures::register(&engine);
@@ -211,7 +207,6 @@ pub fn install(mc: &Rc<Minecraft>)
     }));
 }
 
-// world render handlers draw from the camera, the interpolated view entity, in the GL state the world left
 fn drawWorld(mc: &Rc<Minecraft>, partial: f32)
 {
     let Some(viewer) = mc.m_renderViewEntity.get()
@@ -226,7 +221,6 @@ fn drawWorld(mc: &Rc<Minecraft>, partial: f32)
         between(viewer.m_lastTickPosY.get(), viewer.posY()),
         between(viewer.m_lastTickPosZ.get(), viewer.posZ()),
     ];
-    // world draw lists are sheets seen from both sides, as vanilla weather is
     GL11::glDisable(GL11::GL_CULL_FACE);
 
     for ops in modloader::screens::worldOps(partial, camera)
@@ -239,7 +233,6 @@ fn drawWorld(mc: &Rc<Minecraft>, partial: f32)
         }
 
         GL11::glPopMatrix();
-        // a handler leaves lighting as it found it, colour and blend come back to the world's
         GL11::glColor4f(1.0, 1.0, 1.0, 1.0);
         GL11::glDisable(GL11::GL_BLEND);
     }
@@ -249,7 +242,6 @@ fn drawWorld(mc: &Rc<Minecraft>, partial: f32)
 
 const UNKNOWN_COMMAND: &str = "Unknown command, try /help";
 
-// single player has no server, so a slash line runs mod commands here and any other line shows as chat
 pub fn localChat(mc: &Rc<Minecraft>, player: &Rc<Entity>, line: &str)
 {
     let gui: Rc<GuiIngame> = mc.m_ingameGUI.get().orNpe();
@@ -279,7 +271,6 @@ pub fn localChat(mc: &Rc<Minecraft>, player: &Rc<Entity>, line: &str)
     }
 }
 
-// mod overlays on a vanilla container screen, drawn in screen space from the container's corner
 pub fn drawOverlays(screen: &Rc<crate::gui::GuiScreen>, origin: (i32, i32), size: [i32; 2], mouse: [i32; 2])
 {
     if !modloader::play::active()
@@ -287,7 +278,7 @@ pub fn drawOverlays(screen: &Rc<crate::gui::GuiScreen>, origin: (i32, i32), size
         return;
     }
 
-    // slot items the container drew would hide overlay items behind their depth
+    // clears depth left by the slot items
     GL11::glClear(GL11::GL_DEPTH_BUFFER_BIT);
 
     let relative: [i32; 2] = [mouse[0] - origin.0, mouse[1] - origin.1];
@@ -306,7 +297,7 @@ pub fn drawOverlays(screen: &Rc<crate::gui::GuiScreen>, origin: (i32, i32), size
     });
 }
 
-// an overlay that took a left click on one of its buttons gets the vanilla button sound, positions in screen space
+// positions are in screen space
 pub fn overlayClicked(mc: &Minecraft, x: i32, y: i32, button: i32)
 {
     let hit: bool = OVERLAY_BUTTONS.with(|buttons| buttons.borrow().iter().any(|rect| rect.contains(x, y)));
@@ -316,10 +307,8 @@ pub fn overlayClicked(mc: &Minecraft, x: i32, y: i32, button: i32)
     }
 }
 
-// the sound GuiScreen.mouseClicked plays for a pressed button
 fn clickSound(mc: &Minecraft) { mc.m_sndManager.get().orNpe().playSoundFX(CLICK_SOUND, 1.0, 1.0); }
 
-// lines mods add under the item name of a slot tooltip
 pub fn tooltipLines(stack: &Rc<ItemStack>) -> Vec<String>
 {
     if !modloader::play::active()
@@ -330,26 +319,24 @@ pub fn tooltipLines(stack: &Rc<ItemStack>) -> Vec<String>
     modloader::screens::tooltipLines(stack)
 }
 
-// a key typed on a vanilla container screen reaches mod overlays first, with the stack in the slot under the mouse
 pub fn overlayKey(screen: &GuiScreen, character: u16, key: i32, hovered: Option<Rc<ItemStack>>) -> bool
 {
     let hovered: Option<StackData> = hovered.map(|stack| modloader::host::context::stackData(&stack));
     modloader::play::active() && modloader::screens::keyOverlays(screen.className(), u32::from(character), key, hovered)
 }
 
-// whether a mod overlay covers the point on a vanilla container screen, positions from the container's corner
+// positions are from the container corner
 pub fn overlayCovered(screen: &GuiScreen, x: i32, y: i32) -> bool
 {
     modloader::play::active() && modloader::screens::coverOverlays(screen.className(), x, y)
 }
 
-// the mouse wheel on a vanilla container screen, positions from the container's corner
+// positions are from the container corner
 pub fn overlayScroll(screen: &GuiScreen, x: i32, y: i32, delta: i32) -> bool
 {
     modloader::play::active() && modloader::screens::scrollOverlays(screen.className(), x, y, delta)
 }
 
-// mod huds draw over the vanilla overlay, render_hud listeners see the same frame
 pub fn drawHud(mc: &Rc<Minecraft>, partial: f32)
 {
     if !modloader::play::active()
@@ -383,11 +370,7 @@ fn devToolsEnabled() -> bool
     *ENABLED.get_or_init(|| std::env::var_os("B173_DEVSHOT").is_some())
 }
 
-// with B173_DEVSHOT set, a devcmd.request file in the game folder runs test lines on the main thread and answers in
-// devcmd.done: world <save> [seed], quit, set <x> <y> <z> <id>, hold <item> [count], held, use, look <yaw> <pitch>, screen,
-// click <x> <y> [button] in gui coordinates, type <text>, key <lwjgl code>, close, menu, inventory, chat <text>,
-// aim <x> <y> <z> [face], aimentity <id>, target, attack, mine <ticks>, usefor <ticks>, release, slot <0-8>, drop,
-// widgets, shift on|off, hover <x> <y>, and /<mod command>
+// devcmd.request lines with B173_DEVSHOT set
 pub fn devCommands(mc: &Minecraft)
 {
     if !devToolsEnabled()
@@ -431,7 +414,6 @@ fn devCommand(mc: &Minecraft, line: &str) -> String
         ["world", save, rest @ ..] =>
         {
             let seed: i64 = rest.first().and_then(|seed| seed.parse().ok()).unwrap_or(0);
-            // as GuiSelectWorld and GuiCreateWorld do before a single player world starts
             mc.m_playerController.set(Some(crate::controller::player_controller_sp::new(&mc.rc())));
             mc.startWorld(save, save, seed);
             mc.displayGuiScreen(None);
@@ -440,7 +422,6 @@ fn devCommand(mc: &Minecraft, line: &str) -> String
 
         ["quit"] =>
         {
-            // as the pause menu's quit button, a server hears that the player left
             if mc.isMultiplayerWorld()
                 && let Some(world) = mc.m_theWorld.get()
             {
@@ -533,7 +514,6 @@ fn devCommand(mc: &Minecraft, line: &str) -> String
             };
             let button: i32 = rest.first().and_then(|button| button.parse().ok()).unwrap_or(0);
 
-            // a press and its release, as GuiScreen.handleMouseInput passes them
             screen.mouseClicked(x, y, button);
             screen.mouseMovedOrUp(x, y, button);
             format!("clicked {} at {x} {y}", screen.m_class.m_name)
@@ -547,7 +527,7 @@ fn devCommand(mc: &Minecraft, line: &str) -> String
                 return "no screen".to_owned();
             };
 
-            // characters only, no LWJGL key codes, as a text field reads them
+            // characters only without LWJGL key codes
             for unit in text.encode_utf16()
             {
                 screen.keyTyped(unit, 0);
@@ -647,7 +627,7 @@ fn itemByName(name: &str) -> Option<i32>
     modloader::registry::with(|registries| registries.itemId(&id))
 }
 
-// with B173_DEVSHOT set, a devshot.request file in the game folder takes one screenshot of the game window
+// devshot.request takes one shot with B173_DEVSHOT set
 pub fn devShot(width: i32, height: i32)
 {
     if !devToolsEnabled()

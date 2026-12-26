@@ -7,9 +7,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 thread_local! {
-    // every energy kind and its worth in one shared base unit, so a generator of one mod powers a machine of another
     static KINDS: RefCell<BTreeMap<Identifier, i64>> = const { RefCell::new(BTreeMap::new()) };
-    // kind pairs already reported as unable to convert, each logged once
     static REPORTED: RefCell<BTreeSet<(Identifier, Identifier)>> = const { RefCell::new(BTreeSet::new()) };
 }
 
@@ -38,7 +36,6 @@ fn worth(id: &Identifier) -> Option<i64>
     KINDS.with(|kinds| kinds.borrow().get(id).copied().filter(|worth| *worth > 0))
 }
 
-// both worths in base units, None when the kinds differ and either has none
 fn rates(from: &Identifier, to: &Identifier) -> Option<(i64, i64)>
 {
     if from == to
@@ -72,14 +69,14 @@ fn report(from: &Identifier, to: &Identifier)
     crate::log::warn("loader", &format!("energy {from} cannot power a block taking {to}: {known}"));
 }
 
-// an amount of one kind in another, rounded down so conversion never makes energy
+// rounds down
 pub fn convert(amount: i64, from: &Identifier, to: &Identifier) -> Option<i64>
 {
     let (fromWorth, toWorth): (i64, i64) = rates(from, to)?;
     Some(amount.saturating_mul(fromWorth) / toWorth)
 }
 
-// what an amount taken in the receiver's kind cost the sender, rounded up for the same reason
+// rounds up
 pub fn cost(taken: i64, from: &Identifier, to: &Identifier) -> Option<i64>
 {
     let (fromWorth, toWorth): (i64, i64) = rates(from, to)?;
@@ -87,13 +84,12 @@ pub fn cost(taken: i64, from: &Identifier, to: &Identifier) -> Option<i64>
     Some(base.saturating_add(fromWorth - 1) / fromWorth)
 }
 
-// what a tile's loader-kept buffer holds, an attachment so it is saved with the tile and reaches clients like any other
 const STORED: &str = "energy";
 const FACES: i32 = 6;
 
 fn storedName() -> Identifier { crate::network::loader::id(&format!("{}:{STORED}", crate::log::LOADER)) }
 
-// once before mods load, on both sides, so a client knows the value the server sends
+// once before mods load on both sides
 pub fn declareStore()
 {
     let spec: AttachmentSpec = AttachmentSpec { saved: true, synced: true, kept: false };
@@ -138,12 +134,11 @@ fn setStored(world: &World, pos: BlockPos, amount: i64) -> Result<(), String>
     crate::attach::store(crate::log::LOADER, holder(world, pos), &storedName(), Some(amount.to_le_bytes().to_vec()))
 }
 
-// a face outside the six block faces is the tile's own code reaching in, which no mask shuts out
+// faces outside the six skip the mask
 fn open(mask: u8, face: i32) -> bool { !(0..FACES).contains(&face) || mask & (1 << face) != 0 }
 
 pub fn kept(world: &World, pos: BlockPos) -> bool { buffer(world, pos).is_some() }
 
-// what the buffer would take through a face right now, in its own kind
 pub fn demand(world: &World, pos: BlockPos, face: i32) -> Option<EnergyDemand>
 {
     let buffer: Buffer = buffer(world, pos)?;
@@ -159,7 +154,6 @@ pub fn demand(world: &World, pos: BlockPos, face: i32) -> Option<EnergyDemand>
     Some(EnergyDemand { kind: buffer.m_kind, min: 0, max })
 }
 
-// puts an amount of the buffer's own kind in through a face, the part it took
 pub fn receive(world: &World, pos: BlockPos, face: i32, amount: i64, simulate: bool) -> i64
 {
     let Some(max) = demand(world, pos, face).map(|demand| demand.max)
@@ -180,14 +174,13 @@ pub fn receive(world: &World, pos: BlockPos, face: i32, amount: i64, simulate: b
     taken
 }
 
-// kind, stored and capacity of a loader-kept buffer
+// kind then stored then capacity
 pub fn level(world: &World, pos: BlockPos) -> Option<(Identifier, i64, i64)>
 {
     let buffer: Buffer = buffer(world, pos)?;
     Some((buffer.m_kind, stored(world, pos), buffer.m_spec.capacity))
 }
 
-// draws an amount of the buffer's own kind out through a face, the part it gave
 pub fn take(world: &World, pos: BlockPos, face: i32, amount: i64, simulate: bool) -> i64
 {
     let Some(buffer) = buffer(world, pos).filter(|buffer| open(buffer.m_spec.output_faces, face))
@@ -209,7 +202,6 @@ pub fn take(world: &World, pos: BlockPos, face: i32, amount: i64, simulate: bool
     given
 }
 
-// the owning mod sets its buffer directly, as a generator adding what it made
 pub fn set(owner: usize, world: &World, pos: BlockPos, amount: i64) -> Result<(), String>
 {
     let buffer: Buffer = buffer(world, pos).ok_or_else(|| format!("no loader-kept energy buffer at {pos:?}"))?;
@@ -221,5 +213,4 @@ pub fn set(owner: usize, world: &World, pos: BlockPos, amount: i64) -> Result<()
     setStored(world, pos, amount.clamp(0, buffer.m_spec.capacity))
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str) { KINDS.with(|kinds| kinds.borrow_mut().retain(|id, _| id.namespace() != owner)); }

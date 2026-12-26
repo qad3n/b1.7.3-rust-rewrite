@@ -1,5 +1,4 @@
 use crate::entity::{Entity, entity_player};
-// java.io.File calls are port stand-ins
 use crate::port::file;
 use crate::storage::chunk_loader::{ChunkLoader, catchException};
 use crate::storage::{IPlayerFileData, world_format};
@@ -64,7 +63,6 @@ impl SaveHandler
         let saveDirectory: PathBuf = savesDir.join(name);
         file::mkdirs(&saveDirectory);
 
-        // rewrite: a world made here needs no conversion or backup when it next opens
         if readWorldInfo(&saveDirectory).is_none() && !world_format::current(&saveDirectory)
         {
             if let Err(error) = world_format::stamp(&saveDirectory)
@@ -213,7 +211,7 @@ impl ISaveHandler for SaveHandler
 
     fn getChunkLoader(&self, provider: &Rc<WorldProvider>) -> Rc<dyn IChunkLoader>
     {
-        // mod dimensions use ids from 2 up and save beside the nether in their own DIM folder
+        // mod dimensions use ids from 2 up
         let dimension: i32 = provider.m_worldType.get();
         if dimension >= 2
         {

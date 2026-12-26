@@ -6,7 +6,7 @@ use sdl2::mouse::{MouseButton, MouseUtil};
 use std::cell::{RefCell, RefMut};
 use std::collections::VecDeque;
 
-// lwjgl numbers buttons left 0, right 1, middle 2
+// lwjgl order is left right middle
 const BUTTONS: [(MouseButton, i32); 5] = [
     (MouseButton::Left, 0),
     (MouseButton::Right, 1),
@@ -17,7 +17,6 @@ const BUTTONS: [(MouseButton, i32); 5] = [
 
 const BUTTON_COUNT: usize = 8;
 
-// windows reports 120 per wheel notch, the game only reads the sign
 const WHEEL_DELTA: i32 = 120;
 
 #[derive(Clone, Copy, Default)]
@@ -43,7 +42,7 @@ struct MouseState
     m_dx: i32,
     m_dy: i32,
     m_dwheel: i32,
-    // touchpads and smooth wheels scroll in fractions of a notch
+    // touchpads scroll in fractions of a notch
     m_notches: f32,
     m_buttons: [bool; BUTTON_COUNT],
     m_queue: VecDeque<MouseEvent>,
@@ -74,10 +73,8 @@ fn queue(state: &mut MouseState, button: i32, buttonState: bool, dx: i32, dy: i3
     state.m_queue.push_back(event);
 }
 
-// lwjgl positions stay inside the drawable
 fn limit(value: i32, size: i32) -> i32 { value.clamp(0, (size - 1).max(0)) }
 
-// moves the cursor from lwjgl pixels at the bottom left to window points at the top left
 fn warp(x: i32, y: i32)
 {
     let surface: Surface = Display::surface();
@@ -93,7 +90,7 @@ fn warp(x: i32, y: i32)
     }
 }
 
-// positions are drawable pixels with their origin at the bottom left like gl, deltas grow upwards
+// origin is bottom left like gl
 pub(crate) fn handleEvent(event: &Event, surface: Surface)
 {
     STATE.with(|state| {
@@ -235,7 +232,6 @@ impl Mouse
 
     pub fn getY() -> i32 { STATE.with(|state| state.borrow().m_y) }
 
-    // the deltas accumulate since the previous call
     pub fn getDX() -> i32 { STATE.with(|state| std::mem::take(&mut state.borrow_mut().m_dx)) }
 
     pub fn getDY() -> i32 { STATE.with(|state| std::mem::take(&mut state.borrow_mut().m_dy)) }
@@ -247,7 +243,6 @@ impl Mouse
         STATE.with(|state| state.borrow().m_buttons.get(button as usize).copied().unwrap_or(false))
     }
 
-    // a button change from outside the window system, kept and queued as a real press is
     pub fn inject(button: i32, pressed: bool)
     {
         STATE.with(|state| {
@@ -263,7 +258,7 @@ impl Mouse
         });
     }
 
-    // a cursor position from outside the window system, in window pixels with y up as getY reads it
+    // window pixels with y up
     pub fn place(x: i32, y: i32)
     {
         STATE.with(|state| {
@@ -283,7 +278,7 @@ impl Mouse
             let mouse: MouseUtil = platform.m_sdl.mouse();
             mouse.set_relative_mouse_mode(grab);
 
-            // motion queued in the old mode would jolt the camera or the cursor
+            // drops motion queued in the old mode
             match platform.m_sdl.event()
             {
                 Ok(events) => events.flush_event(EventType::MouseMotion),
@@ -307,7 +302,6 @@ impl Mouse
             warning!("The window system refused to grab the mouse");
         }
 
-        // lwjgl drops the deltas gathered in the old mode
         let (x, y): (i32, i32) = STATE.with(|state| {
             let mut state: RefMut<crate::input::mouse::MouseState> = state.borrow_mut();
             state.m_grabbed = grabbed;
@@ -322,7 +316,6 @@ impl Mouse
             return;
         }
 
-        // the released cursor shows up where the game last saw it
         warp(x, y);
     }
 

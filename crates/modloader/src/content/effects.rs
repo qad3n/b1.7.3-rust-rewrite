@@ -9,7 +9,6 @@ use mod_protocol::abi::{EffectCall, GuestCall, ModifierOperation};
 use mod_protocol::spec::{Behavior, EffectMethod, EffectSpec};
 use std::rc::Rc;
 
-// a mod's effect behavior, only the methods it overrides cross into wasm
 struct ModEffect
 {
     m_owner: usize,
@@ -18,7 +17,6 @@ struct ModEffect
 
 impl ModEffect
 {
-    // the call is built only for a method the mod overrides, ticks run every tick
     fn call(&self, entity: &Rc<Entity>, method: EffectMethod, build: impl FnOnce() -> EffectCall)
     {
         if !self.m_behavior.methods.contains(&method)
@@ -67,7 +65,6 @@ impl EffectHooks for ModEffect
     }
 }
 
-// effect names come from registered identifiers, so they always parse
 fn idOf(effect: &EffectType) -> Identifier
 {
     Identifier::parse(&effect.m_name).expect("effect names are registered identifiers")
@@ -118,7 +115,7 @@ fn build(id: Identifier, spec: EffectSpec, hooks: Option<Rc<dyn EffectHooks>>) -
     Ok(())
 }
 
-// a texture name with an optional status icon index after a hash as Potion.setIconIndex numbers them
+// texture name with optional #<icon index>
 fn parseIcon(icon: &str) -> Result<(String, Option<i32>), String>
 {
     let (texture, index): (&str, Option<&str>) = match icon.split_once('#')
@@ -168,7 +165,6 @@ pub fn level(entity: &Entity, id: &Identifier) -> i32
         .unwrap_or(-1)
 }
 
-// a player's client draws its effects and counts them down, so it gets the list on login and on every change
 pub fn syncOwn(entity: &Rc<Entity>)
 {
     if !crate::side::isServer() || !entity.instanceOf("EntityPlayer")

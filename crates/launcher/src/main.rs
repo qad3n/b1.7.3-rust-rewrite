@@ -55,7 +55,6 @@ fn run() -> Result<ExitCode>
     info!("Starting the game");
 
     let mut command: Command = Command::new(&game);
-    // a launcher in a terminal keeps the game attached so its log stays in that window
     let console: bool = std::io::stdout().is_terminal();
     if !(options.m_dev || console)
     {
@@ -75,7 +74,7 @@ fn run() -> Result<ExitCode>
     Ok(status.code().map_or(ExitCode::FAILURE, |code| ExitCode::from(code as u8)))
 }
 
-// a terminal the desktop opened for the launcher closes with it, so a failed run waits until the log is read
+// keeps a desktop opened terminal up after failure
 fn holdWindow()
 {
     print!("Press Enter to close");
@@ -86,7 +85,6 @@ fn holdWindow()
     }
 }
 
-// without a terminal the game outlives the launcher, it still writes its log file
 fn detach(command: &mut Command)
 {
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());

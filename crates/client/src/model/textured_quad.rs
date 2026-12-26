@@ -27,7 +27,6 @@ impl TexturedQuad
         Self::withTextureSized(vertices, [u1, v1, u2, v2], TEXTURE_WIDTH, TEXTURE_HEIGHT)
     }
 
-    // rewrite: mod models name their sheet size, vanilla models keep 64 by 32
     pub fn withTextureSized(mut vertices: Vec<PositionTextureVertex>, uv: [i32; 4], width: f32, height: f32) -> Self
     {
         let [u1, v1, u2, v2] = uv;

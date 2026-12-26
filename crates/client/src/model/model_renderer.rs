@@ -21,7 +21,6 @@ pub struct ModelRenderer
     pub m_mirror: bool,
     pub m_showModel: Cell<bool>,
     pub m_invisible: Cell<bool>,
-    // rewrite: sheet size the uvs divide by, vanilla is 64 by 32
     m_textureSize: (f32, f32),
 }
 
@@ -48,7 +47,6 @@ impl ModelRenderer
         }
     }
 
-    // rewrite: a part of a mod model on a sheet of any size
     pub fn sized(u: i32, v: i32, width: i32, height: i32, mirror: bool) -> Self
     {
         let mut renderer: Self = Self::new(u, v);

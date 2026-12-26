@@ -6,14 +6,12 @@ use std::rc::Rc;
 
 const NBT_KEY: &str = "Attributes";
 
-// a living number a modifier can change, an index into the attribute registry where vanilla rows come first
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Attribute(usize);
 
 pub struct AttributeType
 {
     pub m_name: String,
-    // what a read with no base of its own starts from, the vanilla rows use the beta value of their usual read site
     pub m_default: f64,
     pub m_min: f64,
     pub m_max: f64,
@@ -30,8 +28,7 @@ pub const VANILLA_MAX_HEALTH: i32 = 20;
 pub const BLOCK_REACH: f64 = 4.0;
 pub const ENTITY_REACH: f64 = 3.0;
 
-// order matches the Attribute consts
-// beta's speed for every living entity moving through the air
+// order must match the Attribute consts
 pub const AIR_SPEED: f64 = 0.02;
 
 const VANILLA: [VanillaRow; 10] = [
@@ -41,11 +38,9 @@ const VANILLA: [VanillaRow; 10] = [
     VanillaRow { m_name: "minecraft:armor", m_default: 0.0 },
     VanillaRow { m_name: "minecraft:knockback_resistance", m_default: 0.0 },
     VanillaRow { m_name: "minecraft:swim_speed", m_default: 0.02 },
-    // beta's survival reach for blocks and for the entities it points at
     VanillaRow { m_name: "minecraft:block_interaction_range", m_default: BLOCK_REACH },
     VanillaRow { m_name: "minecraft:entity_interaction_range", m_default: ENTITY_REACH },
     VanillaRow { m_name: "minecraft:air_speed", m_default: AIR_SPEED },
-    // a multiplier on the player's mining speed
     VanillaRow { m_name: "minecraft:block_break_speed", m_default: 1.0 },
 ];
 
@@ -103,7 +98,7 @@ impl Attribute
 
     pub fn default(self) -> f64 { TYPES.with(|types| types.borrow()[self.0].m_default) }
 
-    // saves from before the registry name vanilla attributes without their namespace
+    // older saves omit the vanilla namespace
     pub fn byName(name: &str) -> Option<Self>
     {
         let full: String = if name.contains(':')
@@ -126,14 +121,14 @@ impl Attribute
     }
 }
 
-// a mod that failed while loading registered last, so removing its names keeps every earlier index
+// a failed mod always registered last
 pub fn removeNamespace(namespace: &str)
 {
     let prefix: String = format!("{namespace}:");
     TYPES.with(|types| types.borrow_mut().retain(|kind| !kind.m_name.starts_with(&prefix)));
 }
 
-// registering a name again replaces its row and keeps its index, so modifiers already set stay on it
+// registering a name again keeps its index
 pub fn register(kind: AttributeType) -> Attribute
 {
     TYPES.with(|types| {
@@ -168,7 +163,6 @@ impl Operation
     }
 }
 
-// a non living entity has no modifiers and keeps its base
 pub fn value(entity: &Entity, attribute: Attribute, base: f64) -> f64
 {
     match entity.m_ext.living()
@@ -178,10 +172,9 @@ pub fn value(entity: &Entity, attribute: Attribute, base: f64) -> f64
     }
 }
 
-// whole number attributes such as damage and armor drop the fraction as beta casts do
+// drops the fraction like beta casts
 pub fn whole(entity: &Entity, attribute: Attribute, base: i32) -> i32 { value(entity, attribute, base as f64) as i32 }
 
-// the health an entity heals to, vanilla caps every living entity at 20
 pub fn maxHealth(entity: &Entity) -> i32 { whole(entity, Attribute::MAX_HEALTH, VANILLA_MAX_HEALTH) }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -193,7 +186,6 @@ pub struct Modifier
     pub m_operation: Operation,
 }
 
-// modifiers of one living entity, empty for every vanilla entity so reads return the beta base untouched
 #[derive(Default)]
 pub struct Attributes
 {
@@ -207,7 +199,7 @@ impl Attributes
 
     pub fn modifiers(&self) -> Vec<Modifier> { self.m_modifiers.borrow().clone() }
 
-    // adds, below, base multipliers, then total multipliers, as later versions apply them
+    // adds then base multipliers then total multipliers
     pub fn apply(&self, attribute: Attribute, base: f64) -> f64
     {
         let modifiers: Ref<Vec<Modifier>> = self.m_modifiers.borrow();
@@ -228,7 +220,6 @@ impl Attributes
         attribute.clamp(total)
     }
 
-    // a modifier with the same attribute and id replaces the old one
     pub fn set(&self, modifier: Modifier)
     {
         let mut modifiers: RefMut<Vec<Modifier>> = self.m_modifiers.borrow_mut();
@@ -243,7 +234,7 @@ impl Attributes
 
     pub fn replace(&self, modifiers: Vec<Modifier>) { *self.m_modifiers.borrow_mut() = modifiers; }
 
-    // written only when a modifier exists, so a vanilla save is unchanged
+    // vanilla saves stay unchanged
     pub fn write(&self, nbt: &NBTTagCompound)
     {
         if self.empty() && self.m_unread.empty()
@@ -267,7 +258,7 @@ impl Attributes
         nbt.setTag(NBT_KEY, &list);
     }
 
-    // modifiers of an attribute no mod registers any more are kept as saved
+    // unregistered attributes are kept as saved
     pub fn read(&self, nbt: &NBTTagCompound)
     {
         self.m_unread.clear();

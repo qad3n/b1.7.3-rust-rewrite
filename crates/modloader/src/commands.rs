@@ -17,7 +17,6 @@ pub struct Command
 
 thread_local! {
     static COMMANDS: RefCell<BTreeMap<String, Command>> = const { RefCell::new(BTreeMap::new()) };
-    // the vanilla command names of a dedicated server, single player has none
     static RESERVED: RefCell<BTreeSet<String>> = const { RefCell::new(BTreeSet::new()) };
 }
 
@@ -26,7 +25,7 @@ pub fn reserve(names: &[&str])
     RESERVED.with(|reserved| reserved.borrow_mut().extend(names.iter().map(|name| (*name).to_owned())));
 }
 
-// every command answers to /<modid>:<name>, the plain /<name> goes to the first mod in load order that asks for it
+// plain names go to the first mod
 pub fn register(
     modIndex: usize,
     name: &str,
@@ -71,7 +70,6 @@ pub fn names() -> Vec<(String, String)>
     })
 }
 
-// each command with the mod that registered it
 pub fn owned() -> Vec<(String, String)>
 {
     COMMANDS.with(|commands| {
@@ -89,7 +87,6 @@ fn allowed(command: &Command, sender: &Sender) -> bool
     }
 }
 
-// the line without its slash, Some(reply) when a mod command handled it
 pub fn execute(line: &str, sender: Sender) -> Option<String>
 {
     let mut parts: SplitWhitespace = line.split_whitespace();
@@ -121,7 +118,6 @@ pub fn execute(line: &str, sender: Sender) -> Option<String>
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(modIndex: usize)
 {
     COMMANDS.with(|commands| commands.borrow_mut().retain(|_, command| command.m_mod != modIndex));

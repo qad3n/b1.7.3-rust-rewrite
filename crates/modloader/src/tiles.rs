@@ -28,9 +28,7 @@ pub struct TileType
     pub m_owner: usize,
     pub m_spec: TileEntitySpec,
     m_class: OnceCell<&'static TileEntityClass>,
-    // IInventory.getInventoryStackLimit, api 1.33 lets the owner lower it
     m_stackLimit: Cell<i32>,
-    // api 2.4, changed data goes only to players with the tile's screen open
     m_screenSynced: Cell<bool>,
 }
 
@@ -43,15 +41,11 @@ pub struct ModTileExt
 
 thread_local! {
     static TYPES: RefCell<HashMap<Identifier, Rc<TileType>>> = RefCell::new(HashMap::new());
-    // block id to the tile type its spec names
     static BLOCK_TYPES: RefCell<HashMap<i32, Rc<TileType>>> = RefCell::new(HashMap::new());
-    // where a swap is replacing the block so the tile entity and its slots stay, as beta's keepFurnaceInventory
     static SWAPPING: Cell<Option<(i32, BlockPos)>> = const { Cell::new(None) };
-    // tile entity type to the model its tiles draw with
     static MODELS: RefCell<HashMap<Identifier, Rc<mod_protocol::spec::EntityModelSpec>>> = RefCell::new(HashMap::new());
 }
 
-// the tile type and its registry row, from code or a data file
 pub fn register(id: Identifier, owner: &str, modIndex: usize, spec: TileEntitySpec) -> Result<(), String>
 {
     define(id.clone(), modIndex, spec);
@@ -93,7 +87,6 @@ pub fn screenSynced(tile: &TileEntity) -> bool
     tile.tryExt::<ModTileExt>().is_some_and(|ext| ext.m_type.m_screenSynced.get())
 }
 
-// a registered tile type that belongs to the asking mod
 fn owned(modIndex: usize, id: &Identifier) -> Result<Rc<TileType>, String>
 {
     let tileType: Rc<TileType> = TYPES
@@ -144,7 +137,6 @@ pub(crate) fn callTile(tile: &Rc<TileEntity>, call: TileCall) -> Option<mod_prot
     }
 }
 
-// only the mod that registered a tile entity type gives it a model, before any world
 pub fn registerModel(modIndex: usize, id: Identifier, model: mod_protocol::spec::EntityModelSpec)
 -> Result<(), String>
 {
@@ -161,14 +153,12 @@ pub fn registerModel(modIndex: usize, id: Identifier, model: mod_protocol::spec:
     Ok(())
 }
 
-// the model a tile entity's type draws with, keyed by the type's class name as the renderer map looks it up
 pub fn modelFor(className: &str) -> Option<Rc<mod_protocol::spec::EntityModelSpec>>
 {
     let id: Identifier = Identifier::parse(className).ok()?;
     MODELS.with(|models| models.borrow().get(&id).cloned())
 }
 
-// one frame of a tile entity's model from its behavior, ticks run with the world clock for animations
 pub fn pose(tile: &Rc<TileEntity>, partial: f32) -> Option<mod_protocol::abi::Pose>
 {
     if tile.tryExt::<ModTileExt>().is_none() || !wants(tile, TileMethod::Pose)
@@ -187,7 +177,7 @@ pub fn pose(tile: &Rc<TileEntity>, partial: f32) -> Option<mod_protocol::abi::Po
     }
 }
 
-// a tile that writes a pose but got none draws nothing, its parts would sample whatever texture is bound
+// parts would sample whatever texture is bound
 pub fn unposed(tile: &TileEntity) -> bool
 {
     thread_local! {
@@ -213,7 +203,7 @@ pub(crate) fn wants(tile: &TileEntity, method: TileMethod) -> bool
     ext(tile).m_type.m_spec.behavior.as_ref().is_some_and(|behavior| behavior.methods.contains(&method))
 }
 
-// a client runs no block removal so a tile can outlive its block there, beta keeps it but mods never see it
+// client tiles can outlive their block
 pub fn placed(tile: &Rc<TileEntity>) -> bool
 {
     let (Some(world), Some(own)) = (tile.m_worldObj.get(), tile.tryExt::<ModTileExt>())
@@ -222,7 +212,7 @@ pub fn placed(tile: &Rc<TileEntity>) -> bool
         return false;
     };
 
-    // the side that owns the world removes a tile with its block, even before the mod's removed call ends
+    // may run before the removed call ends
     if !world.m_multiplayerWorld.get()
     {
         return true;
@@ -230,7 +220,7 @@ pub fn placed(tile: &Rc<TileEntity>) -> bool
 
     let (x, y, z): (i32, i32, i32) = (tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get());
     let block: i32 = world.getBlockId(x, y, z);
-    // an unbound container holds whatever tile was set on it, as a test dispenser does
+    // unbound containers hold any tile
     let holds: bool = match forBlock(block)
     {
         Some(tileType) => tileType.m_id == own.m_type.m_id,
@@ -239,7 +229,7 @@ pub fn placed(tile: &Rc<TileEntity>) -> bool
     holds && filed(&world, tile)
 }
 
-// the chunk's own entry at the place, read without the tile creation getBlockTileEntity runs on a miss
+// getBlockTileEntity would create a missing tile
 fn filed(world: &World, tile: &Rc<TileEntity>) -> bool
 {
     let (x, y, z): (i32, i32, i32) = (tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get());
@@ -253,7 +243,7 @@ fn tick(this: &Rc<TileEntity>)
 {
     let world: Rc<World> = this.world();
     let (x, y, z): (i32, i32, i32) = (this.m_xCoord.get(), this.m_yCoord.get(), this.m_zCoord.get());
-    // a tile without its block only stops, beta keeps it and a drop here could take a live tile with it
+    // beta keeps a tile without its block
     if !placed(this)
     {
         return;
@@ -409,7 +399,7 @@ fn blockEntity(this: &Rc<Block>) -> Rc<TileEntity>
     }
 }
 
-// a neighbor that changes because of the swap is no part of it and keeps or drops its own tile
+// neighbours of the swap are not included
 fn swapping(world: &World, x: i32, y: i32, z: i32) -> bool
 {
     SWAPPING.get() == Some((dimension(world), BlockPos::new(x, y, z)))
@@ -419,7 +409,7 @@ fn added(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
 {
     (blockParent(this).onBlockAdded)(this, world, x, y, z);
 
-    // a template that cannot stay, as a torch on nothing, already dropped the block
+    // the template may have dropped the block
     if world.getBlockId(x, y, z) != this.m_blockID
     {
         return;
@@ -456,7 +446,6 @@ fn removed(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
     world.removeBlockTileEntity(x, y, z);
 }
 
-// BlockFurnace.updateFurnaceBlockState for mod tiles, the new block must hold the same tile type
 pub fn swap(world: &Rc<World>, pos: BlockPos, block: i32, meta: i32) -> Result<bool, String>
 {
     let BlockPos { x, y, z } = pos;
@@ -486,7 +475,7 @@ pub fn swap(world: &Rc<World>, pos: BlockPos, block: i32, meta: i32) -> Result<b
     Ok(true)
 }
 
-// a block that names a tile entity behaves like BlockContainer on top of its template, after any wasm patch
+// must run after any wasm patch
 pub fn patchBlock(class: &mut BlockClass)
 {
     class.getBlockEntity = blockEntity;
@@ -494,7 +483,6 @@ pub fn patchBlock(class: &mut BlockClass)
     class.onBlockRemoval = removed;
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str, modIndex: usize)
 {
     TYPES.with(|types| types.borrow_mut().retain(|_, tileType| tileType.m_owner != modIndex));

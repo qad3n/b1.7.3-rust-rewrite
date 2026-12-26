@@ -5,7 +5,6 @@ use modloader::keybinds::{self, Keybind};
 use std::cell::Cell;
 use std::rc::Rc;
 
-// laid out as the vanilla controls screen lays out its keys, two columns of five rows a page
 mod layout
 {
     pub const PER_PAGE: usize = 10;
@@ -31,11 +30,9 @@ mod ids
 }
 
 const WHITE: i32 = 0xFFFFFF;
-// the vanilla controls labels draw in -1, opaque white
 const LABEL: i32 = -1;
 const CONFLICT: i32 = 0xFF5555;
 const TITLE: &str = "Mod Controls";
-// the controls screen button that opens this page, only shown while a mod has keybinds
 pub const OPEN_BUTTON: i32 = 300;
 
 struct KeysExt
@@ -49,7 +46,6 @@ fn fields(this: &GuiScreen) -> &KeysExt { this.ext::<KeysExt>() }
 
 fn binds() -> Vec<Keybind> { keybinds::all() }
 
-// mod binds sharing a key with each other or with a vanilla key, vanilla keys by their translated names
 pub(crate) fn conflicts() -> Vec<(String, String)>
 {
     let vanilla: Vec<(String, i32)> = crate::client::Minecraft::theMinecraft()
@@ -180,7 +176,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
         for (index, bind) in pageBinds(this).iter().enumerate()
         {
             let (x, y): (i32, i32) = slot(this, index);
-            // a key two binds share shows red, as later versions mark conflicts
             let color: i32 = if conflicted.contains(&bind.m_name)
             {
                 CONFLICT
@@ -204,7 +199,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
     ..GUI_SCREEN
 };
 
-// later versions name a key key.<namespace>.<path> in lang files, a key the mod wrote as its own path also counts
+// key.<namespace>.<path> or the mod's own path
 fn label(name: &str) -> String
 {
     let (namespace, path): (&str, &str) = name.split_once(':').unwrap_or(("", name));
@@ -213,7 +208,6 @@ fn label(name: &str) -> String
         .unwrap_or_else(|| readable(path))
 }
 
-// a key no lang file names reads as its last word so ic2.key.suit shows as Suit
 fn readable(path: &str) -> String
 {
     let word: &str = path.rsplit('.').next().unwrap_or(path);
@@ -226,7 +220,6 @@ pub fn screen(parent: &Rc<GuiScreen>) -> Rc<GuiScreen>
     GuiScreen::construct(&CLASS, Box::new(ext))
 }
 
-// the toggle button right of the vanilla controls screen's done button, never a replacement of the screen
 pub fn addButton(screen: &GuiScreen)
 {
     let x: i32 = screen.m_width.get() / 2 + layout::DONE_HALF_WIDTH + layout::LABEL_GAP;

@@ -7,9 +7,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-// a quarter turn count wraps at four
 const TURNS: i32 = 4;
-// characters a template leaves as the world already is
 const KEEP: char = ' ';
 
 thread_local! {
@@ -55,7 +53,7 @@ pub fn register(id: Identifier, spec: StructureTemplateSpec) -> Result<(), Strin
     })
 }
 
-// x and z of a template cell after rotation quarter turns clockwise about the origin
+// quarter turns clockwise about the origin
 fn turn(x: i32, z: i32, rotation: i32) -> (i32, i32)
 {
     match rotation.rem_euclid(TURNS)
@@ -67,7 +65,6 @@ fn turn(x: i32, z: i32, rotation: i32) -> (i32, i32)
     }
 }
 
-// the placed block of each palette character, unknown blocks named in the problem
 fn palette(spec: &StructureTemplateSpec) -> Result<BTreeMap<char, (i32, i32)>, String>
 {
     spec.palette
@@ -107,7 +104,6 @@ pub fn place(world: &Rc<World>, id: &Identifier, origin: BlockPos, rotation: i32
                 else if let Some(table) = chests.get(&cell)
                 {
                     placed |= world.setBlockWithNotify(at[0], at[1], at[2], Block::CHEST);
-                    // each chest of one placement rolls its own loot from the placement seed
                     fill(world, at, table, seed.wrapping_add(filled))?;
                     filled += 1;
                 }
@@ -135,7 +131,6 @@ fn fill(world: &Rc<World>, at: [i32; 3], table: &Identifier, seed: i64) -> Resul
     Ok(())
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     TEMPLATES.with(|templates| templates.borrow_mut().retain(|id, _| id.namespace() != owner));

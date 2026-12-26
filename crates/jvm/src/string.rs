@@ -103,7 +103,6 @@ impl JString
         Self::fromUtf16(self.m_chars[begin as usize..end as usize].to_vec())
     }
 
-    // string concatenation of a possibly null reference
     pub fn display(value: Option<&Self>) -> String
     {
         match value
@@ -135,10 +134,9 @@ impl fmt::Debug for JString
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result { write!(formatter, "{:?}", self.to_string()) }
 }
 
-// String.toLowerCase, toUpperCase and getBytes of jdk 6
 impl JString
 {
-    // regionMatches with ignoreCase compares each char pair through upper and then lower case
+    // compares through upper then lower case
     pub fn equalsIgnoreCase(&self, other: Option<&Self>) -> bool
     {
         let Some(other) = other
@@ -161,7 +159,6 @@ impl JString
 
     pub fn toUpperCase(&self) -> Self { self.toUpperCaseIn(locale::defaultLanguage()) }
 
-    // toLowerCase(Locale) for a locale with this language
     pub fn toLowerCaseIn(&self, language: &str) -> Self
     {
         let localeDependent: bool = isLocaleDependent(language);
@@ -187,7 +184,6 @@ impl JString
         })
     }
 
-    // toUpperCase(Locale) for a locale with this language
     pub fn toUpperCaseIn(&self, language: &str) -> Self
     {
         let localeDependent: bool = isLocaleDependent(language);
@@ -211,7 +207,7 @@ impl JString
         })
     }
 
-    // java reads a surrogate pair as one code point only when it starts on the high surrogate
+    // pairs count only from the high surrogate
     fn mapCase(&self, mut map: impl FnMut(&[u16], usize, i32) -> Vec<u16>) -> Self
     {
         let chars: &[u16] = &self.m_chars;
@@ -234,7 +230,7 @@ impl JString
         Self::fromUtf16(result)
     }
 
-    // getBytes() in the platform charset, an unmappable or lone surrogate code point becomes one '?'
+    // unmappable code points become one '?'
     pub fn getBytes(&self) -> Vec<u8>
     {
         let charset: Charset = locale::platformCharset();
@@ -265,7 +261,6 @@ impl JString
         bytes
     }
 
-    // the name java hands the operating system for a file path made from this string
     #[cfg(unix)]
     pub fn toOsString(&self) -> std::ffi::OsString { std::ffi::OsString::from_vec(self.getBytes()) }
 

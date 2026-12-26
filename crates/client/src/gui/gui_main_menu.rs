@@ -45,7 +45,6 @@ fn readSplashes() -> Option<Vec<String>>
     }
 
     let text: String = String::from_utf8_lossy(&bytes).into_owned();
-    // port readLines and trimStr give java BufferedReader.readLine and String.trim
     Some(
         text::readLines(&text)
             .into_iter()
@@ -71,7 +70,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
     keyTyped: |_, _, _| {},
     initGui: |this| {
         let ext: &MainMenuExt = fields(this);
-        // port dateFields stands in for java Calendar fields in local time
         let date: DateFields = dateFields(jvm::system::currentTimeMillis());
         if let Some((_, _, splash)) =
             HOLIDAY_SPLASHES.iter().find(|(month, day, _)| date.m_month == *month && date.m_day == *day)
@@ -172,7 +170,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
             this.m_height.get() - 10,
             16777215,
         );
-        // rewrite: the loaded mod count sits one line above the copyright
         crate::modded::drawModCount(this, &font);
         (GUI_SCREEN.drawScreen)(this, mouseX, mouseY, tickDelta);
     },

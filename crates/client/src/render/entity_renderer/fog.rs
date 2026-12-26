@@ -65,7 +65,6 @@ impl EntityRenderer
         }
         else if let Some(fog) = game::fluid::fogAround(&entityLiving)
         {
-            // a mod fluid's own fog, tinted by its still block's colour
             let [red, green, blue]: [f32; 3] = game::math::math_helper::rgb(fog);
             self.setFogColor(red, green, blue);
         }

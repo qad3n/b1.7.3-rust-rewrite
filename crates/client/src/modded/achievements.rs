@@ -9,10 +9,8 @@ use jvm::throwable::OrNpe;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-// the achievement map as tabs, beta's tree first then one per mod laid out from its parent links
 mod layout
 {
-    // map cells between an achievement and its child and between sibling rows
     pub const STEP: i32 = 2;
     pub const TAB_SIZE: i32 = 20;
     pub const TAB_STEP: i32 = 22;
@@ -32,7 +30,6 @@ mod color
 
 const BETA_TITLE: &str = "Minecraft";
 
-// the first tab's button id, the rest follow in tab order
 pub const TAB_BUTTON: i32 = 500;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -47,9 +44,8 @@ pub struct Tab
     pub m_title: String,
     pub m_source: Source,
     pub m_achievements: Vec<Rc<StatBase>>,
-    // the map opens scrolled to this one as beta opens on taking inventory
     pub m_start: Rc<StatBase>,
-    // lowest column and row then highest column and row, beta's bounds always take in zero
+    // low column and row then high ones
     pub m_bounds: [i32; 4],
 }
 
@@ -57,7 +53,6 @@ impl Tab
 {
     pub fn icon(&self) -> &Rc<ItemStack> { &Achievement::of(&self.m_start).m_theItemStack }
 
-    // beta's tree reads the stats file and a mod's the player's mod progress
     pub fn earned(&self, mc: &Minecraft, stats: &StatFileWriter, achievement: &Rc<StatBase>) -> bool
     {
         match self.m_source
@@ -82,7 +77,7 @@ impl Tab
     }
 }
 
-// places a mod's achievements as a tree, column by progress depth and one row per leaf
+// column by depth and one row per leaf
 struct Tree<'a>
 {
     m_members: &'a [Rc<ModAchievement>],
@@ -104,7 +99,6 @@ impl<'a> Tree<'a>
         let cell: [i32; 2] = [depth * layout::STEP, self.m_row];
         let stat: Rc<StatBase> =
             Achievement::placed(member.m_title.clone(), member.m_description.clone(), icon, cell, parent);
-        // the registry name lets the map read the player's mod progress
         stat.m_statGuid.set(Some(member.m_name.clone()));
         self.m_placed.push(Rc::clone(&stat));
 
@@ -116,7 +110,6 @@ impl<'a> Tree<'a>
             self.place(child, Some(Rc::clone(&stat)), depth + 1);
         }
 
-        // a leaf takes a row of its own and a parent sits level with its first child
         if self.m_row == row
         {
             self.m_row += layout::STEP;
@@ -181,7 +174,7 @@ fn modTab(namespace: &str, members: &[Rc<ModAchievement>]) -> Tab
         tree.place(member, None, 0);
     }
 
-    // a parent cycle leaves no root so what is left places as roots
+    // parent cycles leave no root
     for member in members
     {
         tree.place(member, None, 0);
@@ -208,7 +201,6 @@ fn bounds(achievements: &[Rc<StatBase>]) -> [i32; 4]
     })
 }
 
-// tabs line up along the frame's top edge and further rows stack upward
 fn tabPosition(index: usize, frame: [i32; 2], width: i32) -> [i32; 2]
 {
     let perRow: usize = (width / layout::TAB_STEP) as usize;
@@ -217,7 +209,6 @@ fn tabPosition(index: usize, frame: [i32; 2], width: i32) -> [i32; 2]
     [frame[0] + column * layout::TAB_STEP, frame[1] - layout::TAB_GAP - layout::TAB_SIZE - row * layout::TAB_STEP]
 }
 
-// a lone beta tab needs no strip so the screen stays vanilla without mod achievements
 pub fn addTabs(this: &GuiScreen, tabs: &[Tab], selected: usize, frame: [i32; 2], width: i32)
 {
     if tabs.len() < 2
@@ -230,7 +221,6 @@ pub fn addTabs(this: &GuiScreen, tabs: &[Tab], selected: usize, frame: [i32; 2],
         let [x, y]: [i32; 2] = tabPosition(index, frame, width);
         let button: Rc<GuiButton> =
             GuiButton::withSize(TAB_BUTTON + index as i32, x, y, layout::TAB_SIZE, layout::TAB_SIZE, "");
-        // the open tab is a disabled button as beta's stats screen marks its open list
         button.m_enabled.set(index != selected);
         this.m_controlList.add(button);
     }

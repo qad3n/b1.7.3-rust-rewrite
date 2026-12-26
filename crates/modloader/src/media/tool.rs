@@ -6,11 +6,10 @@ const NAME: &str = "yt-dlp";
 const RELEASES: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
 const SUMS: &str = "SHA2-256SUMS";
 const DIR: &str = "tools";
-// sites change often and an old yt-dlp stops working so the kept copy is replaced weekly
+// an old yt-dlp stops working
 const REFRESH: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
-// the official single file builds that need no python, by target
 const BUILDS: [Build; 4] = [
     Build { m_os: "windows", m_arch: "x86_64", m_file: "yt-dlp.exe" },
     Build { m_os: "linux", m_arch: "x86_64", m_file: "yt-dlp_linux" },
@@ -25,7 +24,7 @@ struct Build
     m_file: &'static str,
 }
 
-// a console program started from the game opens no window on windows
+// opens no console window on windows
 pub fn command(program: &Path) -> Command
 {
     #[allow(unused_mut)]
@@ -41,7 +40,6 @@ pub fn command(program: &Path) -> Command
     command
 }
 
-// yt-dlp from the path when the player installed it, else the official build kept in the loader cache
 pub fn ytDlp(cache: &Path) -> Result<PathBuf, String>
 {
     let installed: bool =
@@ -85,7 +83,6 @@ fn stale(path: &Path) -> bool
     age.is_none_or(|age| age > REFRESH)
 }
 
-// the build is checked against the release's own checksum list before it is kept
 fn fetch(build: &Build, kept: &Path) -> Result<(), String>
 {
     crate::log::info(crate::log::LOADER, &format!("downloading {}", build.m_file));

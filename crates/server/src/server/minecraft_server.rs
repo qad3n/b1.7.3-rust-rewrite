@@ -46,7 +46,7 @@ pub struct MinecraftServer
     m_tickables: JArrayList<Rc<dyn IUpdatePlayerListBox>>,
     m_commands: RefCell<Vec<ServerCommand>>,
     m_consoleLines: Arc<Mutex<Vec<String>>>,
-    // one tracker per dimension, vanilla dimensions first and mod dimensions after them
+    // vanilla dimensions first then mod dimensions
     pub m_entityTracker: Field<Vec<Option<Rc<EntityTracker>>>>,
     pub m_spawnPeacefulMobs: Cell<bool>,
     pub m_pvpOn: Cell<bool>,
@@ -123,7 +123,6 @@ impl MinecraftServer
 
     pub fn configManager(&self) -> Rc<ServerConfigurationManager> { self.m_configManager.get().orNpe() }
 
-    // None when server.properties turns password auth off
     pub fn auth(&self) -> Option<Rc<ServerAuth>> { self.m_auth.get() }
 
     pub fn worldMngr(&self) -> Vec<Rc<World>> { self.m_worldMngr.get().orNpe().into_iter().map(OrNpe::orNpe).collect() }
@@ -139,7 +138,6 @@ impl MinecraftServer
         let consoleLines: Arc<Mutex<Vec<String>>> = Arc::clone(&self.m_consoleLines);
         let serverStopped: Arc<AtomicBool> = Arc::clone(&self.m_serverStopped);
         let serverRunning: Arc<AtomicBool> = Arc::clone(&self.m_serverRunning);
-        // the console thread only reads lines and the server thread turns them into commands
         let started: std::io::Result<std::thread::JoinHandle<()>> =
             jvm::thread::start(jvm::thread::nextName(), move || {
                 readConsole(consoleLines, serverStopped, serverRunning)
@@ -153,7 +151,6 @@ impl MinecraftServer
         info!("Starting minecraft server version Beta 1.7.3");
         info!("Loading properties");
         self.m_propertyManagerObj.set(Some(Rc::new(PropertyManager::new(Path::new("server.properties")))));
-        // the built in mod loader reads its server.properties switches and loads mods next to that file
         crate::modded::start(&self.propertyManager());
 
         let s: String = self.propertyManager().getStringProperty("server-ip", "");
@@ -162,7 +159,6 @@ impl MinecraftServer
         self.m_pvpOn.set(self.propertyManager().getBooleanProperty("pvp", true));
         self.m_allowFlight.set(self.propertyManager().getBooleanProperty("allow-flight", false));
 
-        // password-auth=false lets any name join without an account, for test and trusted private servers
         if self.propertyManager().getBooleanProperty("password-auth", true)
         {
             match ServerAuth::load(&self.propertyManager())
@@ -210,9 +206,9 @@ impl MinecraftServer
         }
         let storage: SaveConverterMcRegion = SaveConverterMcRegion::new(Path::new("."));
         let levelName: String = self.propertyManager().getStringProperty("level-name", "world");
-        // rewrite: conversion backs the world up first, before the loader reads or writes anything in it
+        // backup comes before the loader touches the world
         Self::convert(&storage, &levelName);
-        // rewrite: the level's saved mod id map applies before the per dimension trackers and player managers exist
+        // must run before trackers and player managers exist
         modloader::remap::preload(Path::new(&levelName));
         self.m_configManager.set(Some(ServerConfigurationManager::new(&this)));
 
@@ -272,7 +268,6 @@ impl MinecraftServer
     {
         let this: Rc<Self> = self.this();
 
-        // mod dimensions get worlds after the overworld and the nether
         let dimensions: Vec<i32> = modloader::dimensions::serverDimensions();
         self.m_worldMngr.set(Some(vec![None; dimensions.len()]));
 
@@ -291,7 +286,7 @@ impl MinecraftServer
             };
             self.m_worldMngr.update(|worlds| worlds.as_mut().orNpe()[i] = Some(Rc::clone(&world)));
             debug!("Created world for dimension {dimension}");
-            // mods apply the saved id map and load world data before the start region loads
+            // must run before the start region loads
             modloader::play::worldLoaded(&world);
             world.addWorldAccess(Rc::new(WorldManager::new(&this, &world)));
             world.m_difficultySetting.set(
@@ -506,7 +501,6 @@ impl MinecraftServer
 
     fn doTick(&self)
     {
-        // mod tick listeners run around the server tick, serverbound mod traffic budgets reset each tick
         modloader::netsync::resetBudgets();
         modloader::play::tick(true);
 
@@ -543,7 +537,7 @@ impl MinecraftServer
             {
                 let worldserver: Rc<World> = self.worldMngr()[k].clone();
 
-                // a client runs its own clock between updates, so a stopped day is sent every tick
+                // clients run their own clock between updates
                 let stopped: bool = !worldserver.rule(GameRule::ADVANCE_TIME);
                 if self.m_deathTime.get() % 20 == 0 || stopped
                 {
@@ -586,7 +580,6 @@ impl MinecraftServer
             logThrown!(Level::WARNING, Some(exception), "Unexpected exception while parsing console command");
         }
 
-        // the mod watchdog may stop the server when a mod keeps blowing its tick budget
         if modloader::play::tick(false)
         {
             self.initiateShutdown();
@@ -605,7 +598,7 @@ impl MinecraftServer
 
     pub fn addCommand(&self, command: &str, source: Rc<dyn ICommandListener>)
     {
-        // console lines arrive through a channel so they are queued first to keep arrival order
+        // queued first to keep arrival order
         self.takeConsoleLines();
         self.m_commands.borrow_mut().push(ServerCommand::new(command.to_string(), source));
     }
@@ -629,7 +622,7 @@ impl MinecraftServer
 
         let result: Result<(), Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, || {
             let minecraftserver: Rc<Self> = Self::new();
-            // the awt gui is not ported so the server always starts as if java were headless
+            // awt gui is not ported
             minecraftserver.run();
         });
         if let Err(exception) = result
@@ -646,7 +639,6 @@ impl MinecraftServer
         warning!("{}", message);
     }
 
-    // dimensions are keyed through the loader's map, without mods it is overworld then nether
     pub fn getWorldManager(&self, dimension: i32) -> Rc<World>
     {
         self.worldMngr()[modloader::dimensions::serverSlot(dimension)].clone()

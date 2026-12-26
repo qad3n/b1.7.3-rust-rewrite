@@ -19,13 +19,11 @@ pub enum Pool
 struct Folder
 {
     m_pool: Pool,
-    // where a modern pack keeps the files of this pool under sounds
     m_folder: &'static str,
-    // the sounds.json event prefix that adds to this pool
     m_event: &'static str,
 }
 
-// the sounds pool takes every event without a prefix so it is last
+// the pool without a prefix must be last
 const FOLDERS: &[Folder] = &[
     Folder { m_pool: Pool::Streaming, m_folder: "records/", m_event: "records." },
     Folder { m_pool: Pool::Music, m_folder: "music/", m_event: "music." },
@@ -40,13 +38,11 @@ fn folder(pool: Pool) -> &'static Folder
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Origin
 {
-    // the resources folder and a pack above the jar may replace the file
     Resources,
-    // a mod file named <modid>/<path> under the mod sounds folder and a pack above that mod may replace it
     Mod,
 }
 
-// one file the sound pools hold with the identifier the sound system caches it by
+// identifier is the sound system cache key
 pub struct Install
 {
     pub m_pool: Pool,
@@ -61,7 +57,6 @@ pub struct Sound
     pub m_file: PathBuf,
 }
 
-// a sounds.json event merged over every texture pack
 pub struct Event
 {
     pub m_pool: Pool,
@@ -70,7 +65,6 @@ pub struct Event
     pub m_sounds: Vec<Sound>,
 }
 
-// where a texture pack keeps the file and the pack it must sit above
 fn place(install: &Install) -> Option<(Location, Option<&str>)>
 {
     match install.m_origin
@@ -89,7 +83,6 @@ fn place(install: &Install) -> Option<(Location, Option<&str>)>
     }
 }
 
-// the texture pack file standing in for the original or the original itself
 pub fn resolve(install: &Install) -> Sound
 {
     let found: Option<(String, PathBuf, Location)> = place(install).and_then(|(location, floor)| {
@@ -97,13 +90,12 @@ pub fn resolve(install: &Install) -> Sound
     });
     match found
     {
-        // a new identifier keeps the sound system from replaying the vanilla buffer it cached
+        // new name bypasses the cached vanilla buffer
         Some((pack, file, location)) => Sound { m_name: format!("{pack}/{}", location.m_path), m_file: file },
         None => Sound { m_name: install.m_path.clone(), m_file: install.m_file.clone() },
     }
 }
 
-// a sounds.json name is namespace:path or a path in the namespace of that sounds.json without the ogg extension
 fn sound(home: &str, name: &str) -> Option<Sound>
 {
     let (namespace, path): (&str, &str) = name.split_once(':').unwrap_or((home, name));
@@ -118,7 +110,6 @@ fn sound(home: &str, name: &str) -> Option<Sound>
     Some(Sound { m_name: format!("{pack}/{namespace}/{path}{OGG}"), m_file: file })
 }
 
-// a sounds list entry is a bare name or an object with name weight and type
 fn entry(home: &str, value: &Value, sounds: &mut Vec<Sound>)
 {
     let (name, weight): (Option<&str>, i64) = match value
@@ -144,7 +135,7 @@ fn entry(home: &str, value: &Value, sounds: &mut Vec<Sound>)
         return;
     };
 
-    // a weight repeats the file in the pool since beta picks entries evenly
+    // beta picks entries evenly
     for _ in 1..weight.max(1)
     {
         sounds.push(Sound { m_name: found.m_name.clone(), m_file: found.m_file.clone() });
@@ -153,7 +144,6 @@ fn entry(home: &str, value: &Value, sounds: &mut Vec<Sound>)
     sounds.push(found);
 }
 
-// mod pool keys carry the mod id and mod discs sit under record like the mod sounds folder
 fn pool(namespace: &str, event: &str) -> (Pool, String)
 {
     let row: &Folder = FOLDERS.iter().find(|row| event.starts_with(row.m_event)).expect("the sounds row has no prefix");
@@ -167,7 +157,7 @@ fn pool(namespace: &str, event: &str) -> (Pool, String)
     }
 }
 
-// sounds.json copies of every namespace merge lowest first where an event adds to the one below unless it sets replace
+// lowest first and events add unless replace
 pub fn events() -> Vec<Event>
 {
     let mut merged: Vec<Event> = Vec::new();

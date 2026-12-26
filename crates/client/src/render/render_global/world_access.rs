@@ -14,7 +14,7 @@ use jvm::string::JString;
 use jvm::throwable::OrNpe;
 use std::rc::Rc;
 
-// rewrite: vanilla dropped particles past 16 blocks while they were still visible
+// vanilla drops particles past 16 blocks
 const PARTICLE_RANGE: f64 = 64.0;
 
 impl RenderGlobal
@@ -65,7 +65,6 @@ struct ParticleRow
     m_make: Make,
 }
 
-// beta's particles by the name RenderGlobal.spawnParticle takes, mod particles build on one of these
 const PARTICLES: [ParticleRow; 15] = [
     ParticleRow {
         m_name: "bubble",
@@ -120,7 +119,6 @@ const PARTICLES: [ParticleRow; 15] = [
     },
 ];
 
-// the beta particle names join the particle registry beside mod particles
 pub(crate) fn nameParticles()
 {
     for row in &PARTICLES
@@ -187,7 +185,6 @@ impl IWorldAccess for RenderGlobal
         let world: Rc<World> = self.worldObj();
         let pos: [f64; 3] = [x, y, z];
         let motion: [f64; 3] = [velocityX, velocityY, velocityZ];
-        // rewrite: mod particles, item crack bits and tinted portal particles after the beta names
         let particle: Option<Rc<Entity>> = vanillaParticle(self, kind, &world, pos, motion)
             .or_else(|| crate::modded::particles::spawn(self, kind, &world, pos, motion));
 
@@ -216,7 +213,6 @@ impl IWorldAccess for RenderGlobal
     {
         if let Some(record) = record
         {
-            // rewrite: mod discs name their own artist and title
             let title: String = modloader::content::recordTitle(record).unwrap_or_else(|| format!("C418 - {record}"));
             self.m_mc.m_ingameGUI.get().orNpe().setRecordPlayingMessage(&title);
         }

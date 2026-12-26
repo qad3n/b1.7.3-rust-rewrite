@@ -12,7 +12,6 @@ pub struct ThrowableClass
 
 pub static THROWABLE: ThrowableClass = ThrowableClass { m_name: "java.lang.Throwable", m_parent: None };
 pub static ERROR: ThrowableClass = ThrowableClass { m_name: "java.lang.Error", m_parent: Some(&THROWABLE) };
-// rewrite: a rust panic with no java counterpart keeps its own name instead of posing as java.lang.Error
 pub static RUST_PANIC: ThrowableClass = ThrowableClass { m_name: "rust panic", m_parent: Some(&ERROR) };
 pub static EXCEPTION: ThrowableClass = ThrowableClass { m_name: "java.lang.Exception", m_parent: Some(&THROWABLE) };
 pub static RUNTIME: ThrowableClass =
@@ -47,25 +46,18 @@ pub static IO: ThrowableClass = ThrowableClass { m_name: "java.io.IOException", 
 pub static EOF: ThrowableClass = ThrowableClass { m_name: "java.io.EOFException", m_parent: Some(&IO) };
 pub static OUT_OF_MEMORY: ThrowableClass =
     ThrowableClass { m_name: "java.lang.OutOfMemoryError", m_parent: Some(&ERROR) };
-// never thrown yet: rust detects overflow only through the guard page, whose SIGSEGV handler prints and aborts on
-// the faulting stack, so catch_unwind cannot turn it into this error; a catchable one needs explicit depth checks
-// (remaining stack measured against the thread's base at recursive entry points) that throw it before the guard page
+// never thrown yet
 pub static STACK_OVERFLOW: ThrowableClass =
     ThrowableClass { m_name: "java.lang.StackOverflowError", m_parent: Some(&ERROR) };
 
-// crate paths whose frames belong to the game, everything else is std, the runtime or a library
-// release builds keep only line tables, so frames are told apart by source path and not by module path
 const GAME_SOURCES: [&str; 2] = ["crates/", "vendor/"];
-// the throw machinery itself, above the code that threw
 const THROW_SOURCE: &str = "crates/jvm/src/throwable.rs";
 const MAX_FRAMES: usize = 48;
 
 thread_local! {
-    // the trace of the panic now unwinding, taken by whoever catches it
     static THROWN: RefCell<Option<Trace>> = const { RefCell::new(None) };
 }
 
-// where a throwable came from, the rust frames and what the code it unwound through was doing
 pub struct Trace
 {
     m_location: String,
@@ -75,7 +67,6 @@ pub struct Trace
 
 impl Trace
 {
-    // java style at lines for the game's own frames, innermost first
     fn frames(&self) -> Vec<String>
     {
         let text: String = self.m_frames.to_string();
@@ -103,7 +94,6 @@ impl Trace
     }
 }
 
-// source paths from the workspace down so a shared report carries no home folder
 fn relative(location: &str) -> &str
 {
     ["/crates/", "/vendor/"]
@@ -145,11 +135,9 @@ impl Throwable
 
     pub fn getMessage(&self) -> Option<&str> { self.m_message.as_deref() }
 
-    // the jvm also prints one at line per stack frame, which has no counterpart here
-    // rewrite: the rust frames print too, java printed its own frames here
+    // prints rust frames in place of java ones
     pub fn printStackTrace(&self) { crate::system::errPrintln(self.stackTrace().trim_end()); }
 
-    // the throwable, the rust frames that threw it and what the code it unwound through was doing
     pub fn stackTrace(&self) -> String
     {
         let mut text: String = format!("{self}\n");
@@ -233,7 +221,7 @@ impl<T> OrNpe<T> for Option<T>
     }
 }
 
-// a java try with one catch clause, rust runtime panics count as the java exception they stand for
+// rust runtime panics count as their java exception
 pub fn catchThrowable<R>(class: &ThrowableClass, body: impl FnOnce() -> R) -> Result<R, Throwable>
 {
     match panic::catch_unwind(AssertUnwindSafe(body))
@@ -253,7 +241,7 @@ pub fn catchThrowable<R>(class: &ThrowableClass, body: impl FnOnce() -> R) -> Re
     }
 }
 
-// a rethrown throwable keeps the trace of its first throw
+// a rethrow keeps its first trace
 pub fn fromPayload(payload: Box<dyn Any + Send>) -> Throwable
 {
     let mut throwable: Throwable = match payload.downcast::<Throwable>()
@@ -272,7 +260,7 @@ pub fn fromPayload(payload: Box<dyn Any + Send>) -> Throwable
     throwable
 }
 
-// records what unwinding code was doing, call from a drop guard while std::thread::panicking
+// call from a drop guard while panicking
 pub fn noteUnwind(context: impl FnOnce() -> String)
 {
     THROWN.with(|slot| {
@@ -334,7 +322,7 @@ pub(crate) fn standsForJava(payload: &(dyn Any + Send)) -> bool
     !std::ptr::eq(fromRustPanic(text).m_class, &RUST_PANIC)
 }
 
-// java prints nothing when it throws, so only panics with no java counterpart keep the rust message
+// java prints nothing on a throw
 pub fn installHook()
 {
     let previous = panic::take_hook();

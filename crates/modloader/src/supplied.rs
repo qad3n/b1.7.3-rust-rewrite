@@ -8,14 +8,12 @@ use std::path::PathBuf;
 const CACHE_DIR: &str = "assets";
 
 thread_local! {
-    // mods whose converted cache is current, by id
     static READY: RefCell<HashMap<String, PathBuf>> = RefCell::new(HashMap::new());
 }
 
-// the cache a mod's converted art is mounted from, below the mod's own pack
 pub fn pack(modId: &str) -> Option<PathBuf> { READY.with(|ready| ready.borrow().get(modId).cloned()) }
 
-// converts once per download and recipe, a missing download leaves the mod running without that art
+// a missing download is no error
 pub fn prepare(paths: &LoaderPaths, modId: &str, source: &mut Source) -> Result<(), String>
 {
     let Some(bytes) = source.read(mod_assets::RECIPE_FILE)
@@ -40,7 +38,7 @@ pub fn prepare(paths: &LoaderPaths, modId: &str, source: &mut Source) -> Result<
     Ok(())
 }
 
-// converted lang loads first so the mod's own lang file can override it
+// must load before the mod's own lang
 fn loadLang(modId: &str, cache: &std::path::Path)
 {
     let path: PathBuf = cache.join("assets").join(modId).join(crate::content::lang::LANG_FILE);

@@ -1,6 +1,5 @@
 use std::fmt;
 
-// org.lwjgl.LWJGLException, a checked exception the caller handles as a Result
 #[derive(Debug, Clone)]
 pub struct LWJGLException
 {

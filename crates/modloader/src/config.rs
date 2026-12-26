@@ -6,25 +6,20 @@ use std::path::{Path, PathBuf};
 const BACKUP_EXTENSION: &str = "toml.bak";
 const TEMP_EXTENSION: &str = "toml.tmp";
 
-// one config/<modid>.toml per mod, defaults come from the mod and edits survive restarts
 pub struct ModConfig
 {
     m_modId: String,
     m_path: PathBuf,
     m_options: Vec<ConfigOption>,
-    // the file as it was before this run wrote it, read once so every later batch of options finds its values
     m_file: Option<toml::Table>,
-    // canonical value text per key, checked against the option kind
     m_values: BTreeMap<String, String>,
-    // server scope values received from a server win over local ones while connected
     m_synced: BTreeMap<String, String>,
-    // options changed while mods register, written once the mod defined all of them
     m_waiting: bool,
-    // the file exists but could not be read, so it is never written over
+    // an unreadable file is never overwritten
     m_unreadable: bool,
 }
 
-// a comment of any text, every line marked and free of the control characters toml refuses
+// toml refuses control characters
 fn commented(text: &str) -> String
 {
     text.lines()
@@ -103,7 +98,6 @@ pub fn describe(option: &ConfigOption) -> String
     parts.join(", ")
 }
 
-// define without types: true and false become toggles, whole numbers and numbers get number controls
 fn checkOption(option: &ConfigOption) -> Result<(), String>
 {
     if !validKey(&option.key)
@@ -227,7 +221,7 @@ impl ModConfig
         self.store()
     }
 
-    // a mod may define options in several calls and fail between two, so the file waits until it registered them all
+    // waits until the mod defined every option
     fn store(&mut self) -> Result<(), String>
     {
         if state::phase() == Phase::Register
@@ -249,7 +243,6 @@ impl ModConfig
         self.save()
     }
 
-    // a file that is not valid toml is kept as a backup before defaults replace it
     fn read(&mut self) -> toml::Table
     {
         let bytes: Vec<u8> = match std::fs::read(&self.m_path)
@@ -329,7 +322,6 @@ impl ModConfig
         text
     }
 
-    // written beside the file and renamed so a crash never leaves half of it
     fn save(&self) -> Result<(), String>
     {
         if self.m_unreadable
@@ -348,7 +340,6 @@ impl ModConfig
         self.m_synced.get(key).or_else(|| self.m_values.get(key)).cloned()
     }
 
-    // true when the stored value changed
     pub fn set(&mut self, key: &str, value: &str) -> Result<bool, String>
     {
         let option: &ConfigOption =
@@ -379,7 +370,6 @@ impl ModConfig
     pub fn clearSynced(&mut self) { self.m_synced.clear(); }
 }
 
-// a change from the mod menu, the owning mod hears about it once the file is saved
 pub fn change(runtime: &ModRuntime, key: &str, value: &str) -> Result<(), String>
 {
     let changed: bool = runtime.m_config.borrow_mut().set(key, value)?;

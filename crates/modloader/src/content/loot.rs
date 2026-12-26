@@ -8,7 +8,7 @@ use mod_protocol::spec::{ConditionalLootSpec, ConditionalPoolSpec, LootEntrySpec
 use std::cell::{Ref, RefCell, RefMut};
 use std::collections::BTreeMap;
 
-// the rule number an entry gets for a name nothing registered, a condition that never passes and a count of none
+// never passes and counts none
 const UNKNOWN: u32 = u32::MAX;
 
 #[derive(Default, Clone)]
@@ -33,7 +33,6 @@ enum Answer
     KilledByPlayer,
 }
 
-// a loot condition or count rule, its number is its place in the list
 struct Rule
 {
     m_id: Identifier,
@@ -55,9 +54,7 @@ fn builtins() -> Vec<Rule>
 pub fn vanillaNames() -> Vec<String> { builtins().into_iter().map(|rule| rule.m_id.to_string()).collect() }
 
 thread_local! {
-    // every mod's loot for one block or entity merged in load order, a replace drops what came before
     static LOOT: RefCell<BTreeMap<(RegistryKind, Identifier), Merged>> = const { RefCell::new(BTreeMap::new()) };
-    // chest tables only mods roll, so they stay as specs and resolve on each roll
     static CHESTS: RefCell<BTreeMap<Identifier, Merged>> = const { RefCell::new(BTreeMap::new()) };
     static RULES: RefCell<Vec<Rule>> = RefCell::new(builtins());
     static OWN: crate::stash::Stash<(LootMap, ChestMap)> = const { crate::stash::Stash::new() };
@@ -67,7 +64,6 @@ type LootMap = BTreeMap<(RegistryKind, Identifier), Merged>;
 type ChestMap = BTreeMap<Identifier, Merged>;
 type WireTable = (bool, Vec<LootEntrySpec>, Vec<ConditionalPoolSpec>);
 
-// every merged table, what a server sends a client so recipe viewers show the server's drops
 pub type LootWire = (Vec<((RegistryKind, Identifier), WireTable)>, Vec<(Identifier, WireTable)>);
 
 fn toWire(merged: &Merged) -> WireTable { (merged.m_keepBeta, merged.m_entries.clone(), merged.m_pools.clone()) }
@@ -144,7 +140,6 @@ fn ruleNumber(id: &Identifier, kind: RuleKind, problems: &mut Vec<String>) -> u3
     }
 }
 
-// how viewers name a rule
 pub fn label(rule: u32) -> String
 {
     RULES.with(|rules| rules.borrow().get(rule as usize).map(|rule| rule.m_label.clone())).unwrap_or_default()
@@ -155,7 +150,6 @@ fn answer(rule: u32) -> Option<Answer>
     RULES.with(|rules| rules.borrow().get(rule as usize).map(|rule| rule.m_answer))
 }
 
-// a guest sees the dying entity and its killer by id, the broken block by name and the killer's held stack
 fn guestContext(context: &LootContext, random: &Random) -> mod_protocol::abi::LootContext
 {
     mod_protocol::abi::LootContext {
@@ -257,7 +251,6 @@ pub fn addChest(table: Identifier, spec: LootSpec) -> Result<(), String>
     Ok(())
 }
 
-// a pool joins a block's or entity's merged loot like its entries do, or a chest table
 pub fn addPool(target: LootTarget, id: Identifier, pool: ConditionalPoolSpec) -> Result<(), String>
 {
     match target
@@ -310,7 +303,6 @@ pub fn rollChest(table: &Identifier, seed: i64) -> Result<Vec<StackData>, String
     Ok(game::loot::roll(&resolved, &random, &LootContext::default()).iter().map(|stack| stackData(stack)).collect())
 }
 
-// every chest table with its items resolved, an entry naming an unregistered item is left out
 pub fn chests() -> Vec<(Identifier, LootTable)>
 {
     let mut problems: Vec<String> = Vec::new();
@@ -328,10 +320,9 @@ pub fn chests() -> Vec<(Identifier, LootTable)>
     tables
 }
 
-// the merged loot of every entity a mod gave loot, beta drops kept unless a mod replaced them
 pub fn entities() -> Vec<(Identifier, LootTable)>
 {
-    // push already warned about every entry left out here
+    // push already warned about these
     let mut problems: Vec<String> = Vec::new();
 
     LOOT.with(|loot| {
@@ -354,7 +345,7 @@ fn build(registries: &Registries, keepBeta: bool, merged: &Merged, problems: &mu
     }
 }
 
-// an entry naming an unregistered item keeps its weight and drops nothing, so the other odds stay as written
+// unregistered items keep their weight
 fn resolvePool(registries: &Registries, pool: &ConditionalPoolSpec, problems: &mut Vec<String>) -> LootPool
 {
     let entries: Vec<PoolEntry> = pool
@@ -385,7 +376,6 @@ fn resolvePool(registries: &Registries, pool: &ConditionalPoolSpec, problems: &m
     LootPool { m_min: pool.rolls, m_max: pool.max_rolls.unwrap_or(pool.rolls), m_entries: entries }
 }
 
-// an unless naming no rule keeps the entry out, as a when naming none does
 fn rules(entry: &ConditionalLootSpec, problems: &mut Vec<String>) -> LootRules
 {
     let mut when: Vec<u32> = entry.when.iter().map(|id| ruleNumber(id, RuleKind::Condition, problems)).collect();
@@ -404,7 +394,7 @@ fn rules(entry: &ConditionalLootSpec, problems: &mut Vec<String>) -> LootRules
     LootRules { m_when: when, m_unless: unless, m_count: count }
 }
 
-// the game keys loot by numbers and save keys, so every content build and id map change resolves it again
+// must run again on every id map
 pub fn push(report: bool)
 {
     game::loot::clear();
@@ -454,7 +444,7 @@ pub fn push(report: bool)
     }
 }
 
-// an entry for one metadata names it on the base id, the same number on a state page is another state
+// that number means another state on a page
 fn pageTable(table: &LootTable) -> LootTable
 {
     let mut table: LootTable = table.clone();
@@ -496,13 +486,11 @@ fn resolve(registries: &Registries, entry: &LootEntrySpec, problems: &mut Vec<St
     })
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     RULES.with(|rules| rules.borrow_mut().retain(|rule| rule.m_id.namespace() != owner));
 }
 
-// puts the loot tables back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let tables: LootMap = LOOT.with(|loot| loot.borrow().clone());

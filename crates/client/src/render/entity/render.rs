@@ -4,7 +4,6 @@ use crate::render::{RenderEngine, RenderManager, Tessellator};
 use game::block::Block;
 use game::entity::Entity;
 use game::math::{AxisAlignedBB, math_helper};
-// abstract java methods throw through port
 use game::port::abstractMethod;
 use game::world::World;
 use jvm::field::Field;
@@ -315,7 +314,6 @@ impl Render
     pub fn doRenderShadowAndFire(&self, entity: &Rc<Entity>, dx: f64, dy: f64, dz: f64, _yaw: f32, tickDelta: f32)
     {
         let manager: Rc<RenderManager> = self.renderManager();
-        // rewrite: an invisible entity casts no shadow
         if manager.m_options.get().orNpe().m_fancyGraphics.get()
             && self.m_shadowSize.get() > 0.0
             && !entity.m_invisible.get()

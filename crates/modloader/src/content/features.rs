@@ -15,11 +15,10 @@ const CONFIG_FILE: &str = "loader.toml";
 mod chunk
 {
     pub const SIZE: i32 = 16;
-    // decorations land half a chunk over so they spill into loaded neighbours, ore veins add it themselves
+    // half a chunk over into loaded neighbours
     pub const EDGE: i32 = 8;
 }
 
-// WorldGenMinable's vein shape
 mod vein
 {
     pub const CENTER: i32 = 8;
@@ -30,14 +29,12 @@ mod vein
     pub const HALF: f64 = 0.5;
 }
 
-// WorldGenTrees' canopy
 mod canopy
 {
     pub const LAYERS: i32 = 3;
     pub const WIDE: i32 = 2;
 }
 
-// a feature's numeric state, block tags and dimension under the current id map
 enum Placer
 {
     Ore
@@ -73,7 +70,6 @@ struct Row
 #[derive(Default)]
 struct Table
 {
-    // run order, step first and stable key within a step
     m_rows: Vec<Row>,
     m_disabled: BTreeSet<Identifier>,
 }
@@ -84,7 +80,7 @@ struct LoaderConfig
 {
     #[serde(default)]
     worldgen: FeatureModifySpec,
-    // config/loader.toml [retrogen] features = ["<mod>:<feature>"], run once in chunks generated without them
+    // [retrogen] features = ["<mod>:<feature>"] in config/loader.toml
     #[serde(default)]
     retrogen: Retrogen,
 }
@@ -112,7 +108,6 @@ fn config() -> LoaderConfig
     }
 }
 
-// the stable keys of every feature that runs in a dimension, legacy rows included
 pub fn keys(dimension: i32) -> Vec<(Identifier, i64)>
 {
     let mut keys: Vec<(Identifier, i64)> = TABLE.with(|table| {
@@ -130,7 +125,6 @@ pub fn keys(dimension: i32) -> Vec<(Identifier, i64)>
 
 pub fn retrogen() -> Vec<Identifier> { config().retrogen.features }
 
-// one feature in one chunk as populate would have run it
 pub fn populateOne(world: &Rc<World>, chunkX: i32, chunkZ: i32, key: i64)
 {
     let dimension: i32 = crate::host::context::dimension(world);
@@ -238,10 +232,10 @@ pub fn oreRows() -> Vec<OreRow>
     })
 }
 
-// config/loader.toml [worldgen] disable = ["<mod>:<feature>"]
+// [worldgen] disable = ["<mod>:<feature>"] in config/loader.toml
 fn configDisabled() -> Vec<Identifier> { config().worldgen.disable }
 
-// numeric ids change with every id map, so each content build resolves the features again
+// must run again on every id map
 pub fn resolve(decisions: &BTreeMap<Identifier, Unified>) -> Vec<(String, String)>
 {
     let mut problems: Vec<(String, String)> = Vec::new();
@@ -320,7 +314,6 @@ fn placer(row: &Row, target: Option<&Identifier>) -> Result<Placer, String>
     }
 }
 
-// placers hold numeric ids, so they go with the id map they were resolved under
 pub fn clear() { TABLE.with(|table| table.borrow_mut().m_rows.iter_mut().for_each(|row| row.m_placer = None)); }
 
 pub fn list() -> Vec<FeatureInfo>
@@ -340,13 +333,11 @@ pub fn list() -> Vec<FeatureInfo>
     })
 }
 
-// the serde name data files use
 fn label<T: serde::Serialize>(value: &T) -> String
 {
     toml::Value::try_from(value).ok().and_then(|value| value.as_str().map(str::to_owned)).unwrap_or_default()
 }
 
-// one line per feature in run order for the loader console
 pub fn summary() -> String
 {
     let lines: Vec<String> = list()
@@ -390,7 +381,6 @@ fn biomeFits(world: &World, tag: Option<&Identifier>, x: i32, z: i32) -> bool
     crate::biomes::biomeAt(world, x, z).is_some_and(|biome| super::tags::contains(RegistryKind::Biome, tag, &biome))
 }
 
-// every enabled feature of the world's dimension in run order, each from its own seeded random
 pub fn populate(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let dimension: i32 = crate::host::context::dimension(world);
@@ -417,7 +407,6 @@ pub fn populate(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     }
 }
 
-// one placement by name, as a sapling grows its tree
 pub fn place(world: &Rc<World>, id: &Identifier, pos: BlockPos, seed: i64) -> Result<bool, String>
 {
     let placer: Option<Rc<Placer>> = TABLE
@@ -513,7 +502,6 @@ fn run(world: &Rc<World>, placer: &Placer, random: &Random, origin: BlockPos, ch
     }
 }
 
-// a mod dimension may be taller than beta's 128
 fn top(dimension: i32) -> i32
 {
     crate::dimensions::dimension(dimension)
@@ -532,7 +520,7 @@ fn height(spec: &HeightSpec, random: &Random) -> i32
     }
 }
 
-// WorldGenMinable with any block state and any replaceable tag, the same random draws as beta's ores
+// same random draws as WorldGenMinable
 pub(crate) fn ore(
     world: &Rc<World>,
     random: &Random,
@@ -600,7 +588,6 @@ pub(crate) fn ore(
 
 fn floor(value: f64) -> i32 { game::math::math_helper::floor_double(value) }
 
-// the parts of one tree feature, shaped as WorldGenTrees
 struct Tree<'a>
 {
     m_log: (i32, i32),
@@ -615,7 +602,6 @@ impl Tree<'_>
 {
     fn open(&self, block: i32) -> bool { block == 0 || self.m_foliage.contains(&block) || block == self.m_leaves.0 }
 
-    // the trunk and canopy space is free of anything but air and leaves
     fn room(&self, world: &Rc<World>, x: i32, y: i32, z: i32, height: i32, top: i32) -> bool
     {
         for level in y..=y + 1 + height
@@ -668,7 +654,7 @@ impl Tree<'_>
                 for leafZ in z - radius..=z + radius
                 {
                     let corner: bool = (leafX - x).abs() == radius && (leafZ - z).abs() == radius;
-                    // beta draws for every corner before it skips the top layer's corners
+                    // beta draws even for skipped top corners
                     if corner && (random.nextIntBounded(2) == 0 || fromTop == 0)
                     {
                         continue;
@@ -694,10 +680,8 @@ impl Tree<'_>
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str) { TABLE.with(|table| table.borrow_mut().m_rows.retain(|row| row.m_owner != owner)); }
 
-// puts the disabled features back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let saved: BTreeSet<Identifier> = TABLE.with(|table| table.borrow().m_disabled.clone());

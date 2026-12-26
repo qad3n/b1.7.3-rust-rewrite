@@ -5,14 +5,12 @@ use mod_protocol::Identifier;
 use mod_protocol::spec::{ArmorSlot, FoodSpec, ItemSpec, ToolClass};
 use std::rc::Rc;
 
-// each template reuses a vanilla constructor so the block gets the right ext and setup, the material comes from the spec
 pub struct BlockTemplate
 {
     pub m_name: &'static str,
     pub m_create: fn(id: i32, sprite: i32, material: Rc<Material>) -> Rc<Block>,
 }
 
-// the vanilla class a template block gets, read from a block built by the same constructor
 pub fn templateClass(template: &BlockTemplate) -> &'static BlockClass
 {
     match template.m_name
@@ -67,13 +65,12 @@ pub const BLOCK_TEMPLATES: [BlockTemplate; 32] = [
     BlockTemplate { m_name: "tnt", m_create: |id, sprite, _| blocks::block_tnt::create(id, sprite) },
     BlockTemplate { m_name: "portal", m_create: |id, sprite, _| blocks::block_portal::create(id, sprite) },
     BlockTemplate { m_name: "bed", m_create: |id, _, _| blocks::block_bed::create(id) },
-    // BlockDoor: two halves, opened by hand or by redstone alone for the iron material
+    // iron doors open by redstone alone
     BlockTemplate { m_name: "door", m_create: |id, _, material| blocks::block_door::create(id, material) },
     BlockTemplate { m_name: "flowing_fluid", m_create: |id, _, material| blocks::block_flowing::create(id, material) },
     BlockTemplate { m_name: "still_fluid", m_create: |id, _, material| blocks::block_stationary::create(id, material) },
 ];
 
-// mod leaves have no opaque fast texture so they draw fancy in both graphics modes, never as culled opaque cubes
 fn fancyLeaves(id: i32, sprite: i32) -> Rc<Block>
 {
     let block: Rc<Block> = blocks::block_leaves::create(id, sprite);
@@ -84,7 +81,7 @@ fn fancyLeaves(id: i32, sprite: i32) -> Rc<Block>
 pub struct ItemTemplate
 {
     pub m_name: &'static str,
-    // takes the constructor id, numeric id minus 256
+    // takes the numeric id minus 256
     pub m_create: fn(id: i32, spec: &ItemSpec) -> Rc<Item>,
 }
 
@@ -131,11 +128,10 @@ pub const ITEM_TEMPLATES: [ItemTemplate; 12] = [
         m_name: "record_13",
         m_create: |id, spec| items::item_record::create(id, spec.record.as_ref().map_or("13", |record| &record.sound)),
     },
-    // a mod fluid's bucket places that fluid, items.rs swaps in its flowing block
+    // items.rs swaps in the mod fluid's block
     ItemTemplate { m_name: "water_bucket", m_create: |id, _| items::item_bucket::create(id, Block::WATER_MOVING) },
 ];
 
-// the template a spec gets when it names none
 pub fn defaultItemTemplate(spec: &ItemSpec) -> &'static str
 {
     if let Some(tool) = &spec.tool

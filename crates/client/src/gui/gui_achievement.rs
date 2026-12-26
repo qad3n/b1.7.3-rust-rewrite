@@ -110,7 +110,6 @@ impl GuiAchievement
             GL11::glEnable(2929);
         }
 
-        // rewrite: mod achievements take their turn once no toast is showing
         if self.m_startTime.get() == 0
             && let Some(stat) = game::stats::named::nextToast()
         {

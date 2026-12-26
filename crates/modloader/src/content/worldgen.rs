@@ -18,13 +18,12 @@ pub struct Feature
     m_perChunk: i32,
     m_minY: i32,
     m_maxY: i32,
-    // a replaces block or block tag, beta's stone when absent
+    // stone when absent
     m_replaces: Option<HashSet<i32>>,
-    // biomes the feature is limited to, every biome when empty
+    // every biome when empty
     m_biomes: Vec<Identifier>,
 }
 
-// the blocks a replaces entry names, a tag first, then a single block
 fn replaceable(id: &Identifier) -> Result<HashSet<i32>, String>
 {
     let tagged: std::collections::BTreeSet<i32> = super::tags::blockIds(id);
@@ -46,7 +45,6 @@ thread_local! {
     static FEATURES: RefCell<Vec<Feature>> = const { RefCell::new(Vec::new()) };
 }
 
-// FNV-1a over the identifier, the same on every machine and every run
 pub(crate) fn stableKey(id: &Identifier) -> i64
 {
     const OFFSET: u64 = 0xCBF29CE484222325;
@@ -71,7 +69,7 @@ pub fn add(id: &Identifier, spec: &WorldgenSpec) -> Result<(), String>
     let key: i64 = stableKey(id);
     let replaces: Option<HashSet<i32>> = spec.replaces.as_ref().map(replaceable).transpose()?;
 
-    // features run in key order, so the order mods load in never changes what a chunk gets
+    // run in key order and not load order
     FEATURES.with(|features| {
         let mut features: RefMut<Vec<Feature>> = features.borrow_mut();
         let at: usize = features.partition_point(|feature| feature.m_key < key);
@@ -100,7 +98,6 @@ pub fn clear() { FEATURES.with(|features| features.borrow_mut().clear()); }
 
 pub fn hasFeatures() -> bool { FEATURES.with(|features| !features.borrow().is_empty()) }
 
-// each feature seeds its own random from the world seed and chunk, vanilla populate randoms stay untouched
 pub fn populate(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let dimension: i32 = world.worldProvider().m_worldType.get();

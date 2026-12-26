@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 pub struct FireExt
 {
-    // both grow to the highest block id given a rate, a block past the end does not burn
     m_chanceToEncourageFire: RefCell<Vec<i32>>,
     m_abilityToCatchFire: RefCell<Vec<i32>>,
 }
@@ -38,7 +37,7 @@ fn setBurnRate(this: &Block, block: i32, flammability: i32, burnChance: i32)
     setRate(&ext(this).m_abilityToCatchFire, block, burnChance);
 }
 
-// how readily a block spreads fire and catches it
+// spread rate and catch rate
 pub fn burnRates(block: i32) -> (i32, i32)
 {
     let fire: Rc<Block> = Block::fire();
@@ -48,7 +47,7 @@ pub fn burnRates(block: i32) -> (i32, i32)
     (encourage, catches)
 }
 
-// mods register flammable blocks after the fire block exists
+// mods register after the fire block exists
 pub fn setFlammable(block: i32, flammability: i32, burnChance: i32)
 {
     setBurnRate(&Block::fire(), block, flammability, burnChance);
@@ -67,7 +66,6 @@ fn initializeBlock(this: &Rc<Block>)
     setBurnRate(this, Block::CLOTH, 30, 60);
 }
 
-// a radius of -1 lets fire tick everywhere as beta does, 0 nowhere and more only that close to a player
 fn ticking(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
 {
     match world.rules().int(GameRule::FIRE_SPREAD_RADIUS)
@@ -80,7 +78,6 @@ fn ticking(world: &Rc<World>, x: i32, y: i32, z: i32) -> bool
 
 fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, random: &Random)
 {
-    // a fire out of reach waits without spreading or burning out and keeps its tick for when the rule allows it
     if !ticking(world, x, y, z)
     {
         world.scheduleBlockUpdate(x, y, z, this.m_blockID, this.tickRate());

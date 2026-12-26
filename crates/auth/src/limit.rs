@@ -23,7 +23,6 @@ struct Backoff
     m_until: Instant,
 }
 
-// a failed login delays the next try for that account from that address so nobody elsewhere can lock a player out
 #[derive(Default)]
 pub struct Limiter
 {

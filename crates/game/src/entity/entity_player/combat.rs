@@ -107,7 +107,6 @@ pub(crate) fn attackEntityFrom(this: &Rc<Entity>, damage: &DamageSource, mut amo
     (entity_living::CLASS.attackEntityFrom)(this, damage, amount)
 }
 
-// fall, fire and drowning damage to players each follow a rule
 fn immune(world: &World, kind: DamageKind) -> bool
 {
     let rule: GameRule = match kind

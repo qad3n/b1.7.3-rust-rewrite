@@ -148,7 +148,6 @@ impl ItemInWorldManager
 
     pub fn tryMineBlock(&self, x: i32, y: i32, z: i32) -> bool
     {
-        // mods may protect a block from being broken before its effect plays or the tool wears
         if modloader::play::blockBreak(&self.m_thisWorld, x, y, z, &self.thisPlayer())
         {
             return false;
@@ -218,7 +217,6 @@ impl ItemInWorldManager
         face: i32,
     ) -> bool
     {
-        // mods may use the held item before the block, or veto the interaction and the activation
         let pos = modloader::mod_protocol::abi::BlockPos::new(x, y, z);
         if modloader::play::itemUseFirst(world, player, itemInHand, pos, face)
             || modloader::play::interact(player, pos, face)

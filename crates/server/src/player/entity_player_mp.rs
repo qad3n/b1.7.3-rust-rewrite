@@ -49,7 +49,6 @@ pub struct PlayerMPExt
     m_playerInventory: RefCell<Vec<Option<Rc<ItemStack>>>>,
     m_currentWindowId: Cell<i32>,
     pub m_isChangingQuantityOnly: Cell<bool>,
-    // the kind of the hit being applied so a death knows its cause
     m_damage: Cell<Option<DamageKind>>,
 }
 
@@ -302,7 +301,7 @@ pub fn onUpdateEntity(this: &Rc<Entity>, syncChunks: bool)
                 16,
                 &worldserver,
             )));
-            // rewrite: attachments and synced mod tile data follow a chunk the player sees for the first time
+            // must follow the chunk
             modloader::network::attachments::chunkSent(
                 this,
                 chunkcoordintpair.m_chunkXPos,
@@ -383,7 +382,7 @@ pub fn onUpdateEntity(this: &Rc<Entity>, syncChunks: bool)
     }
 }
 
-// rewrite: the closest queued chunk goes first so rows ahead of a moving player never wait behind the login backlog
+// vanilla sends chunks in queue order
 fn nearestChunk(this: &Entity, chunks: &JArrayList<ChunkCoordIntPair>) -> ChunkCoordIntPair
 {
     let x: i32 = this.m_posX.get() as i32 >> 4;

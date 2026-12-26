@@ -269,7 +269,6 @@ fn blockExt() -> Box<BlockRenderExt>
 
 pub fn newTNTPrimed() -> Rc<Render> { plain(&RENDER_TNT_PRIMED, 0.5, blockExt()) }
 
-// rewrite: RenderTNTPrimed's swell and white flash around any block, so mod primed blocks draw the same way
 fn renderPrimed(this: &Render, entity: &Rc<Entity>, at: [f64; 3], partial: f32, fuse: i32, block: &Rc<Block>, meta: i32)
 {
     let [x, y, z]: [f64; 3] = at;
@@ -320,7 +319,6 @@ pub const RENDER_TNT_PRIMED: RenderClass = RenderClass {
 
 pub fn newPrimedBlock() -> Rc<Render> { plain(&RENDER_PRIMED_BLOCK, 0.5, blockExt()) }
 
-// rewrite: a mod's primed block, drawn as RenderTNTPrimed draws TNT
 pub const RENDER_PRIMED_BLOCK: RenderClass = RenderClass {
     m_name: "RenderModPrimedBlock",
     m_parent: Some(&RENDER),
@@ -344,7 +342,7 @@ pub const RENDER_FALLING_SAND: RenderClass = RenderClass {
     m_name: "RenderFallingSand",
     m_parent: Some(&RENDER),
     doRender: |this, entity, d, d2, d3, _, _| {
-        // a mod moving block can be drawn before its block arrives, beta never spawns falling sand without one
+        // may draw before its block arrives
         let Some(block) = Block::byId(entity_falling_sand::fields(entity).m_blockID.get())
         else
         {

@@ -6,7 +6,6 @@ use mod_protocol::abi::BlockPos;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-// what only the client or the server binary can do, installed by that binary at startup
 pub trait Platform
 {
     fn openScreen(&self, player: &Rc<Entity>, request: OpenRequest) -> Result<(), String>;
@@ -17,25 +16,18 @@ pub trait Platform
 
     fn clipboard(&self) -> Option<String> { None }
 
-    // tells the player's client what it holds on the cursor after a mod changed it
     fn syncCursor(&self, _player: &Rc<Entity>) {}
 
-    // FontRenderer.getStringWidth on a client, nothing to measure on a server
     fn textWidth(&self, _text: &str) -> i32 { 0 }
 
-    // a first person client hides mod particles on its own player's body since they would cover the view
     fn hidesParticle(&self, _pos: [f64; 3]) -> bool { false }
 
-    // ServerConfigurationManager.isOp on a server, a single player world has no operators to check
     fn isOp(&self, _player: &Rc<Entity>) -> bool { true }
 
-    // the players a dedicated server sent a chunk to and none where no player manager tracks chunks
     fn watchers(&self, _world: &World, _x: i32, _z: i32) -> Option<Vec<Rc<Entity>>> { None }
 
-    // the players a dedicated server tracks an entity for and the entity itself when it is a player
     fn trackers(&self, _entity: &Entity) -> Option<Vec<Rc<Entity>>> { None }
 
-    // a multiplayer client adds server spawned mod entities under the server's entity id
     fn addClientEntity(&self, _id: i32, _entity: Rc<Entity>) -> Result<(), String>
     {
         Err("only a client adds server entities".to_owned())
@@ -72,7 +64,7 @@ pub fn openScreen(player: i32, screen: &Identifier, pos: Option<BlockPos>, data:
     platform()?.openScreen(&player, OpenRequest { m_screen: screenType, m_pos: pos, m_data: data, m_window: 0 })
 }
 
-// a block-less window keeps no container on the server, so a screen synced tile behind it sends it no changes
+// screen sync needs a container on the server
 fn warnSlotless(player: &Entity, screen: &ScreenType, pos: Option<BlockPos>)
 {
     let Some(pos) = pos.filter(|_| screen.m_spec.slots.is_empty())
@@ -92,7 +84,6 @@ fn warnSlotless(player: &Entity, screen: &ScreenType, pos: Option<BlockPos>)
     }
 }
 
-// a guest asks from inside a world tick or a block callback, so the move waits for the end of the tick
 pub fn teleport(player: i32, dimension: i32, pos: [f64; 3]) -> Result<(), String>
 {
     crate::host::worldPlayer(player)?;

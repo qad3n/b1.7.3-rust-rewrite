@@ -77,7 +77,7 @@ impl Hashtable
     }
 }
 
-// java.util.Properties, keys and values decoded the way Properties.load(InputStream) does in java 6
+// decodes like java 6 Properties.load
 #[derive(Default)]
 pub struct Properties
 {
@@ -209,7 +209,7 @@ impl Properties
 
             bytes.extend_from_slice(&buffer[..count as usize]);
         }
-        // the stream is read as ISO-8859-1, one char per byte
+        // read as ISO-8859-1
         let text: Vec<char> = bytes.iter().map(|&byte| byte as char).collect();
         for line in logicalLines(&text)
         {
@@ -278,7 +278,6 @@ impl Properties
     }
 }
 
-// splits into logical lines like Properties.LineReader, dropping comments, blank lines and leading whitespace, joining continuations
 fn logicalLines(text: &[char]) -> Vec<Vec<char>>
 {
     let mut lines: Vec<Vec<char>> = Vec::new();

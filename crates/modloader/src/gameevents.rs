@@ -29,7 +29,6 @@ fn block(world: &Rc<World>, x: i32, y: i32, z: i32, block: i32, meta: i32, playe
     }
 }
 
-// the block an entity's feet are in, floored so it is right below zero too
 fn blockOf(entity: &Entity) -> BlockPos
 {
     BlockPos::new(
@@ -89,12 +88,11 @@ fn kindOf(event: &GameEvent<'_>) -> EventKind
     }
 }
 
-// true cancels the game action, mutable fields of the event carry listener changes back
 pub fn fire(event: GameEvent<'_>) -> bool
 {
     if let GameEvent::WorldSave { world, full } = &event
     {
-        // a vanilla world open after a modded one in the same game gets no loader folder
+        // vanilla worlds get no loader folder
         if crate::side::isAuthority(world) && crate::play::active()
         {
             crate::persist::saveWorld(world, *full);
@@ -123,7 +121,7 @@ pub fn fire(event: GameEvent<'_>) -> bool
     };
     let canceled: bool = dispatch(event);
 
-    // listeners read an entity's values first, then the loader drops what it kept for it
+    // listeners must run before the loader's cleanup
     if let Some(entity) = removing
     {
         crate::entities::removed(&entity);
@@ -306,7 +304,6 @@ fn dispatch(event: GameEvent<'_>) -> bool
                 return true;
             }
 
-            // hurt runs after attack and may change the damage that lands
             let hurt: EventEnvelope = post(world.as_ref(), EventKind::LivingHurt, data);
             if let EventData::Attack { amount: changed, .. } = hurt.data
             {

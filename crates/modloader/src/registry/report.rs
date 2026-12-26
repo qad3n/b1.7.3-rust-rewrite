@@ -3,7 +3,6 @@ use crate::log;
 use mod_protocol::spec::{CreatureKind, DropSpec, IngredientSpec, RecipeSpec, SpawnSpec, StackSpec};
 use std::fmt::Display;
 
-// one debug line per entry a mod added or replaced so a modpack log shows exactly what each mod brought
 pub fn report(registries: &Registries, owner: &str)
 {
     section(&registries.m_blocks, owner, block);
@@ -50,7 +49,6 @@ fn section<T>(registry: &Registry<T>, owner: &str, describe: fn(&T) -> String)
     }
 }
 
-// named registries have no numbers to show
 fn number(numeric: i32) -> String
 {
     match numeric

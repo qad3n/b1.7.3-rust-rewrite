@@ -31,7 +31,6 @@ impl Minecraft
 {
     pub fn displayGuiScreen(&self, mut screen: Option<Rc<GuiScreen>>)
     {
-        // screen_open listeners may refuse a screen
         if crate::modded::screenOpening(screen.as_ref())
         {
             debug!("A mod refused to open {}", screenName(screen.as_ref()));
@@ -185,7 +184,6 @@ impl Minecraft
             return;
         }
         let player: Rc<Entity> = self.thePlayer();
-        // rewrite: an item in use takes no clicks until it is let go
         if game::entity::entity_player::isUsingItem(&player)
         {
             return;
@@ -287,11 +285,11 @@ impl Minecraft
     fn switchFullscreen(&self) -> Result<(), lwjgl::LWJGLException>
     {
         self.m_fullscreen.set(!self.m_fullscreen.get());
-        // the option follows f11 too and is set before the resize rebuilds an open video settings screen
+        // must be set before the resize
         let settings: Rc<GameSettings> = self.gameSettings();
         settings.m_fullscreen.set(self.m_fullscreen.get());
         settings.saveOptions();
-        // borderless fullscreen covers the monitor holding the window and compositors may apply the size frames later
+        // compositors may apply the size frames later
         Display::setFullscreen(self.m_fullscreen.get())?;
         Display::update();
         self.followCanvasSize();
@@ -342,7 +340,7 @@ impl Minecraft
         inventory(&self.thePlayer()).setCurrentItem(n, self.playerController().instanceOf("PlayerControllerTest"));
     }
 
-    // the https login url fails on the plain http stand-in like the dead endpoint
+    // dead endpoint and always fails
     fn initLicenseCheckThread(&self)
     {
         let session: Rc<crate::client::Session> = self.m_session.get().orNpe();
@@ -369,7 +367,6 @@ impl Minecraft
 
     pub fn runTick(&self)
     {
-        // mod tick listeners run around the vanilla tick
         modloader::play::tick(true);
 
         if self.m_ticksRan.get() == LICENSE_CHECK_TICK
@@ -541,7 +538,6 @@ impl Minecraft
         while Keyboard::next()
         {
             entity_player_sp::handleKeyPress(&self.thePlayer(), Keyboard::getEventKey(), Keyboard::getEventKeyState());
-            // mod keybinds and key listeners see every key event in game
             modloader::play::key(Keyboard::getEventKey(), Keyboard::getEventKeyState());
 
             if !Keyboard::getEventKeyState()
@@ -627,7 +623,6 @@ impl Minecraft
         {
             self.thePlayer().dropCurrentItem();
         }
-        // rewrite: with mods loaded single player gets chat too, for mod commands
         let chat: bool = self.isMultiplayerWorld() || modloader::play::active();
         if chat && key == settings.m_keyBindChat.m_keyCode.get()
         {
@@ -637,7 +632,6 @@ impl Minecraft
 
     fn handleHeldButtons(&self)
     {
-        // rewrite: letting go of the use key lets go of an item in use
         let using: Option<Rc<Entity>> =
             self.m_thePlayer.get().filter(|player| game::entity::entity_player::isUsingItem(player));
 

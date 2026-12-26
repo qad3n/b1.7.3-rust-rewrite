@@ -24,7 +24,7 @@ non_snake_case = "allow"
 non_camel_case_types = "allow"
 unused_assignments = "allow"
 
-# the port keeps the source statement shapes these lints would rewrite
+# these lints would rewrite ported statement shapes
 [workspace.lints.clippy]
 approx_constant = "allow"
 assign_op_pattern = "allow"
@@ -57,18 +57,17 @@ too_many_arguments = "allow"
 unnecessary_cast = "allow"
 
 [profile.dev]
-# full debug info grew the build cache past 100 GB
+# full debug info bloats the build cache
 debug = "line-tables-only"
 overflow-checks = false
 panic = "unwind"
 
-# cranelift built without optimization takes over a minute to compile one mod
+# unoptimized cranelift compiles mods very slowly
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
 
 [profile.release]
-# file and line numbers in crash traces
 debug = "line-tables-only"
 overflow-checks = false
 panic = "unwind"

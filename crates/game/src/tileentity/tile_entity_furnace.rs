@@ -227,7 +227,6 @@ pub fn getItemBurnTime(item: Option<Rc<ItemStack>>) -> i32
         return 0;
     };
 
-    // fuel values registered by mods come first
     if let Some(ticks) = crate::hooks::fuel(&item)
     {
         return ticks;

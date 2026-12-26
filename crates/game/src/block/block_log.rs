@@ -5,7 +5,6 @@ use std::rc::Rc;
 
 fn onBlockRemoval(_this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32) { shed(world, x, y, z); }
 
-// rewrite: a mod log in minecraft:logs lets its leaves go as beta's log does in its own removal
 pub fn removed(world: &Rc<World>, block: i32, x: i32, y: i32, z: i32)
 {
     if block != Block::WOOD && tags::has(Tag::Logs, block)
@@ -30,7 +29,6 @@ fn shed(world: &Rc<World>, x: i32, y: i32, z: i32)
             for l in -b0..=b0
             {
                 let i1: i32 = world.getBlockId(x + j, y + k, z + l);
-                // rewrite: mod leaves decay around a broken log too
                 if tags::has(Tag::Leaves, i1)
                 {
                     let j1: i32 = world.getBlockMetadata(x + j, y + k, z + l);

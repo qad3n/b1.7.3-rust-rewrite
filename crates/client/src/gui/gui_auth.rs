@@ -75,7 +75,6 @@ impl AuthScreen
         }
     }
 
-    // the entry index a confirm field must match, if any
     fn confirms(self) -> Option<(usize, usize)>
     {
         match self
@@ -172,7 +171,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
             field.updateCursorCounter();
         }
 
-        // before play nothing else drives the connection and the socket times out after 30 idle seconds
+        // the socket times out after 30 idle seconds
         if !ext.m_handler.playing()
         {
             ext.m_ticks.set(ext.m_ticks.get() + 1);

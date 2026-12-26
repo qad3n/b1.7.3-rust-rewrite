@@ -4,7 +4,6 @@ use serde_json::Value;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-// a changed frame to upload at its place on the sheet
 pub struct Frame<'a>
 {
     pub m_x: i32,
@@ -13,20 +12,17 @@ pub struct Frame<'a>
     pub m_rgba: &'a [u8],
 }
 
-// one frame shown for some ticks
 struct Step
 {
     m_frame: usize,
     m_ticks: u32,
 }
 
-// a texture pack sprite with frames that plays into its place on a sheet
 pub(crate) struct Animation
 {
     m_x: i32,
     m_y: i32,
     m_size: i32,
-    // rgba bytes already scaled to the sheet tile so a tick only uploads
     m_frames: Vec<Vec<u8>>,
     m_steps: Vec<Step>,
     m_length: u32,
@@ -37,7 +33,7 @@ pub(crate) struct Animation
 struct Sheet
 {
     m_ticks: u32,
-    // sheet slots a texture pack painted so the beta texture effects leave them alone
+    // beta texture effects skip these slots
     m_painted: Vec<usize>,
     m_animations: Vec<Animation>,
 }
@@ -51,7 +47,6 @@ fn frametime(value: Option<&Value>) -> u32
     value.and_then(Value::as_u64).map_or(1, |ticks| ticks.clamp(1, u32::MAX as u64) as u32)
 }
 
-// the modern animation section with frametime and a frames list of indices or index and time objects
 fn steps(meta: Option<&[u8]>, frames: usize) -> Vec<Step>
 {
     let parsed: Option<Value> = meta.and_then(|bytes| match serde_json::from_slice::<Value>(bytes)
@@ -89,13 +84,11 @@ fn steps(meta: Option<&[u8]>, frames: usize) -> Vec<Step>
         .collect()
 }
 
-// the frame and ticks of each step an .mcmeta lists, for sheets the loader builds from mod sprites
 pub fn timeline(meta: Option<&[u8]>, frames: usize) -> Vec<(usize, u32)>
 {
     steps(meta, frames).into_iter().map(|step| (step.m_frame, step.m_ticks)).collect()
 }
 
-// one frame of a strip as rgba bytes at the target size
 fn frame(strip: &BufferedImage, index: i32, size: i32) -> Vec<u8>
 {
     let width: i32 = strip.getWidth();
@@ -115,7 +108,6 @@ fn frame(strip: &BufferedImage, index: i32, size: i32) -> Vec<u8>
 
 impl Animation
 {
-    // none for a still sprite or a strip whose frames list names nothing
     pub(crate) fn new(strip: &BufferedImage, meta: Option<&[u8]>, place: (i32, i32, i32)) -> Option<Self>
     {
         let frames: i32 = strip.getHeight() / strip.getWidth();
@@ -154,7 +146,6 @@ impl Animation
     }
 }
 
-// the result of the last sheet overlay replaces what the sheet had
 pub(crate) fn set(path: &str, painted: Vec<usize>, animations: Vec<Animation>)
 {
     SHEETS.with(|sheets| {
@@ -162,14 +153,12 @@ pub(crate) fn set(path: &str, painted: Vec<usize>, animations: Vec<Animation>)
     });
 }
 
-// true when a texture pack painted the slot of a beta sheet such as terrain.png
 pub fn painted(path: &str, slot: usize) -> bool
 {
     let path: &str = path.trim_start_matches('/');
     SHEETS.with(|sheets| sheets.borrow().get(path).is_some_and(|sheet| sheet.m_painted.contains(&slot)))
 }
 
-// one tick of every animation on a sheet and the upload of each frame that changed
 pub fn animate(path: &str, upload: &mut dyn FnMut(Frame<'_>))
 {
     let path: &str = path.trim_start_matches('/');

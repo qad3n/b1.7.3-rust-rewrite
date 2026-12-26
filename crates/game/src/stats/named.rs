@@ -10,7 +10,6 @@ use std::rc::Rc;
 const STATS_KEY: &str = "ModStats";
 const ACHIEVEMENTS_KEY: &str = "ModAchievements";
 
-// what happened to a block or item, beta counts these per numeric id in its own stats file
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ContentStat
 {
@@ -41,7 +40,7 @@ impl ContentStat
     }
 }
 
-// a mod achievement, kept apart from beta's list so its stats file and checksum never see it
+// kept out of beta's stats file and checksum
 pub struct ModAchievement
 {
     pub m_name: String,
@@ -51,7 +50,6 @@ pub struct ModAchievement
     pub m_parent: Option<String>,
 }
 
-// a mod stat, kept apart from beta's StatList so its stats file and checksum never see it
 pub struct ModStat
 {
     pub m_name: String,
@@ -59,7 +57,6 @@ pub struct ModStat
     pub m_formatter: &'static dyn IStatType,
 }
 
-// stats and achievements a player earned with mod content or from mods, saved in the player file
 #[derive(Default)]
 pub struct Progress
 {
@@ -70,11 +67,9 @@ pub struct Progress
 thread_local! {
     static ACHIEVEMENTS: RefCell<Vec<Rc<ModAchievement>>> = const { RefCell::new(Vec::new()) };
     static STATS: RefCell<Vec<Rc<ModStat>>> = const { RefCell::new(Vec::new()) };
-    // achievements this client saw unlock, the client shows each once as beta's toast
     static TOASTS: RefCell<Vec<Rc<ModAchievement>>> = const { RefCell::new(Vec::new()) };
 }
 
-// mod content counts under its registry name so only vanilla content reaches beta's numeric stat arrays
 pub fn count(player: &Rc<Entity>, kind: ContentStat, id: i32, amount: i32)
 {
     if let Some(name) = modName(kind, id)
@@ -95,7 +90,6 @@ pub fn count(player: &Rc<Entity>, kind: ContentStat, id: i32, amount: i32)
     player.addStat(stat.as_ref(), amount);
 }
 
-// only mods name content outside minecraft, so vanilla blocks without a beta stat stay uncounted
 fn modName(kind: ContentStat, id: i32) -> Option<String>
 {
     let name: String = match kind
@@ -133,7 +127,7 @@ pub fn stat(name: &str) -> Option<Rc<ModStat>>
 
 pub fn stats() -> Vec<Rc<ModStat>> { STATS.with(|list| list.borrow().clone()) }
 
-// content stats are named <kind>/<registry name> and follow the block and item registries instead
+// content stats are named <kind>/<registry name>
 pub fn custom(name: &str) -> bool { !name.contains('/') }
 
 pub fn registerAchievement(achievement: ModAchievement)
@@ -164,7 +158,6 @@ pub fn unlocked(player: &Entity, name: &str) -> bool
     entity_player::fields(player).m_progress.m_achievements.borrow().contains(name)
 }
 
-// as in beta an achievement needs its parent first, true when it was newly earned
 pub fn unlock(player: &Entity, name: &str) -> bool
 {
     let Some(achievement) = achievement(name)
@@ -178,7 +171,6 @@ pub fn unlock(player: &Entity, name: &str) -> bool
     }
 
     let newly: bool = entity_player::fields(player).m_progress.m_achievements.borrow_mut().insert(name.to_owned());
-    // only the client's own player shows a toast, a server player's client hears through the sync
     if newly && player.instanceOf("EntityPlayerSP")
     {
         TOASTS.with(|toasts| toasts.borrow_mut().push(achievement));
@@ -187,7 +179,6 @@ pub fn unlock(player: &Entity, name: &str) -> bool
     newly
 }
 
-// the next mod achievement to announce as a beta style toast, built as a display only stat
 pub fn nextToast() -> Option<Rc<StatBase>>
 {
     let achievement: Rc<ModAchievement> = TOASTS.with(|toasts| {
@@ -202,7 +193,6 @@ impl Progress
 {
     pub fn stats(&self) -> BTreeMap<String, i32> { self.m_stats.borrow().clone() }
 
-    // a respawned player keeps what the dead one earned, beta makes a new player object on respawn
     pub fn copyFrom(&self, other: &Self)
     {
         *self.m_stats.borrow_mut() = other.m_stats.borrow().clone();
@@ -211,7 +201,7 @@ impl Progress
 
     pub fn earned(&self) -> BTreeSet<String> { self.m_achievements.borrow().clone() }
 
-    // a server's copy for this client's own player, newly earned achievements still get their toast
+    // newly earned achievements still get their toast
     pub fn replace(&self, stats: BTreeMap<String, i32>, earned: BTreeSet<String>)
     {
         let fresh: Vec<String> = earned.difference(&self.m_achievements.borrow()).cloned().collect();
@@ -228,7 +218,7 @@ impl Progress
         }
     }
 
-    // written only when something was earned, so a vanilla player file is unchanged
+    // vanilla player files stay unchanged
     pub fn write(&self, nbt: &NBTTagCompound)
     {
         let stats: Ref<BTreeMap<String, i32>> = self.m_stats.borrow();
@@ -288,7 +278,6 @@ impl Progress
     }
 }
 
-// content stats save as <kind>/<registry name>, so only the name part follows a rename
 fn renamedStat(key: &str) -> String
 {
     match key.split_once('/')

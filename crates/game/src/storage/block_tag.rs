@@ -1,10 +1,9 @@
 use common::nbt::NBTTagCompound;
 
 const BYTE_IDS: i32 = 256;
-// added to a tag's name for the whole id of a block past beta's byte
 const WIDE: &str = "Id";
 
-// beta saves a block id in one byte, a wider id is saved whole beside it so vanilla saves keep their tags
+// vanilla saves keep their one byte tag
 pub fn write(nbt: &NBTTagCompound, key: &str, block: i32)
 {
     nbt.setByte(key, block as i8);

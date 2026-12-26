@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 pub const STACK_COMPONENTS: &str = "loader:stack_components";
 
-// the vanilla packets carry only id, count and damage, so synced components follow in their own message
+// vanilla packets carry no components
 #[derive(Serialize, Deserialize)]
 pub enum Holder
 {
@@ -46,7 +46,6 @@ pub struct StackBatch
 }
 
 thread_local! {
-    // component types whose values clients need, such as a charge a tooltip or a durability bar shows
     static SYNCED: RefCell<BTreeSet<String>> = const { RefCell::new(BTreeSet::new()) };
 }
 
@@ -76,7 +75,7 @@ fn synced(stack: &ItemStack) -> Attachments
     })
 }
 
-// the stack a window slot holds, window -1 is the cursor and 0 the player's own inventory
+// window -1 is the cursor
 fn slotStack(player: &Rc<Entity>, window: i32, slot: i32) -> Option<Rc<ItemStack>>
 {
     let fields: &entity_player::PlayerFields = entity_player::fields(player);
@@ -112,7 +111,6 @@ fn holderStack(player: &Rc<Entity>, holder: &Holder) -> Option<Rc<ItemStack>>
     }
 }
 
-// the holders a vanilla packet fills, read on the server right as the packet leaves
 fn holders(packet: &dyn Any) -> Vec<Holder>
 {
     if let Some(set) = packet.downcast_ref::<Packet103SetSlot>()
@@ -142,7 +140,6 @@ fn holders(packet: &dyn Any) -> Vec<Holder>
     Vec::new()
 }
 
-// the synced components of every stack a vanilla packet sends, none when no stack carries any
 pub fn outgoing(player: &Rc<Entity>, packet: &dyn Packet) -> Option<StackBatch>
 {
     if SYNCED.with(|types| types.borrow().is_empty())
@@ -164,7 +161,6 @@ pub fn outgoing(player: &Rc<Entity>, packet: &dyn Packet) -> Option<StackBatch>
 
 pub fn send(player: &Rc<Entity>, batch: &StackBatch) { super::loader::send(STACK_COMPONENTS, player, batch); }
 
-// the vanilla packet already built the stack, its synced components join it
 pub fn received(batch: StackBatch)
 {
     let Some(player) = crate::network::localPlayer()
@@ -183,7 +179,6 @@ pub fn received(batch: StackBatch)
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     let prefix: String = format!("{owner}:");

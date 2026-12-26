@@ -15,7 +15,6 @@ use jvm::throwable::OrNpe;
 use lwjgl::opengl::{ARBOcclusionQuery, GL11};
 use std::rc::Rc;
 
-// tile special renderers draw within this many blocks of their tile
 const TILE_PADDING: f64 = 1.0;
 const ENTITY_PADDING: f64 = 1.0;
 
@@ -36,7 +35,7 @@ fn tileVisible(culler: &dyn ICamera, tileEntity: &TileEntity) -> bool
     )
 }
 
-// models draw at the interpolated position and overhang their box so the test sweeps back to last tick and pads
+// models overhang their box and lag a tick
 fn entityVisible(culler: &dyn ICamera, entity: &Entity) -> bool
 {
     if entity.m_ignoreFrustumCheck.get()
@@ -124,11 +123,11 @@ impl RenderGlobal
         {
             let entity1: Rc<Entity> = list.get(k);
             let viewEntity: Rc<Entity> = self.renderViewEntity();
-            // small mobs vanish within a few chunks under the size based vanilla range
+            // vanilla range is based on entity size
             let inRange: bool = entity1.isInRangeToRenderVec3D(cameraPos)
                 || entity1.getDistanceSq(cameraPos.x(), cameraPos.y(), cameraPos.z()) < viewRange;
             let own: bool = Rc::ptr_eq(&entity1, &viewEntity);
-            // beta culls the sleeping viewer by its tiny box below the bed camera so padding would draw the head into view
+            // beta culls the sleeping viewer
             let visible: bool = if own
             {
                 entity1.m_ignoreFrustumCheck.get() || culler.isBoundingBoxInFrustum(&entity1.m_boundingBox)

@@ -112,7 +112,6 @@ pub(crate) fn setChunkBlockTileEntity(this: &Rc<Chunk>, localX: i32, y: i32, loc
     blockEntity.m_zCoord.set(this.m_zPosition * 16 + localZ);
 
     let id: i32 = this.getBlockID(localX, y, localZ);
-    // rewrite: the isBlockContainer table BlockContainer fills, so mod blocks with tile entities on any template pass
     if id == 0 || !Block::isBlockContainer(id)
     {
         warning!("Attempted to place a tile entity where there was no entity tile!");
@@ -138,7 +137,6 @@ pub(crate) fn onChunkLoad(this: &Rc<Chunk>)
     this.m_isChunkLoaded.set(true);
 
     let world: Rc<World> = this.world();
-    // mods observe chunk loads
     crate::hooks::fire(crate::hooks::GameEvent::ChunkLoad { world: &world, x: this.m_xPosition, z: this.m_zPosition });
     world.loadBlockEntities(&this.m_chunkTileEntityMap.with(JHashMap::values));
 
@@ -152,7 +150,6 @@ pub(crate) fn onChunkUnload(this: &Rc<Chunk>)
 {
     this.m_isChunkLoaded.set(false);
 
-    // mods observe chunk unloads
     if let Some(world) = this.m_worldObj.get()
     {
         crate::hooks::fire(crate::hooks::GameEvent::ChunkUnload {

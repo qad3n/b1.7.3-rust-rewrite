@@ -1,5 +1,4 @@
 @echo off
-rem builds and starts the beta173 server, extra arguments go to MinecraftServer.main
 setlocal
 cd /d "%~dp0"
 

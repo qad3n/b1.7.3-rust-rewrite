@@ -48,7 +48,6 @@ pub enum ContainerScreen
         m_ySize_lo: Cell<f32>,
     },
 
-    // a mod container screen, its state belongs to the mod loader glue
     Mod
     {
         m_state: Rc<dyn std::any::Any>,
@@ -104,7 +103,7 @@ fn getSlotAtPosition(this: &GuiScreen, x: i32, y: i32) -> Option<Rc<Slot>>
     (0..slots.size()).map(|i| slots.get(i)).find(|slot| getIsMouseOverSlot(this, slot, x, y))
 }
 
-// rewrite: the stack under the mouse for mod overlay key input, keyTyped carries no mouse position
+// keyTyped carries no mouse position
 fn hoveredStack(this: &GuiScreen) -> Option<Rc<ItemStack>>
 {
     let mc: Rc<Minecraft> = this.mc();
@@ -161,7 +160,6 @@ fn drawScreen(this: &Rc<GuiScreen>, mouseX: i32, mouseY: i32, tickDelta: f32)
     GL11::glEnable(32826);
 
     let mut slot: Option<Rc<Slot>> = None;
-    // rewrite: a mod overlay over the container hides the slot under the mouse from hover and tooltip
     let covered: bool = crate::modded::overlayCovered(this, mouseX - i, mouseY - j);
     let slots: &jvm::array_list::JArrayList<Rc<Slot>> = &fields(this).m_inventorySlots.m_slots;
     let mut k: i32 = 0;
@@ -198,14 +196,12 @@ fn drawScreen(this: &Rc<GuiScreen>, mouseX: i32, mouseY: i32, tickDelta: f32)
 
     GL11::glPopMatrix();
     (GUI_SCREEN.drawScreen)(this, mouseX, mouseY, tickDelta);
-    // rewrite: mod overlays draw over the finished screen at the container's corner, under the slot tooltip
     crate::modded::drawOverlays(
         this,
         origin(this),
         [fields(this).m_xSize.get(), fields(this).m_ySize.get()],
         [mouseX, mouseY],
     );
-    // rewrite: the held stack draws after mod overlays so overlay panels never cover it
     drawHeld(this, &inventoryplayer, mouseX, mouseY);
 
     if let Some(slot) = tooltip
@@ -228,7 +224,7 @@ fn drawHeld(this: &Rc<GuiScreen>, inventory: &InventoryPlayer, mouseX: i32, mous
         return;
     };
 
-    // overlay items leave depth that would hide the held stack
+    // overlay items leave depth behind
     GL11::glClear(GL11::GL_DEPTH_BUFFER_BIT);
     GL11::glPushMatrix();
     GL11::glRotatef(120.0, 1.0, 0.0, 0.0);
@@ -253,14 +249,12 @@ fn drawTooltip(this: &GuiScreen, slot: &Slot, x: i32, y: i32)
     let stack: Rc<ItemStack> = slot.getStack().orNpe();
     let name: Option<String> = stack.getItemName();
     let translated: String = StringTranslate::getInstance().translateNamedKey(name.as_deref().unwrap_or("null"));
-    // port trim strips chars up to space like java String.trim
     let s: String = text::trim(&JString::from(translated.as_str())).to_string();
     if s.is_empty()
     {
         return;
     }
 
-    // rewrite: mod lines sit under the name spaced as later versions space tooltip lines
     const LINE_SPACING: i32 = 10;
     const NAME_GAP: i32 = 2;
 
@@ -290,7 +284,6 @@ fn drawTooltip(this: &GuiScreen, slot: &Slot, x: i32, y: i32)
 
 fn mouseClicked(this: &Rc<GuiScreen>, mouseX: i32, mouseY: i32, button: i32)
 {
-    // rewrite: a mod overlay may take the click before the container sees it
     let (left, top): (i32, i32) = origin(this);
     if modloader::screens::clickOverlays(this.className(), mouseX - left, mouseY - top, button)
     {
@@ -354,7 +347,7 @@ pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass {
     drawScreen,
     drawGuiContainerForegroundLayer: |_| {},
     mouseClicked,
-    // rewrite: the mouse wheel reaches mod overlays, vanilla containers ignore it
+    // vanilla containers ignore the mouse wheel
     mouseMovedOrUp: |this, mouseX, mouseY, _| {
         let delta: i32 = Mouse::getEventDWheel();
         let (left, top): (i32, i32) = origin(this);
@@ -366,7 +359,6 @@ pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass {
     },
 
     keyTyped: |this, character, key| {
-        // rewrite: a mod overlay may take the key before the container sees it
         if crate::modded::overlayKey(this, character, key, hoveredStack(this))
         {
             return;
@@ -639,7 +631,6 @@ pub const GUI_INVENTORY: GuiScreenClass = GuiScreenClass {
     drawScreen: |this, mouseX, mouseY, tickDelta| {
         (GUI_CONTAINER.drawScreen)(this, mouseX, mouseY, tickDelta);
 
-        // active effect boxes down the inventory left side as later versions show them
         if let Some(hud) = this.mc().m_ingameGUI.get()
         {
             let (left, top): (i32, i32) = origin(this);

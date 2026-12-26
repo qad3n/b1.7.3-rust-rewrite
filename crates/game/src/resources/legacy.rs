@@ -6,7 +6,6 @@ struct File
     m_modern: &'static str,
 }
 
-// modern names are used where the image layout matches the beta file
 const FILES: &[File] = &[
     File { m_beta: "achievement/bg.png", m_modern: "textures/gui/achievement/background.png" },
     File { m_beta: "achievement/icons.png", m_modern: "textures/gui/achievement/icons.png" },
@@ -91,13 +90,11 @@ const FILES: &[File] = &[
     File { m_beta: "title/splashes.txt", m_modern: "texts/splashes.txt" },
 ];
 
-// every beta file and its modern path in table order
 pub(crate) fn files() -> impl Iterator<Item = (&'static str, &'static str)>
 {
     FILES.iter().map(|file| (file.m_beta, file.m_modern))
 }
 
-// a file the table does not know keeps its beta path under the minecraft namespace
 pub(crate) fn location(path: &str) -> Location
 {
     let path: &str = path.trim_start_matches('/');
@@ -105,7 +102,6 @@ pub(crate) fn location(path: &str) -> Location
     Location::minecraft(modern)
 }
 
-// the beta file that a legacy pack holds for a location
 pub(crate) fn path(location: &Location) -> Option<&str>
 {
     if location.m_namespace != MINECRAFT

@@ -54,7 +54,7 @@ pub const GUI_GAME_OVER: GuiScreenClass = GuiScreenClass {
         (GUI_SCREEN.drawScreen)(this, mouseX, mouseY, tickDelta);
     },
 
-    // rewrite: a dead player stops ticking, so a multiplayer client went silent and the server dropped it after 30 seconds
+    // server drops clients silent for 30 seconds
     updateScreen: |this| {
         let mc: Rc<Minecraft> = this.mc();
         if mc.isMultiplayerWorld()

@@ -8,7 +8,6 @@ use crate::{
     modify, network, registry, screens, services, states, structures, tiles,
 };
 
-// the tables mods merge into, kept before each mod loads so one that fails leaves no trace in them
 pub(crate) struct Checkpoint
 {
     m_restores: Vec<Box<dyn FnOnce()>>,
@@ -33,7 +32,6 @@ impl Checkpoint
     }
 }
 
-// a mod that failed while loading loses everything it registered, so later mods may take its names
 pub(crate) fn run(runtime: &ModRuntime, checkpoint: Checkpoint)
 {
     remove(runtime.id(), Some(runtime.m_index));
@@ -43,21 +41,20 @@ pub(crate) fn run(runtime: &ModRuntime, checkpoint: Checkpoint)
         restore();
     }
 
-    // the engine tag and loot tables were pushed while the mod loaded and still hold its entries
+    // pushed tables still hold its entries
     tags::push();
     loot::push(false);
 
     crate::log::info(runtime.id(), "everything it registered was taken back, the other mods load without it");
 }
 
-// the rows of a mod failed at freeze, its additions to shared tables stay and resolve as missing names
+// additions to shared tables stay
 pub(crate) fn forget(owner: &str)
 {
     remove(owner, crate::state::byId(owner).map(|runtime| runtime.m_index));
     crate::log::info(owner, "everything it registered was taken back, the other mods load without it");
 }
 
-// owner removal from every table that knows which mod wrote a row
 fn remove(owner: &str, index: Option<usize>)
 {
     registry::with(|registries| registries.rollback(owner));

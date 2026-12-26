@@ -12,7 +12,6 @@ macro_rules! keys
             $(pub const $name: i32 = $code;)*
         }
 
-        // Keyboard.keyName comes from the KEY_ field names
         const KEY_NAMES: &[(&str, i32)] = &[$((stringify!($name), $code),)*];
     };
 }
@@ -152,7 +151,6 @@ keys! {
     KEY_SLEEP = 0xDF,
 }
 
-// layout aware like lwjgl's keysym translation on linux
 const SDL_KEYS: &[(Keycode, i32)] = &[
     (Keycode::Escape, Keyboard::KEY_ESCAPE),
     (Keycode::Num1, Keyboard::KEY_1),
@@ -269,7 +267,6 @@ const SDL_KEYS: &[(Keycode, i32)] = &[
     (Keycode::F15, Keyboard::KEY_F15),
 ];
 
-// control keys lwjgl reports with their ascii character
 const CONTROL_CHARACTERS: [(i32, u16); 5] = [
     (Keyboard::KEY_BACK, 8),
     (Keyboard::KEY_TAB, 9),
@@ -317,7 +314,7 @@ fn controlCharacter(key: i32) -> u16
         .map_or(Keyboard::CHAR_NONE, |(_, character)| *character)
 }
 
-// lwjgl gives control with a letter as that letter's control character so text fields see ctrl v as 22
+// control v arrives as character 22
 fn controlLetter(keycode: Keycode, keymod: Mod) -> u16
 {
     let control: bool = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
@@ -330,7 +327,7 @@ fn controlLetter(keycode: Keycode, keymod: Mod) -> u16
     (keycode.into_i32() - Keycode::A.into_i32() + 1) as u16
 }
 
-// typed text arrives after its key press, lwjgl reports both in one event and extra characters as key 0 events
+// extra characters become key 0 events
 fn attachText(state: &mut KeyboardState, text: &str, nanos: i64)
 {
     for character in text.encode_utf16()
@@ -463,7 +460,6 @@ impl Keyboard
 
     pub fn areRepeatEventsEnabled() -> bool { STATE.with(|state| state.borrow().m_repeatEnabled) }
 
-    // a key held from outside the window system, only the state isKeyDown reads
     pub fn hold(key: i32, down: bool)
     {
         STATE.with(|state| {

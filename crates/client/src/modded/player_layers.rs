@@ -12,7 +12,6 @@ const MODEL_SCALE: f32 = 0.0625;
 const CHANNEL: f32 = 255.0;
 
 thread_local! {
-    // one biped per inflation a layer asks for, built once
     static MODELS: RefCell<Vec<(u32, Rc<ModelBiped>)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -122,7 +121,6 @@ fn drawLayer(main: &ModelBiped, layer: &PlayerLayer, cloak: &mut dyn FnMut(&Mode
     GL11::glColor4f(1.0, 1.0, 1.0, 1.0);
 }
 
-// every mod layer for this player drawn in the model's space, capes through the vanilla cloak swing
 pub fn render(main: &ModelBiped, player: &Rc<Entity>, mut cloak: impl FnMut(&ModelBiped))
 {
     if !modloader::play::active()
@@ -136,7 +134,6 @@ pub fn render(main: &ModelBiped, player: &Rc<Entity>, mut cloak: impl FnMut(&Mod
     }
 }
 
-// geometry a layer adds beside the biped parts, without parts of its own to pose
 fn attachments(ops: &[ModelOp])
 {
     for op in ops

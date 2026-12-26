@@ -276,7 +276,7 @@ impl Container
                         {
                             (itemstack3.m_stackSize.get() + 1) / 2
                         };
-                        // a refused take answers nothing so the server resends the window the client predicted
+                        // no answer makes the server resend the window
                         if !slot1.canTakeStack(player, l)
                         {
                             return None;
@@ -386,7 +386,6 @@ impl Container
                 return true;
             }
 
-            // false when the slot refused so the click answers nothing
             if !slot1.canTakeStack(player, j1)
             {
                 return false;

@@ -1,6 +1,5 @@
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{Packet, PacketBase, PacketInput, PacketOutput};
-// string length of a field java dereferences without a null check comes from port
 use crate::port::network;
 use jvm::io::IoResult;
 use jvm::string::JString;

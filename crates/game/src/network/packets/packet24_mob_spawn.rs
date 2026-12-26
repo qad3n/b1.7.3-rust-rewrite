@@ -2,7 +2,6 @@ use crate::entity::{Entity, EntityList, WatchableObject};
 use crate::math::math_helper;
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{Packet, PacketBase, PacketInput, PacketOutput};
-// watched data crosses the network threads as plain port data
 use crate::port::watchable_data::WatchableData;
 use jvm::io::IoResult;
 use std::rc::Rc;

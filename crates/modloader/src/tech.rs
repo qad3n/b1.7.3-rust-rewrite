@@ -18,11 +18,9 @@ use mod_protocol::abi::{
 use mod_protocol::spec::{ItemFilter, StateModelSpec, TileMethod};
 use std::rc::Rc;
 
-// the crafting grid a 3 by 3 recipe reads, in row order
 const GRID_SIDE: i32 = 3;
 const GRID_SLOTS: usize = 9;
 
-// dropBlockAsItemWithChance's luck when every roll counts
 const NO_LUCK: f32 = 1.0;
 const PLACE_PITCH: f32 = 0.8;
 const HALF: f64 = 0.5;
@@ -58,7 +56,6 @@ fn modTile(world: &World, pos: BlockPos) -> Option<Rc<TileEntity>>
         .filter(|tile| tile.tryExt::<ModTileExt>().is_some() && tiles::placed(tile))
 }
 
-// a mod tile's answer to a transfer its behavior handles, None when the block has no such tile
 fn ask(
     world: &Rc<World>,
     pos: BlockPos,
@@ -76,7 +73,6 @@ fn handles(world: &World, pos: BlockPos, method: TileMethod) -> bool
     modTile(world, pos).is_some_and(|tile| tiles::wants(&tile, method))
 }
 
-// World::insertItem, a mod tile's own hook first, its slots or a vanilla inventory otherwise
 pub fn insert(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack>, simulate: bool) -> i32
 {
     if let Some(left) = insertWhole(world, pos, face, stack, simulate)
@@ -100,7 +96,6 @@ pub fn insert(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack>
     }
 }
 
-// a tile that writes insertWhole is offered the stack with its components, none falls back to InsertItem
 fn insertWhole(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack>, simulate: bool) -> Option<i32>
 {
     if !handles(world, pos, TileMethod::InsertWhole)
@@ -128,7 +123,6 @@ fn insertWhole(world: &Rc<World>, pos: BlockPos, face: i32, stack: &Rc<ItemStack
     Some(left)
 }
 
-// a player taking from a screen's output slot, the owner pays or refuses first, only the authority asks
 pub fn takeOutput(tile: &Rc<TileEntity>, slot: i32, count: i32, player: &Rc<Entity>) -> bool
 {
     let Some(world) = tile.m_worldObj.get()
@@ -163,7 +157,6 @@ pub fn extract(world: &Rc<World>, pos: BlockPos, face: i32, max: i32, simulate: 
     }
 }
 
-// a whole stack the tile keeps in its own data, handed out with its components
 fn extractWhole(world: &Rc<World>, pos: BlockPos, face: i32, max: i32, simulate: bool) -> Option<Rc<ItemStack>>
 {
     let reply: Option<GuestReply> =
@@ -184,7 +177,6 @@ fn extractWhole(world: &Rc<World>, pos: BlockPos, face: i32, max: i32, simulate:
         .ok()
 }
 
-// whether a filter takes a stack, by name, tag or the fluid it holds
 pub fn accepts(filter: &ItemFilter, stack: &ItemStack) -> bool
 {
     let data: StackData = stackData(stack);
@@ -206,7 +198,6 @@ pub fn accepts(filter: &ItemFilter, stack: &ItemStack) -> bool
     }
 }
 
-// World::extractMatching, a mod tile is asked what it would give before anything is taken
 pub fn extractMatching(
     world: &Rc<World>,
     pos: BlockPos,
@@ -238,13 +229,11 @@ pub fn extractMatching(
     game::transfer::extractWhere(world, [pos.x, pos.y, pos.z], face, max, simulate, |stack| accepts(filter, stack))
 }
 
-// a slot a mod tile's screen of the same name marks as output, pipes and other mods put nothing there
 fn output(tile: Option<&Rc<TileEntity>>, slot: i32) -> bool
 {
     tile.is_some_and(|tile| crate::screens::output(&tiles::ext(tile).m_type.m_id, slot))
 }
 
-// whether a slot takes a stack put in from outside, by the same rules as the loader's own inserts
 fn slotAccepts(world: &Rc<World>, pos: BlockPos, slot: i32, stack: &Rc<ItemStack>) -> bool
 {
     let Some(inventory) = game::transfer::inventoryAt(world, pos.x, pos.y, pos.z)
@@ -291,7 +280,6 @@ fn capabilities(world: &Rc<World>, pos: BlockPos) -> i32
     bits
 }
 
-// a block's demand in its own kind, converted into the asker's kind
 fn energyDemand(world: &Rc<World>, pos: BlockPos, face: i32, kind: Identifier) -> Option<EnergyDemand>
 {
     let native: EnergyDemand = nativeDemand(world, pos, face)?;
@@ -301,7 +289,6 @@ fn energyDemand(world: &Rc<World>, pos: BlockPos, face: i32, kind: Identifier) -
     Some(EnergyDemand { kind, min, max })
 }
 
-// a loader-kept buffer answers for itself, any other tile is asked through its mod
 fn nativeDemand(world: &Rc<World>, pos: BlockPos, face: i32) -> Option<EnergyDemand>
 {
     if let Some(demand) = crate::energy::demand(world, pos, face)
@@ -316,7 +303,6 @@ fn nativeDemand(world: &Rc<World>, pos: BlockPos, face: i32) -> Option<EnergyDem
     }
 }
 
-// the amount converts into the kind the block takes, and what it took converts back into the sender's cost
 fn sendEnergy(world: &Rc<World>, pos: BlockPos, face: i32, kind: Identifier, amount: i64, simulate: bool) -> i64
 {
     let Some(native) = nativeDemand(world, pos, face).map(|demand| demand.kind)
@@ -348,7 +334,6 @@ fn sendEnergy(world: &Rc<World>, pos: BlockPos, face: i32, kind: Identifier, amo
     crate::energy::cost(taken, &kind, &native).unwrap_or(0).min(amount)
 }
 
-// stored and capacity of a loader-kept buffer in the asker's kind, rounded down
 fn energyLevel(world: &World, pos: BlockPos, kind: Identifier) -> Option<EnergyLevel>
 {
     let (native, stored, capacity): (Identifier, i64, i64) = crate::energy::level(world, pos)?;
@@ -357,7 +342,7 @@ fn energyLevel(world: &World, pos: BlockPos, kind: Identifier) -> Option<EnergyL
     Some(EnergyLevel { kind, stored, capacity })
 }
 
-// whole units of the asker's kind only, and the buffer loses exactly what they cost, so a draw never makes energy
+// a draw must never make energy
 fn takeEnergy(world: &World, pos: BlockPos, face: i32, kind: Identifier, amount: i64, simulate: bool) -> i64
 {
     let Some((native, _, _)) = crate::energy::level(world, pos)
@@ -407,7 +392,6 @@ fn drain(world: &Rc<World>, pos: BlockPos, face: i32, max: i32, simulate: bool) 
     }
 }
 
-// the fluid registry knows every liquid by its material, vanilla water and lava among them
 fn fluidAt(world: &World, pos: BlockPos) -> Option<FluidBlock>
 {
     let block: Rc<Block> = Block::byId(world.getBlockId(pos.x, pos.y, pos.z))?;
@@ -417,8 +401,7 @@ fn fluidAt(world: &World, pos: BlockPos) -> Option<FluidBlock>
     Some(FluidBlock { fluid, level, source: level == 0 })
 }
 
-// Block.dropBlockAsItemWithChance at full luck, rolled into a list instead of spawned
-// the rolls happen in the order old mods made them so the world's random advances the same way
+// roll order must match vanilla
 fn blockDropStack(world: &Rc<World>, pos: BlockPos) -> Option<StackData>
 {
     let block: Rc<Block> = Block::byId(world.getBlockId(pos.x, pos.y, pos.z))?;
@@ -481,7 +464,7 @@ fn blockDrops(world: &Rc<World>, pos: BlockPos) -> Vec<StackData>
     drops
 }
 
-// ItemBlock.onItemUse with no player: the same checks and hooks, and no onBlockPlacedBy
+// follows ItemBlock.onItemUse without onBlockPlacedBy
 fn placeBlock(world: &Rc<World>, pos: BlockPos, face: i32, data: &StackData) -> Result<bool, String>
 {
     let stack: Rc<ItemStack> = stackFrom(data).ok_or("cannot place an empty or unknown stack")?;
@@ -518,7 +501,6 @@ fn placeBlock(world: &Rc<World>, pos: BlockPos, face: i32, data: &StackData) -> 
     Ok(true)
 }
 
-// the step sound ItemBlock.onItemUse plays
 fn placeSound(world: &World, block: &Block, pos: BlockPos)
 {
     let sound: Rc<game::block::StepSound> = block.m_stepSound.get();
@@ -572,7 +554,6 @@ pub(crate) fn drop(
     Ok(item.m_entityId.get())
 }
 
-// the inventory an entity carries itself, a minecart's chest
 pub(crate) fn entityInventory(dimension: i32, id: i32) -> Result<Rc<dyn game::inventory::IInventory>, String>
 {
     let entity: Rc<Entity> =
@@ -611,7 +592,6 @@ fn entitiesIn(world: &World, min: [f64; 3], max: [f64; 3]) -> HostReply
     HostReply::Entities(found.iter().map(entityInfo).collect())
 }
 
-// <game folder>/moddata/<modid>/<key>.dat, outside every save for data such as blueprints that outlives one save
 fn sharedPath(runtime: &Rc<ModRuntime>, key: &str) -> Result<std::path::PathBuf, String>
 {
     const FOLDER: &str = "moddata";
@@ -671,7 +651,6 @@ fn stateModel(runtime: &Rc<ModRuntime>, block: Identifier, model: StateModelSpec
     Ok(())
 }
 
-// the tech capability calls of api 1.33, anything else goes on to the extension systems
 pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 {
     match call

@@ -4,7 +4,7 @@ use jvm::throwable::{self, Throwable};
 use jvm::zip::{GZIPInputStream, GZIPOutputStream};
 use std::rc::Rc;
 
-// rewrite: level, player and map files never come near this so a crafted file cannot exhaust memory
+// vanilla has no size limit
 const FILE_LIMIT: u64 = 32 << 20;
 
 pub struct CompressedStreamTools;

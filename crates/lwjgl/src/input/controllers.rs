@@ -1,6 +1,6 @@
 use crate::LWJGLException;
 
-// the game only creates the controller environment, sdl joysticks are left alone
+// joysticks are ignored
 pub struct Controllers;
 
 impl Controllers

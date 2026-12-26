@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# builds and starts the beta173 server, extra arguments go to MinecraftServer.main
 set -euo pipefail
 
 cd "$(dirname "$0")"

@@ -32,7 +32,6 @@ use std::net::IpAddr;
 use std::rc::{Rc, Weak};
 use std::time::Instant;
 
-// beta's server checks allow this far past a player's reach, its 6, 8 and 6 blocks on the vanilla reach
 mod reach
 {
     pub const DIG_SLACK: f64 = 2.0;
@@ -145,7 +144,6 @@ impl NetServerHandler
 
     pub fn sendPacket(&self, packet: Box<dyn Packet>)
     {
-        // block ids past 255 reach modded clients through a loader extension after the vanilla packet
         let (packet, extension) = modloader::network::blocks::outgoing(&self.player(), packet);
         let chunkData: bool = packet.base().m_isChunkDataPacket;
         let stacks: Option<modloader::network::stacks::StackBatch> =
@@ -155,7 +153,7 @@ impl NetServerHandler
         if let Some(extension) = extension
             && let Some((channel, body)) = modloader::network::blocks::encodeExtension(&self.player(), &extension)
         {
-            // the extension must land after the chunk data it patches or that data overwrites it
+            // must land after the chunk data it patches
             let payload: Packet250ModPayload = if chunkData
             {
                 Packet250ModPayload::withChunkData(channel, body)
@@ -167,7 +165,7 @@ impl NetServerHandler
             self.m_netManager.addToSendQueue(Box::new(payload));
         }
 
-        // synced item components follow the vanilla packet that rebuilt the stacks on the client
+        // must follow the vanilla packet
         if let Some(stacks) = stacks
         {
             modloader::network::stacks::send(&self.player(), &stacks);
@@ -184,7 +182,6 @@ impl NetServerHandler
 
     fn handleSlashCommand(&self, command: &JString)
     {
-        // mod commands check their own permission against ops.txt
         let player: Rc<Entity> = self.player();
         let op: bool = self.m_mcServer.configManager().isOp(entity_player::fields(&player).m_username.get().as_ref());
         if let Some(reply) = modloader::play::command(&command.substringFrom(1).to_string(), Some(&player), op)
@@ -267,7 +264,7 @@ impl NetServerHandler
             return;
         };
 
-        // the client marker can land here once login handed over, the read thread already switched
+        // client marker can arrive after login handed over
         if message == auth::Message::Secure
         {
             return;
@@ -312,7 +309,7 @@ impl NetServerHandler
 
             Some(auth::Outcome::Send(reply)) =>
             {
-                // counted before the proof so a client that walks away after ke2 still pays the backoff
+                // counted before the proof
                 if matches!(reply, auth::Message::Ke2(_))
                 {
                     service.limiter().failed(ip, &name, now);
@@ -398,7 +395,7 @@ impl NetHandler for NetServerHandler
         let worldserver: Rc<World> = self.m_mcServer.getWorldManager(self.dimension());
         let player: Rc<Entity> = self.player();
 
-        // rewrite: nan slips past every range check below and would leave the player at an undefined position
+        // nan passes every range check below
         let coordinates: [f64; 4] = [packet.m_xPosition, packet.m_yPosition, packet.m_zPosition, packet.m_stance];
         let finite: bool =
             coordinates.iter().all(|value| value.is_finite()) && packet.m_yaw.is_finite() && packet.m_pitch.is_finite();
@@ -884,7 +881,6 @@ impl NetHandler for NetServerHandler
             return;
         }
 
-        // oversize payloads, unknown channels and a blown budget end the connection
         if let Err(reason) = modloader::netsync::serverReceive(&self.player(), packet.m_channel, &packet.m_data)
         {
             self.kickPlayer(&reason);
@@ -913,7 +909,6 @@ impl NetHandler for NetServerHandler
         }
         else
         {
-            // chat listeners may cancel or rewrite a line
             let Some(trim) = modloader::play::chat(&self.player(), &trim.to_string())
             else
             {

@@ -107,7 +107,6 @@ impl IRecipe for ShapedRecipes
 
     fn instanceOf(&self, name: &str) -> bool { matches!(name, "ShapedRecipes" | "IRecipe") }
 
-    // rewrite: recipe viewers read the ingredients
     fn getRecipeGrid(&self) -> (i32, Vec<Option<Rc<ItemStack>>>)
     {
         (

@@ -40,7 +40,7 @@ pub struct GameSettings
     pub m_vsync: Cell<bool>,
     pub m_fullscreen: Cell<bool>,
     pub m_skin: Field<String>,
-    // texture packs above the jar lowest first and unset until the texture pack screen saves a choice
+    // lowest first and unset until first saved
     pub m_texturePacks: Field<Option<Vec<String>>>,
     pub m_keyBindForward: Rc<KeyBinding>,
     pub m_keyBindLeft: Rc<KeyBinding>,
@@ -81,7 +81,6 @@ fn arrayIndex(index: i32, length: usize) -> usize
 
 fn parseInt(string: &str) -> i32
 {
-    // port parseInt runs java Integer.parseInt on rust text
     game::port::parseInt(string).unwrap_or_else(|exception| jvm::throwable::rethrow(exception))
 }
 
@@ -95,7 +94,7 @@ fn parseFloat(s: &str) -> f32
     }
 }
 
-// pack names hold colons so the whole json list after the key is read
+// pack names may hold colons
 fn parsePacks(line: &str) -> Option<Vec<String>>
 {
     let (_, list) = line.split_once(':')?;
@@ -277,7 +276,6 @@ impl GameSettings
                 self.m_vsync.set(!self.m_vsync.get());
                 Display::setVSyncEnabled(self.m_vsync.get());
             }
-            // the toggle also stores the option so f11 and this button agree
             EnumOptions::Fullscreen => self.mc().toggleFullscreen(),
             _ =>
             {}
@@ -401,7 +399,7 @@ impl GameSettings
 
     fn loadOption(&self, line: &str)
     {
-        // port split drops trailing empty parts like java String.split
+        // drops trailing empty parts like java String.split
         let astring: Vec<&str> = text::split(line, ':');
 
         let value = |index: usize| -> &str {
@@ -448,9 +446,7 @@ impl GameSettings
     fn readOptions(&self, optionsFile: &Path) -> Result<(), Throwable>
     {
         let bytes: Vec<u8> = std::fs::read(optionsFile).map_err(|error| jvm::io::fileNotFound(optionsFile, &error))?;
-        // port decodePlatform decodes in the platform charset like a java Reader
         let text: String = text::decodePlatform(&bytes);
-        // port readLines splits lines like BufferedReader.readLine
         for s in text::readLines(&text)
         {
             if jvm::throwable::catchThrowable(&jvm::throwable::EXCEPTION, || self.loadOption(s)).is_err()
@@ -467,7 +463,6 @@ impl GameSettings
         let optionsFile: &Path = self.m_optionsFile.as_deref().orNpe();
         if !optionsFile.exists()
         {
-            // rewrite: a fresh game folder gets options.txt with the defaults on first launch
             self.saveOptions();
             return;
         }

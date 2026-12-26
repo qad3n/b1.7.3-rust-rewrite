@@ -248,7 +248,6 @@ fn renderItemName(slot: &GuiSlot, stat: &Rc<StatBase>, x: i32, z: i32)
     let item: Rc<Item> = Item::byIdOrNpe(stat.getItem());
     let name: Option<String> = item.getItemName();
     let s: String = StringTranslate::getInstance().translateNamedKey(name.as_deref().unwrap_or("null"));
-    // port trim strips chars up to space like java String.trim
     drawTooltip(&slotScreen(slot), text::trimStr(&s), x, z);
 }
 
@@ -294,7 +293,6 @@ fn renderDecorations(slot: &Rc<GuiSlot>, mouseX: i32, mouseY: i32)
 
     let header: Option<String> = slot.getColumnHeader(column);
     let s: String = StringTranslate::getInstance().translateKey(header.as_deref().unwrap_or("null"));
-    // port trim strips chars up to space like java String.trim
     drawTooltip(&this, text::trimStr(&s), mouseX, mouseY);
 }
 
@@ -563,7 +561,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
         }
     },
 
-    // rewrite: the wheel arrives as a release event and scrolls the shown list
+    // the wheel arrives as a release event
     mouseMovedOrUp: |this, mouseX, mouseY, button| {
         selectedList(this).scrollWheel(Mouse::getEventDWheel());
         (GUI_SCREEN.mouseMovedOrUp)(this, mouseX, mouseY, button);
@@ -590,7 +588,6 @@ pub(crate) fn createButtons(this: &GuiScreen)
     let center: i32 = this.m_width.get() / 2;
     let height: i32 = this.m_height.get();
 
-    // mod statistics are a page of their own left of the done button
     if this.mc().m_thePlayer.get().is_some_and(|player| crate::modded::progress::hasStats(&player))
     {
         this.m_controlList.add(crate::modded::progress::button(center - 154, height - 28, 150));

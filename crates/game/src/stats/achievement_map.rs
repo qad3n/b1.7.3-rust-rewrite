@@ -25,7 +25,7 @@ fn element<'a>(parts: &[&'a str], index: usize) -> Result<&'a str, Throwable>
 
 fn load(guidMap: &mut HashMap<i32, String>) -> Result<(), Throwable>
 {
-    // achievement ids are stat data so texture packs never change them
+    // texture packs must never change achievement ids
     let Some(mut stream) = crate::resources::readJar("/achievement/map.txt").map(jvm::io::ByteArrayInputStream::new)
     else
     {
@@ -44,14 +44,10 @@ fn load(guidMap: &mut HashMap<i32, String>) -> Result<(), Throwable>
 
         bytes.push(value as u8);
     }
-    // port decodePlatform decodes in the platform charset like a java Reader
     let text: String = text::decodePlatform(&bytes);
-    // port readLines splits lines like BufferedReader.readLine
     for line in text::readLines(&text)
     {
-        // port split drops trailing empty parts like java String.split
         let parts: Vec<&str> = text::split(line, ',');
-        // port parseInt runs java Integer.parseInt on rust text
         let id: i32 = parseInt(element(&parts, 0)?)?;
         guidMap.insert(id, element(&parts, 1)?.to_owned());
     }

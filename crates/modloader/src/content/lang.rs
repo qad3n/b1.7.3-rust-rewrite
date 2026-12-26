@@ -7,9 +7,7 @@ pub const LANG_FILE: &str = "lang/en_US.lang";
 struct Tables
 {
     m_loaded: HashMap<String, String>,
-    // the mod whose lang file set each key, so a second mod replacing it is reported
     m_owners: HashMap<String, String>,
-    // names given in specs, used when no lang file has the key
     m_defaults: HashMap<String, String>,
 }
 
@@ -17,7 +15,6 @@ thread_local! {
     static TABLES: RefCell<Tables> = RefCell::new(Tables::default());
 }
 
-// the vanilla key=value format, later files override earlier ones in load order
 pub fn load(owner: &str, text: &str)
 {
     TABLES.with(|tables| {
@@ -53,7 +50,6 @@ pub fn add(key: &str, value: &str)
     TABLES.with(|tables| tables.borrow_mut().m_loaded.insert(key.to_owned(), value.to_owned()));
 }
 
-// a stable key part for a text, hex of its bytes hashed, so one name always lands on one key
 pub fn keyFor(text: &str) -> String
 {
     const OFFSET: u64 = 0xCBF29CE484222325;
@@ -75,7 +71,6 @@ pub fn isEmpty() -> bool
     TABLES.with(|tables| tables.borrow().m_loaded.is_empty() && tables.borrow().m_defaults.is_empty())
 }
 
-// puts the lang tables back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let saved: Tables = TABLES.with(|tables| tables.borrow().clone());

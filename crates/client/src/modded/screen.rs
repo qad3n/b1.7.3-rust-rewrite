@@ -12,14 +12,12 @@ use modloader::screens::{self, ScreenType};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-// the guest owns what a mod screen shows, the host only replays its draw list and forwards input
 pub(crate) struct ModScreen
 {
     m_screen: Rc<ScreenType>,
     m_pos: Option<BlockPos>,
     m_data: Vec<u8>,
     m_buttons: RefCell<Vec<ButtonRect>>,
-    // where the mouse was this frame, container layers are drawn without it
     m_mouse: Cell<[i32; 2]>,
 }
 
@@ -40,7 +38,6 @@ fn plainState(this: &GuiScreen) -> &ModScreen { this.ext::<ModScreen>() }
 
 fn send(screen: &ModScreen, op: ScreenOp) -> Option<DrawList> { screens::call(&screen.m_screen, op) }
 
-// escape always closes as in beta, any other key the screen kept never reaches the vanilla keys
 fn kept(screen: &ModScreen, character: u16, key: i32) -> bool
 {
     screens::key(&screen.m_screen, u32::from(character), key) && key != Keyboard::KEY_ESCAPE
@@ -59,7 +56,6 @@ fn paint(mc: &Rc<Minecraft>, screen: &ModScreen, origin: (i32, i32), mouse: [i32
     }
 }
 
-// true when the click landed on a guest button
 fn click(mc: &Minecraft, screen: &ModScreen, x: i32, y: i32, button: i32, origin: (i32, i32)) -> bool
 {
     let hit: Option<i32> = screen.m_buttons.borrow().iter().find(|rect| rect.contains(x, y)).map(|rect| rect.m_id);
@@ -104,7 +100,7 @@ const PLAIN: GuiScreenClass = GuiScreenClass {
         click(&this.mc(), screen, mouseX, mouseY, button, origin);
     },
 
-    // GuiScreen.mouseMovedOrUp passes button -1 for moves so only releases reach the guest
+    // moves arrive with button -1
     mouseMovedOrUp: |this, mouseX, mouseY, button| {
         let screen: &ModScreen = plainState(this);
         let spec = &screen.m_screen.m_spec;

@@ -28,7 +28,7 @@ pub struct Random
 
 impl Random
 {
-    // java 6 seeds from ++seedUniquifier + nanoTime, the oracle harness from the thread name and a per thread counter
+    // the oracle harness seeds from the thread name
     pub fn new() -> Self
     {
         if ORACLE_SEEDING.load(Ordering::Relaxed)
@@ -55,7 +55,6 @@ impl Random
         *gaussian = None;
     }
 
-    // raw lcg state so a generator on another thread can hand its sequence back
     pub fn state(&self) -> i64 { self.m_seed.load(Ordering::Relaxed) }
 
     pub fn setState(&self, state: i64)

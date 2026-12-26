@@ -1,4 +1,4 @@
-// java.lang.ConditionalSpecialCasing of jdk 6
+// ported from jdk 6 ConditionalSpecialCasing
 use crate::character;
 
 const FINAL_CASED: i32 = 1;
@@ -91,7 +91,6 @@ const ENTRIES: &[Entry] = &[
 
 const SOFT_DOTTED: &[i32] = &[0x0069, 0x006A, 0x012F, 0x0268, 0x0456, 0x0458, 0x1D62, 0x1E2D, 0x1ECB, 0x2071];
 
-// java's other cased characters beside the Lu, Ll and Lt letters
 const OTHER_CASED: &[(i32, i32)] = &[
     (0x02B0, 0x02B8),
     (0x02C0, 0x02C1),
@@ -123,7 +122,7 @@ pub(crate) fn toUpperCaseEx(src: &[u16], index: usize, language: &str) -> i32
     }
 }
 
-// only reached after toLowerCaseEx returned ERROR, so the table always has the entry
+// only called after toLowerCaseEx returned ERROR
 pub(crate) fn toLowerCaseCharArray(src: &[u16], index: usize, language: &str) -> Vec<u16>
 {
     lookUpTable(src, index, language, true).map(<[u16]>::to_vec).unwrap_or_default()
@@ -138,7 +137,7 @@ pub(crate) fn toUpperCaseCharArray(src: &[u16], index: usize, language: &str) ->
     }
 }
 
-// java walks a HashSet per code point, at most one entry per language can match so its order never shows
+// at most one entry matches per language
 fn lookUpTable(src: &[u16], index: usize, language: &str, lowerCasing: bool) -> Option<&'static [u16]>
 {
     let codePoint: i32 = character::codePointAt(src, index);
@@ -174,8 +173,7 @@ fn isConditionMet(src: &[u16], index: usize, condition: i32) -> bool
     }
 }
 
-// BreakIterator.getWordInstance boundaries reduced to runs of letters, digits and marks; java's MidLetter and
-// MidNum rules that keep apostrophes and periods inside a word are not reproduced
+// ignores the java MidLetter and MidNum rules
 fn isWordBoundary(src: &[u16], index: usize) -> bool
 {
     if index == 0 || index >= src.len()
@@ -216,7 +214,7 @@ fn isFinalCased(src: &[u16], index: usize) -> bool
     false
 }
 
-// isAfterI and isAfterSoftDotted, a match before any base or above combining character
+// stops at a base or above combining character
 fn isAfter(src: &[u16], index: usize, matches: impl Fn(i32) -> bool) -> bool
 {
     let mut i: usize = index;

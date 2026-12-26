@@ -1,5 +1,4 @@
 use crate::math::math_helper;
-// java.io.File calls are port stand-ins
 use crate::port::file;
 use crate::storage::region_file::{CHUNK_LIMIT, ChunkOutputStream, RegionFile};
 use crate::storage::region_file_cache::RegionFileCache;
@@ -265,7 +264,7 @@ impl ISaveFormat for SaveConverterMcRegion
 
     fn rename(&self, saveName: &str, newName: &str) { self.m_base.rename(saveName, newName); }
 
-    // rewrite: a world this game has not stamped yet converts too, after a backup
+    // worlds without a stamp convert after a backup
     fn isOldMapFormat(&self, saveName: &str) -> bool
     {
         let world: PathBuf = self.m_base.m_dir.join(saveName);

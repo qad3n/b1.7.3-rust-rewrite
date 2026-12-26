@@ -9,7 +9,6 @@ mod thread_download_resources;
 mod timer;
 mod unexpected_throwable;
 
-// java.awt Frame and Canvas are port stand-ins over the lwjgl window
 pub use crate::port::awt_frame::{Canvas, Frame};
 pub use chat_line::ChatLine;
 pub use game::locale::ChatAllowedCharacters;

@@ -2,8 +2,6 @@ use game::entity::Entity;
 use mod_protocol::abi::{EntityRequest, HostCall, StackRef, StoredRequest};
 use std::rc::Rc;
 
-// a mirroring client writes server owned fields only on its own player and the entity it rides
-// entity data stays allowed because a client keeps its own unsaved copy that never reaches the server
 pub fn refused(call: &HostCall) -> bool
 {
     match call

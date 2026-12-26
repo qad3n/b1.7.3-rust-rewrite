@@ -20,7 +20,6 @@ type Key = (EventKind, Option<Identifier>);
 #[derive(Default)]
 struct Bus
 {
-    // shared so a post clones one pointer, subscribing copies the list only when a dispatch still holds it
     m_listeners: HashMap<Key, Rc<Vec<Listener>>>,
     m_custom: HashSet<Identifier>,
 }
@@ -51,7 +50,6 @@ pub fn subscribe(
         let mut bus: RefMut<Bus> = bus.borrow_mut();
         let list: &mut Vec<Listener> = Rc::make_mut(bus.m_listeners.entry((kind, custom)).or_default());
         list.push(listener);
-        // priority first, then mod load order, which both sides share
         list.sort_by_key(|listener| (listener.m_priority, listener.m_mod));
     });
 
@@ -60,7 +58,6 @@ pub fn subscribe(
 
 pub fn define(id: Identifier) { BUS.with(|bus| bus.borrow_mut().m_custom.insert(id)); }
 
-// one hash lookup, so a hook site with no listeners skips building the event
 pub fn hasListeners(kind: EventKind) -> bool
 {
     BUS.with(|bus| bus.borrow().m_listeners.get(&(kind, None)).is_some_and(|list| !list.is_empty()))
@@ -95,13 +92,11 @@ fn dispatch(key: Key, mut envelope: EventEnvelope) -> EventEnvelope
             continue;
         };
 
-        // monitor listeners see the final state and cannot change it
         if listener.m_priority == Priority::Monitor
         {
             continue;
         }
 
-        // the reply carries the result the listener was given unless it set one so the last writer wins as cancel does
         envelope = changed;
     }
 
@@ -146,5 +141,5 @@ pub fn removeMod(modIndex: usize)
     });
 }
 
-// drops the events a mod that failed while loading defined, its listeners go through removeMod
+// removeMod drops the listeners
 pub(crate) fn forget(owner: &str) { BUS.with(|bus| bus.borrow_mut().m_custom.retain(|id| id.namespace() != owner)); }

@@ -18,7 +18,6 @@ fn data(this: &Item) -> Rc<ItemData>
     super::itemData(this.m_shiftedIndex).expect("a data driven item class only runs for registered mod items")
 }
 
-// vanilla tools report their class and level from their class name and tier
 pub fn toolOf(item: &Rc<Item>) -> Option<(ToolClass, i32)>
 {
     if let Some(data) = super::itemData(item.m_shiftedIndex)
@@ -38,7 +37,7 @@ pub fn toolOf(item: &Rc<Item>) -> Option<(ToolClass, i32)>
     Some((class, materialOf(item)?.getHarvestLevel()))
 }
 
-// swords are not ItemTool in vanilla so their tier sits in their own ext
+// vanilla swords are not ItemTool
 pub fn materialOf(item: &Item) -> Option<EnumToolMaterial>
 {
     if let Some(tool) = item.tryExt::<ToolExt>()
@@ -56,7 +55,6 @@ fn template(this: &Item) -> &'static ItemClass
 
 fn iconColor(this: &Rc<Item>, _metadata: i32) -> i32 { data(this).m_spec.color.map_or(0xFFFFFF, |color| color as i32) }
 
-// blocks without a tool component get the vanilla answer of the template tool at the same tier
 fn toolSpeed(this: &Rc<Item>, stack: &Rc<ItemStack>, block: &Rc<Block>) -> f32
 {
     let data: Rc<ItemData> = data(this);
@@ -153,7 +151,6 @@ fn applyCommon(mut item: Rc<Item>, spec: &ItemSpec, id: &Identifier) -> Result<R
         item = item.setMaxDamage(damage);
     }
 
-    // the spec's protection replaces the per slot value the armor template set
     if let Some(armor) = &spec.armor
         && item.instanceOf("ItemArmor")
     {
@@ -239,7 +236,6 @@ pub fn build(row: &Row<ItemEntry>, owner: usize) -> Result<(), String>
     Ok(())
 }
 
-// the class a template item gets, read from one vanilla item built by the same constructor
 fn templateClass(template: &templates::ItemTemplate, spec: &ItemSpec) -> &'static ItemClass
 {
     let id: Identifier = Identifier::minecraft(template.m_name);
@@ -250,7 +246,6 @@ fn templateClass(template: &templates::ItemTemplate, spec: &ItemSpec) -> &'stati
         .map_or(&game::item::ITEM, |item| item.m_class)
 }
 
-// the item form of a mod block shares its numeric id, a spec item block renames, restacks or gives it a behavior
 pub fn buildBlockItem(block: &Rc<Block>, spec: Option<&ItemSpec>, owner: usize, id: &Identifier) -> Result<(), String>
 {
     let numeric: i32 = block.m_blockID;

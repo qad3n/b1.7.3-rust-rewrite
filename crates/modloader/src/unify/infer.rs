@@ -4,8 +4,6 @@ use mod_protocol::Identifier;
 use mod_protocol::abi::RegistryKind;
 use std::collections::{BTreeMap, BTreeSet};
 
-// the loader groups materials itself from item and block names, so mods that never tag still merge; what a name
-// says goes into the same c: tags mods fill by hand
 const COMMON: &str = "c";
 const UNIFY: &str = "unify";
 
@@ -16,8 +14,7 @@ enum Affix
     Suffix(&'static str),
 }
 
-// a name shape and the tag folder it means; gated kinds only count for materials a plain kind already found, so
-// a note block or a fishing rod never passes for a metal
+// gated kinds need a known material
 struct Rule
 {
     m_kind: &'static str,
@@ -44,13 +41,11 @@ const RULES: [Rule; 16] = [
     Rule { m_kind: "raw_materials", m_affix: Affix::Prefix("raw_"), m_gated: true },
 ];
 
-// vanilla materials whose names carry no shape, as beta names them
 const VANILLA: [(&str, &str); 2] = [("diamond", "gems/diamond"), ("redstone", "dusts/redstone")];
 
-// the same material under the names mods give it
 const ALIASES: [(&str, &str); 3] = [("golden", "gold"), ("wooden", "wood"), ("aluminium", "aluminum")];
 
-// lit and glowing variants are the same block in another state, never a member of their own
+// other states of the same block
 const SKIPPED: [&str; 2] = ["lit_", "glowing_"];
 
 fn material(path: &str, affix: Affix) -> Option<&str>
@@ -70,7 +65,6 @@ fn material(path: &str, affix: Affix) -> Option<&str>
     Some(ALIASES.iter().find(|(name, _)| *name == found).map_or(found, |(_, alias)| alias))
 }
 
-// the tags one name reads as, a name two different kinds claim is left out and logged
 fn tagOf(id: &Identifier, gated: bool, materials: &BTreeSet<String>) -> Option<Identifier>
 {
     let path: &str = id.path();
@@ -119,7 +113,7 @@ fn names(registry: RegistryKind) -> Vec<Identifier>
 
 fn materialOf(tag: &Identifier) -> Option<String> { tag.path().split_once('/').map(|(_, found)| found.to_owned()) }
 
-// the tags every name of a registry reads as, plain kinds first so gated kinds know their materials
+// plain kinds must come first
 fn inferRegistry(registry: RegistryKind) -> BTreeMap<Identifier, Vec<Identifier>>
 {
     let all: Vec<Identifier> = names(registry);
@@ -142,7 +136,6 @@ fn inferRegistry(registry: RegistryKind) -> BTreeMap<Identifier, Vec<Identifier>
     tagged
 }
 
-// a name the loader read differently from the tag its own mod gave it is pointed out, the mod's tag still counts
 fn checkAgainstMods(registry: RegistryKind, inferred: &BTreeMap<Identifier, Vec<Identifier>>)
 {
     for (tag, members) in inferred
@@ -172,7 +165,7 @@ fn checkAgainstMods(registry: RegistryKind, inferred: &BTreeMap<Identifier, Vec<
     }
 }
 
-// runs at startup before tags reach the game, every registered block and item read by name
+// must run before tags reach the game
 pub fn run()
 {
     for registry in [RegistryKind::Item, RegistryKind::Block]

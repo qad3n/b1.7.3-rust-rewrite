@@ -1,7 +1,6 @@
 use crate::entity::{DataWatcher, WatchableObject};
 use crate::network::net_handler::NetHandler;
 use crate::network::packet::{Packet, PacketBase, PacketInput, PacketOutput};
-// watched data crosses the network threads as plain port data
 use crate::port::watchable_data::WatchableData;
 use jvm::io::IoResult;
 use std::rc::Rc;
@@ -25,7 +24,7 @@ impl Packet40EntityMetadata
         }
     }
 
-    // every watched value without touching dirty flags, for a tracker that has never seen the entity
+    // leaves the dirty flags alone
     pub fn withAll(id: i32, syncedData: &DataWatcher) -> Self
     {
         let all: Vec<Rc<WatchableObject>> = syncedData.getAllWatched();

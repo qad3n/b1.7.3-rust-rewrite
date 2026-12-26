@@ -44,7 +44,7 @@ impl NBTTagByteArray
             throwable::throwBare(&throwable::NEGATIVE_ARRAY_SIZE);
         }
 
-        // rewrite: grow with the data actually read so a forged length cannot allocate gigabytes up front
+        // length is untrusted
         let step: usize = 1 << 16;
         let mut raw: Vec<u8> = Vec::new();
         while raw.len() < n as usize

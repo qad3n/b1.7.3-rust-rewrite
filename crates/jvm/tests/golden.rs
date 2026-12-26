@@ -290,7 +290,7 @@ fn collections_match_oracle()
 
 fn utf16(units: &[u16]) -> jvm::string::JString { jvm::string::JString::fromUtf16(units.to_vec()) }
 
-// expected values are java 6 behavior: Character.digit accepts every unicode 4.0 Nd digit and parseInt rejects '+'
+// java 6 parseInt rejects '+'
 #[test]
 fn parse_int_matches_java6()
 {

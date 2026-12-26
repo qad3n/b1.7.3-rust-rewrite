@@ -3,7 +3,6 @@ use mod_protocol::abi::{GuestCall, Handle};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-// the player's own key for each mod keybind by name, kept across starts
 const KEYS_FILE: &str = "keybinds.toml";
 
 #[derive(Clone)]
@@ -17,7 +16,6 @@ pub struct Keybind
 
 thread_local! {
     static KEYBINDS: RefCell<Vec<Keybind>> = const { RefCell::new(Vec::new()) };
-    // the saved keys are read once for every bind of a start
     static SAVED: RefCell<Option<BTreeMap<String, i32>>> = const { RefCell::new(None) };
 }
 
@@ -48,7 +46,6 @@ fn saved() -> BTreeMap<String, i32>
 
 fn save()
 {
-    // a mod taken out or failed for one start keeps the keys the player gave it
     let mut keys: BTreeMap<String, i32> = SAVED.with(|cache| cache.borrow_mut().get_or_insert_with(saved).clone());
     keys.extend(all().into_iter().map(|bind| (bind.m_name, bind.m_key)));
     SAVED.with(|cache| *cache.borrow_mut() = Some(keys.clone()));
@@ -75,7 +72,6 @@ pub fn setKey(name: &str, key: i32)
     save();
 }
 
-// conflicts with each other and with the vanilla keys given by name are shown to the player, never refused
 pub fn conflicts(vanilla: &[(String, i32)]) -> Vec<(String, String)>
 {
     let binds: Vec<Keybind> = all();
@@ -111,7 +107,6 @@ pub fn pressed(key: i32, down: bool)
     }
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(modIndex: usize)
 {
     KEYBINDS.with(|binds| binds.borrow_mut().retain(|bind| bind.m_mod != modIndex));

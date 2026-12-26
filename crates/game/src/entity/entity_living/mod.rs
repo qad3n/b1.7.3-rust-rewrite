@@ -71,7 +71,6 @@ pub struct LivingFields
     pub m_effects: Effects,
 }
 
-// beta mobs have no armor, an armor modifier cuts damage by the player's rule of 4 percent a point
 fn armored(this: &Entity, amount: i32) -> i32
 {
     const FULL: i32 = 25;

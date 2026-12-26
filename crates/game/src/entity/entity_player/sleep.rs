@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 pub fn sleepInBedAt(this: &Rc<Entity>, x: i32, y: i32, z: i32) -> EnumStatus
 {
-    // mods may refuse sleep, the bed then reports it is not possible here
     if crate::hooks::fire(crate::hooks::GameEvent::PlayerSleep { player: this, x, y, z })
     {
         return EnumStatus::OtherProblem;
@@ -137,7 +136,7 @@ pub fn wakeUpPlayer(this: &Rc<Entity>, resetSleepTimer: bool, updateAllPlayersSl
         player.m_sleepTimer.set(100);
     }
 
-    // rewrite: beta keeps one spawn point with no dimension and respawns players in the overworld so only overworld beds set it
+    // beta spawn points carry no dimension
     if setSpawnPoint && world.worldProvider().m_worldType.get() == 0
     {
         setPlayerSpawnCoordinate(this, player.m_bedChunkCoordinates.get());
@@ -147,7 +146,6 @@ pub fn wakeUpPlayer(this: &Rc<Entity>, resetSleepTimer: bool, updateAllPlayersSl
 pub(crate) fn isInBed(this: &Rc<Entity>) -> bool
 {
     let bed: ChunkCoordinates = jvm::throwable::OrNpe::orNpe(fields(this).m_bedChunkCoordinates.get());
-    // rewrite: any bed block counts, mod beds share BlockBed's class
     Block::byId(this.world().getBlockId(bed.m_x, bed.m_y, bed.m_z)).is_some_and(|block| block.instanceOf("BlockBed"))
 }
 
@@ -159,7 +157,6 @@ pub fn loadSpawnPoint(world: &Rc<World>, pos: &ChunkCoordinates) -> Option<Chunk
     ichunkprovider.prepareChunk((pos.m_x - 3) >> 4, (pos.m_z + 3) >> 4);
     ichunkprovider.prepareChunk((pos.m_x + 3) >> 4, (pos.m_z + 3) >> 4);
 
-    // rewrite: any bed block keeps a spawn point, mod beds share BlockBed's class
     if !Block::byId(world.getBlockId(pos.m_x, pos.m_y, pos.m_z)).is_some_and(|block| block.instanceOf("BlockBed"))
     {
         return None;

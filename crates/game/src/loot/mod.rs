@@ -6,7 +6,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-// one possible drop, rolled on its own
 #[derive(Clone, PartialEq, Debug)]
 pub struct LootEntry
 {
@@ -15,13 +14,13 @@ pub struct LootEntry
     pub m_min: i32,
     pub m_max: i32,
     pub m_chance: f32,
-    // drops only when a player killed the entity, blocks ignore it
+    // blocks ignore this
     pub m_player: bool,
-    // drops only from a block with this metadata, entities ignore it
+    // entities ignore this
     pub m_blockMeta: Option<i32>,
 }
 
-// one pick of a pool, no item drops nothing; an entry whose condition fails sits out the roll
+// no item drops nothing
 #[derive(Clone, PartialEq, Debug)]
 pub struct PoolEntry
 {
@@ -35,7 +34,6 @@ pub struct PoolEntry
     pub m_rules: LootRules,
 }
 
-// conditions a mod registered that must all pass or all fail, and its rule for the count, by the loader's numbers
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct LootRules
 {
@@ -44,9 +42,7 @@ pub struct LootRules
     pub m_count: Option<u32>,
 }
 
-// what one roll knows about the drop, for the conditions and count rules of mods
 thread_local! {
-    // the player whose dig is dropping a block, so block loot can ask about them and their tool
     static HARVESTER: RefCell<Option<Rc<Entity>>> = const { RefCell::new(None) };
 }
 
@@ -90,7 +86,6 @@ impl LootRules
     }
 }
 
-// rolled between min and max times, each roll picking one entry by weight
 #[derive(Clone, PartialEq, Debug)]
 pub struct LootPool
 {
@@ -99,8 +94,6 @@ pub struct LootPool
     pub m_entries: Vec<PoolEntry>,
 }
 
-// a block or entity without a table drops exactly as beta, a table adds its entries and pools or replaces the beta
-// drops
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct LootTable
 {
@@ -131,7 +124,7 @@ pub fn clear()
     ENTITIES.with(|tables| tables.borrow_mut().clear());
 }
 
-// the stacks a table rolls, the random is only touched for entries that pass their conditions
+// failed conditions never touch the random
 pub fn roll(table: &LootTable, random: &Random, context: &LootContext) -> Vec<Rc<ItemStack>>
 {
     let mut stacks: Vec<Rc<ItemStack>> = Vec::new();
@@ -170,7 +163,7 @@ fn between(random: &Random, min: i32, max: i32) -> i32
 
 fn rollPool(pool: &LootPool, random: &Random, context: &LootContext, stacks: &mut Vec<Rc<ItemStack>>)
 {
-    // a mod condition may call into a mod, so each one runs once per pool
+    // runs each mod condition once per pool
     let allowed: Vec<&PoolEntry> = pool
         .m_entries
         .iter()

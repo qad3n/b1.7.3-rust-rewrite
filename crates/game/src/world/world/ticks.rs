@@ -253,10 +253,9 @@ impl World
 {
     pub fn changeTime(&self, time: i64)
     {
-        // the time set is the time of day, the world time moves by the same amount
         let i: i64 = time - self.worldInfo().getDayTime();
 
-        // the tree set holds the entries java shifts through the hash set, the hash set copies only key by position
+        // java shifts these entries through the hash set
         self.m_scheduledTickTreeSet.update(|set| {
             *set = std::mem::take(set)
                 .into_iter()

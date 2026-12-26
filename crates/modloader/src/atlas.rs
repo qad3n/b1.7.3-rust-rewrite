@@ -13,7 +13,7 @@ pub enum Atlas
     Particles,
 }
 
-// slots the vanilla sheets fill with the purple placeholder or leave transparent, taken from the b1.7.3 pngs
+// placeholder or transparent slots in the b1.7.3 pngs
 const TERRAIN_FREE: [i32; 85] = [
     30, 54, 76, 77, 78, 85, 100, 101, 111, 125, 126, 127, 136, 137, 138, 139, 141, 142, 143, 148, 153, 154, 155, 156,
     157, 158, 159, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189,
@@ -33,7 +33,7 @@ const ITEMS_FREE: [i32; 120] = [
 pub const TERRAIN_PATH: &str = "/terrain.png";
 pub const ITEMS_PATH: &str = "/gui/items.png";
 pub const PARTICLES_PATH: &str = "/particles.png";
-// beta's particle sheet only draws in its top half, mod particle sprites take the rows below
+// beta draws only the top half
 const PARTICLES_FIRST_FREE: i32 = 128;
 const SHEET_TILES: i32 = 16;
 pub(crate) const VANILLA_TILES: i32 = 256;
@@ -42,21 +42,18 @@ struct Sprite
 {
     m_size: u32,
     m_argb: Vec<i32>,
-    // a png taller than wide is a strip of square frames, played in order like a resource pack .mcmeta says
     m_animation: Option<Animation>,
 }
 
 struct Animation
 {
     m_frames: Vec<Vec<i32>>,
-    // frame index and the ticks it shows, in play order
     m_steps: Vec<(usize, u32)>,
     m_length: u32,
 }
 
 impl Animation
 {
-    // the frame whose step starts at this tick of the loop, none while a step is still showing
     fn due(&self, ticks: u32) -> Option<usize>
     {
         let position: u32 = ticks % self.m_length;
@@ -74,7 +71,6 @@ impl Animation
     }
 }
 
-// a frame of an animated sprite due on the sheet, its pixels already scaled to the sheet tile
 pub struct AnimatedTile
 {
     pub m_x: i32,
@@ -83,7 +79,6 @@ pub struct AnimatedTile
     pub m_rgba: Vec<u8>,
 }
 
-// one tile of a texture cut into a grid, blown up to a whole sprite
 #[derive(Clone)]
 struct Slice
 {
@@ -106,12 +101,10 @@ struct State
     m_requested: BTreeSet<(Atlas, Identifier)>,
     m_slots: BTreeMap<(Atlas, Identifier), i32>,
     m_sprites: BTreeMap<(Atlas, Identifier), Sprite>,
-    // tile size of each sheet as last stitched, animation frames are scaled to it
     m_tiles: BTreeMap<Atlas, i32>,
     m_ticks: u32,
-    // the tile sprites cut from other textures, painted from the sheet once their source is in it
+    // painted once their source is in the sheet
     m_slices: BTreeMap<(Atlas, Identifier), Slice>,
-    // sprites mods drew in code since the last upload, as TextureFX effects draw theirs
     m_painted: Vec<(Atlas, i32, u32, Vec<i32>)>,
 }
 
@@ -128,14 +121,13 @@ pub fn request(atlas: Atlas, texture: &str)
     }
 }
 
-// the sprite name of one tile, matches b173_api::world::tileName
+// must match b173_api::world::tileName
 fn tileId(source: &Identifier, column: i32, row: i32) -> Result<Identifier, String>
 {
     let path: String = format!("tiles/{}/{}/{column}_{row}", source.namespace(), source.path());
     Identifier::new(tiles::NAMESPACE, &path).map_err(|error| format!("tile name {path}: {error:?}"))
 }
 
-// cuts a texture into a grid whose tiles each get a slot, a vanilla terrain/<index> tile or a mod texture
 pub fn requestTiles(atlas: Atlas, texture: &str, columns: i32, rows: i32) -> Result<(), String>
 {
     if !(1..=tiles::MOST).contains(&columns) || !(1..=tiles::MOST).contains(&rows)
@@ -166,8 +158,7 @@ pub fn requestTiles(atlas: Atlas, texture: &str, columns: i32, rows: i32) -> Res
     Ok(())
 }
 
-// slots go out in sorted identifier order, so every side and every run agrees without syncing them
-// the vanilla placeholder slots fill first, then whole rows grow below the 256 vanilla tiles
+// slots go out in sorted identifier order
 pub fn assign()
 {
     STATE.with(|state| {
@@ -195,7 +186,6 @@ pub fn assign()
     });
 }
 
-// tile rows of a sheet, 16 for vanilla and more once mod sprites spill past slot 255
 pub fn rows(atlas: Atlas) -> i32
 {
     STATE.with(|state| {
@@ -222,7 +212,6 @@ fn atlasOf(path: &str) -> Option<Atlas>
     }
 }
 
-// v scale the texture matrix applies to a sheet, 1 for every texture that is not a grown sheet
 pub fn vScale(path: &str) -> f32 { atlasOf(path).map_or(1.0, |atlas| SHEET_TILES as f32 / rows(atlas) as f32) }
 
 pub fn slotOf(atlas: Atlas, id: &Identifier) -> Option<i32>
@@ -269,7 +258,6 @@ fn decode(bytes: &[u8], meta: Option<&str>) -> Result<Sprite, String>
     let first: Vec<i32> = frames[0].clone();
 
     let animation: Option<Animation> = (frames.len() > 1).then(|| {
-        // frame lists hold plain indices or index and time objects, parsed as the texture packs parse them
         let mut steps: Vec<(usize, u32)> = game::resources::timeline(meta.map(str::as_bytes), frames.len());
         if steps.is_empty()
         {
@@ -282,7 +270,6 @@ fn decode(bytes: &[u8], meta: Option<&str>) -> Result<Sprite, String>
     Ok(Sprite { m_size: info.width, m_argb: first, m_animation: animation })
 }
 
-// the client reads the png of every assigned texture from the mod that owns its namespace
 pub fn loadSprites(
     read: &dyn Fn(&Identifier) -> Option<Vec<u8>>,
     readMeta: &dyn Fn(&Identifier) -> Option<String>,
@@ -312,8 +299,6 @@ pub fn loadSprites(
     problems
 }
 
-// paints mod sprites into a freshly loaded vanilla sheet, scaled to the tile size of the active texture pack
-// a sheet that needs more rows is copied into a taller image first
 pub fn stitch(path: &str, image: Rc<BufferedImage>) -> Rc<BufferedImage>
 {
     let Some(atlas) = atlasOf(path)
@@ -377,7 +362,6 @@ pub fn stitch(path: &str, image: Rc<BufferedImage>) -> Rc<BufferedImage>
     image
 }
 
-// the sheet slot of a texture, a vanilla texture names its own tile
 fn sourceSlot(state: &State, atlas: Atlas, source: &Identifier) -> Option<i32>
 {
     if source.isVanilla()
@@ -388,7 +372,7 @@ fn sourceSlot(state: &State, atlas: Atlas, source: &Identifier) -> Option<i32>
     state.m_slots.get(&(atlas, source.clone())).copied()
 }
 
-// each tile is read from its source already in the sheet and blown up pixel by pixel to a whole slot
+// sources must already be in the sheet
 fn paintSlices(atlas: Atlas, image: &BufferedImage, tile: i32)
 {
     STATE.with(|state| {
@@ -441,8 +425,6 @@ fn scaled(frame: &[i32], size: u32, tile: i32) -> Vec<u8>
     rgba
 }
 
-// advances every animated sprite one tick and hands back the tiles whose frame changed
-// a mod's sprite drawn in code, square argb pixels, uploaded with the next animation step
 pub fn paint(id: &Identifier, size: u32, argb: Vec<i32>) -> Result<(), String>
 {
     if size == 0 || argb.len() != (size * size) as usize
@@ -463,7 +445,6 @@ pub fn paint(id: &Identifier, size: u32, argb: Vec<i32>) -> Result<(), String>
     })
 }
 
-// a sheet sprite's first frame as the texture packs gave it, for mods that redraw it in code
 pub fn pixels(id: &Identifier) -> Option<(u32, Vec<u32>)>
 {
     STATE.with(|state| {
@@ -543,7 +524,6 @@ pub fn animate(atlas: Atlas) -> Vec<AnimatedTile>
     })
 }
 
-// puts the requested sprites back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let requested: BTreeSet<(Atlas, Identifier)> = STATE.with(|state| state.borrow().m_requested.clone());

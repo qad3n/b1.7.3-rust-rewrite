@@ -33,7 +33,6 @@ impl ByteOrder
     }
 }
 
-// a java.nio element type stored in the shared byte block
 pub trait Element: Copy + Default
 {
     const SIZE: usize;
@@ -72,7 +71,7 @@ macro_rules! element {
                 bytes[..$size].copy_from_slice(&raw);
             }
 
-            // one order branch for the whole run so the copy vectorizes
+            // one order branch for the whole run
             fn writeAll(values: &[Self], bytes: &mut [u8], order: ByteOrder)
             {
                 let slots: std::iter::Zip<std::slice::ChunksExactMut<u8>, std::slice::Iter<Self>> =
@@ -96,7 +95,7 @@ element!(i8, 1);
 element!(i32, 4);
 element!(f32, 4);
 
-// a direct java.nio buffer, views made by asIntBuffer share the bytes but keep their own position and limit
+// views share bytes but not position or limit
 pub struct Buffer<T: Element>
 {
     m_bytes: Rc<RefCell<Vec<u8>>>,
@@ -114,7 +113,7 @@ pub type FloatBuffer = Buffer<f32>;
 
 impl ByteBuffer
 {
-    // ByteBuffer.allocateDirect starts in big endian order like every java byte buffer
+    // starts big endian like java
     pub fn allocateDirect(capacity: i32) -> Self
     {
         if capacity < 0
@@ -131,7 +130,6 @@ impl ByteBuffer
         self
     }
 
-    // getInt(int) and putInt(int, int), absolute byte offsets read in the buffer's order
     pub fn getIntAt(&self, index: i32) -> i32
     {
         if index < 0 || index + 4 > self.m_limit.get()
@@ -153,7 +151,6 @@ impl ByteBuffer
         self
     }
 
-    // the views cover the remaining bytes, which the game only takes from a fresh buffer
     pub fn asIntBuffer(&self) -> IntBuffer { self.asView() }
 
     pub fn asFloatBuffer(&self) -> FloatBuffer { self.asView() }
@@ -302,7 +299,6 @@ impl<T: Element> Buffer<T>
         self.putAt(index, value)
     }
 
-    // get(T[]) fills the whole slice
     pub fn getInto(&self, dst: &mut [T]) -> &Self
     {
         let start: i32 = self.nextIndex(dst.len() as i32, &BUFFER_UNDERFLOW);
@@ -315,7 +311,6 @@ impl<T: Element> Buffer<T>
         self
     }
 
-    // put(T[], int, int)
     pub fn putFrom(&self, src: &[T], offset: i32, length: i32) -> &Self
     {
         let start: i32 = self.nextIndex(length, &BUFFER_OVERFLOW);
@@ -329,7 +324,6 @@ impl<T: Element> Buffer<T>
 
     pub fn putSlice(&self, src: &[T]) -> &Self { self.putFrom(src, 0, src.len() as i32) }
 
-    // address of the element at the position, what lwjgl hands to the gl call
     pub(crate) fn address(&self) -> *const std::ffi::c_void
     {
         let offset: usize = self.m_position.get() as usize * T::SIZE;
@@ -343,7 +337,6 @@ impl<T: Element> Buffer<T>
     }
 }
 
-// org.lwjgl.BufferUtils, direct buffers in native order
 pub struct BufferUtils;
 
 impl BufferUtils

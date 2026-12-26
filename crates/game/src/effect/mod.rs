@@ -8,25 +8,22 @@ use std::rc::Rc;
 
 const NBT_KEY: &str = "ActiveEffects";
 
-// one kind of status effect, beta has none so every row comes from a mod
 pub struct EffectType
 {
     pub m_name: String,
     pub m_color: i32,
     pub m_beneficial: bool,
-    // a texture name the hud draws, empty draws only the colour
+    // empty draws only the colour
     pub m_icon: String,
-    // a status icon index on a 256 square sheet laid out like later inventory.png, none draws the whole texture
+    // index on a 256 square sheet
     pub m_index: Option<i32>,
     // each level adds the amount once more
     pub m_modifiers: Vec<(Attribute, f64, Operation)>,
-    // every interval ticks heals a positive amount or hurts a negative one, 0 for none
     pub m_interval: i32,
     pub m_amount: i32,
     pub m_hooks: Option<Rc<dyn EffectHooks>>,
 }
 
-// what a mod runs when its effect starts, ticks and ends
 pub trait EffectHooks
 {
     fn added(&self, entity: &Rc<Entity>, effect: &EffectType, level: i32);
@@ -41,10 +38,9 @@ pub struct ActiveEffect
     pub m_ticks: i32,
 }
 
-// the status icon sheet the launcher installs from the 1.0 client jar's inventory.png
+// cut from the 1.0 client jar
 pub const ICONS: &str = "/gui/effects.png";
 
-// pulse of Potion.regeneration at its first level
 mod pulse
 {
     pub const REGENERATION_TICKS: i32 = 25;
@@ -62,7 +58,6 @@ struct VanillaRow
     m_amount: i32,
 }
 
-// the b1.9 potions whose effect beta gameplay has an attribute or pulse for, with their colours and icon indices
 const VANILLA: [VanillaRow; 7] = [
     VanillaRow {
         m_name: "minecraft:speed",
@@ -172,7 +167,6 @@ pub fn removeNamespace(namespace: &str)
 
 pub fn clear() { TYPES.with(|types| *types.borrow_mut() = VANILLA.iter().map(vanilla).collect()); }
 
-// the effects on one living entity, empty unless a mod applies one so a vanilla game never ticks saves or draws them
 #[derive(Default)]
 pub struct Effects
 {
@@ -184,7 +178,6 @@ impl Effects
 {
     pub fn empty(&self) -> bool { self.m_active.borrow().is_empty() }
 
-    // name, level and ticks left of each effect, in the order they were applied
     pub fn list(&self) -> Vec<(Rc<EffectType>, i32, i32)>
     {
         self.m_active
@@ -194,7 +187,7 @@ impl Effects
             .collect()
     }
 
-    // written only when an effect is active, so a vanilla save is unchanged
+    // vanilla saves stay unchanged
     pub fn write(&self, nbt: &NBTTagCompound)
     {
         if self.empty() && self.m_unread.empty()
@@ -217,7 +210,7 @@ impl Effects
         nbt.setTag(NBT_KEY, &list);
     }
 
-    // effects whose type no mod registers any more are kept as saved, so reinstalling the mod restores them
+    // unregistered effects are kept as saved
     pub fn read(&self, nbt: &NBTTagCompound)
     {
         self.m_unread.clear();
@@ -251,13 +244,11 @@ impl Effects
         *self.m_active.borrow_mut() = active;
     }
 
-    // a server's list for this client's own player
     pub fn replace(&self, active: Vec<ActiveEffect>) { *self.m_active.borrow_mut() = active; }
 }
 
 fn modifierId(effect: &EffectType) -> String { format!("effect/{}", effect.m_name) }
 
-// a stronger or longer effect replaces the one already there, as later versions do
 pub fn add(entity: &Rc<Entity>, effect: Rc<EffectType>, level: i32, ticks: i32)
 {
     let Some(living) = entity.m_ext.living()
@@ -355,7 +346,6 @@ fn removeModifiers(entity: &Entity, effect: &EffectType)
     }
 }
 
-// counts every effect down, applies its periodic heal or harm on the authoritative side, and ends expired ones
 pub fn tick(entity: &Rc<Entity>)
 {
     let Some(living) = entity.m_ext.living()
@@ -399,7 +389,7 @@ pub fn tick(entity: &Rc<Entity>)
         active.retain(|effect| effect.m_ticks > 0);
     }
 
-    // the borrow ends first because hurting, healing and mod hooks may add or remove effects
+    // the borrow must end before mod hooks run
     for amount in pulses
     {
         if amount > 0

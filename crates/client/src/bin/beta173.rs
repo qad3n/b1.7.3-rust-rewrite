@@ -4,12 +4,11 @@ use jvm::logging::logger;
 use jvm::{info, severe};
 use std::process::ExitCode;
 
-// virtual size of the game thread stack, near a deep java -Xss so recursion depth matches more closely
+// near a deep java stack size
 const GAME_STACK_BYTES: usize = 512 * 1024 * 1024;
-// crates whose debug lines reach the game log, every other library only logs warnings and errors
 const LIBRARY_LOGS: &[&str] = &["pudscode"];
 
-// everything runs on the big stack thread, so the thread_local registries are first built there
+// thread_local registries must first build there
 fn main() -> ExitCode
 {
     jvm::throwable::installHook();

@@ -90,14 +90,13 @@ impl Packet for Packet51MapChunk
         self.m_zSize = packet::read(input)? + 1;
         self.m_chunkSize = input.readInt()?;
 
-        // a block id byte plus metadata sky light and block light nibbles
         let nibblesPerBlock: i32 = 5;
         let nibblesPerByte: i32 = 2;
         let size: i32 =
             self.m_xSize.wrapping_mul(self.m_ySize).wrapping_mul(self.m_zSize).wrapping_mul(nibblesPerBlock)
                 / nibblesPerByte;
 
-        // rewrite: deflate grows data by only a small margin so anything larger is a forged allocation
+        // deflate grows data only slightly
         let growthDivisor: i32 = 16;
         let slack: i32 = 1024;
         if self.m_chunkSize > size + size / growthDivisor + slack

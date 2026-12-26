@@ -4,10 +4,8 @@ use std::path::{Path, PathBuf};
 
 const SOUND_DIR: &str = "sounds";
 
-// mod ogg files are copied out of the mod files once, the sound engine plays files from disk
 const RECORD_DIR: &str = "record";
 
-// holds the hash of the mod file the unpacked sounds came from
 const STAMP_FILE: &str = ".sha256";
 
 pub fn files() -> Vec<(String, PathBuf)>
@@ -28,7 +26,6 @@ pub fn files() -> Vec<(String, PathBuf)>
     found
 }
 
-// a folder mod plays its files in place and an archive unpacks again only when its hash changes
 fn unpack(runtime: &ModRuntime, dir: &Path) -> Vec<(String, PathBuf)>
 {
     let id: &str = runtime.id();
@@ -94,7 +91,6 @@ fn unpack(runtime: &ModRuntime, dir: &Path) -> Vec<(String, PathBuf)>
     found
 }
 
-// sounds a previous version of the mod unpacked are dropped with the old stamp
 fn clear(id: &str, dir: &Path)
 {
     match std::fs::remove_dir_all(dir)
@@ -107,5 +103,4 @@ fn clear(id: &str, dir: &Path)
     }
 }
 
-// mod discs stream from sounds/record like vanilla discs from resources/streaming
 pub fn isRecord(path: &str) -> bool { path.split('/').nth(1) == Some(RECORD_DIR) }

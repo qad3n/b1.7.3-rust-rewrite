@@ -10,7 +10,7 @@ use mod_protocol::spec::DropSpec;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-// rolls of each block metadata's drop code, enough to tell the 1 in 20 sapling of leaves from none
+// enough for the 1 in 20 sapling
 const SAMPLES: i32 = 1000;
 const METAS: i32 = 16;
 const DUNGEON: &str = "dungeon";
@@ -23,7 +23,6 @@ struct Tally
     m_hits: i32,
 }
 
-// beta's drops as the loader describes them, then what mods add, in block, entity and chest order
 pub fn list() -> Vec<LootView>
 {
     let entityTables: HashMap<Identifier, LootTable> = content::loot::entities().into_iter().collect();
@@ -56,7 +55,6 @@ fn blocks(registries: &Registries) -> Vec<LootView>
         .collect()
 }
 
-// one view per metadata that drops something of its own, metadata dropping the same as a lower one is left out
 fn blockViews(registries: &Registries, row: &Row<BlockEntry>) -> Vec<LootView>
 {
     let Some(block) = Block::byId(row.m_numeric)
@@ -68,7 +66,7 @@ fn blockViews(registries: &Registries, row: &Row<BlockEntry>) -> Vec<LootView>
     let table: Option<Rc<LootTable>> = game::loot::block(row.m_numeric);
     let keepBeta: bool = table.as_ref().is_none_or(|table| table.m_keepBeta);
     let specDrops: Option<&Vec<DropSpec>> = row.m_value.m_spec.as_ref().and_then(|spec| spec.drops.as_ref());
-    // spec drops and beta drops ignore metadata except through the beta drop code
+    // only beta drop code reads metadata
     let metas: i32 = if specDrops.is_some() && table.is_none()
     {
         1
@@ -97,7 +95,6 @@ fn blockViews(registries: &Registries, row: &Row<BlockEntry>) -> Vec<LootView>
             drops.extend(tableDrops(table));
         }
 
-        // a block dropping itself tells the viewer nothing new
         drops.retain(|drop| drop.stack.id != row.m_numeric);
 
         if drops.is_empty() || seen.contains(&drops)
@@ -117,7 +114,7 @@ fn blockViews(registries: &Registries, row: &Row<BlockEntry>) -> Vec<LootView>
     views
 }
 
-// rolls dropBeta's loop many times with a fixed seed, idDropped then damageDropped for each of quantityDropped
+// fixed seed through dropBeta's loop
 fn sample(block: &Rc<Block>, meta: i32) -> Vec<LootDrop>
 {
     let random: Random = Random::withSeed(0);
@@ -181,7 +178,6 @@ fn entities(registries: &Registries, tables: &HashMap<Identifier, LootTable>) ->
         .collect()
 }
 
-// a mod entity's spec drops, or the vanilla mob's own
 fn betaMobDrops(registries: &Registries, row: &Row<EntityEntry>) -> Vec<LootDrop>
 {
     match &row.m_value.m_spec
@@ -234,7 +230,7 @@ fn written(registries: &Registries, drops: &[Drop]) -> Vec<LootDrop>
         .collect()
 }
 
-// a spec drop missing its item was already reported when its block or entity was built
+// missing items were already reported
 fn specDrop(registries: &Registries, drop: &DropSpec) -> Option<LootDrop>
 {
     let id: i32 = registries.itemId(&drop.item)?;
@@ -254,7 +250,6 @@ fn specDrop(registries: &Registries, drop: &DropSpec) -> Option<LootDrop>
     })
 }
 
-// each pick of every weighted pool, its chance per roll and the rolls in its note
 fn tableDrops(table: &LootTable) -> Vec<LootDrop> { table.m_pools.iter().flat_map(poolDrops).collect() }
 
 fn poolDrops(pool: &LootPool) -> Vec<LootDrop>
@@ -284,7 +279,6 @@ fn poolDrops(pool: &LootPool) -> Vec<LootDrop>
         .collect()
 }
 
-// the labels of an entry's conditions and count rule, so a viewer shows what a drop needs
 fn ruleNote(rules: &LootRules) -> String
 {
     let names =

@@ -9,7 +9,6 @@ impl ConsoleLogManager
 {
     pub fn init()
     {
-        // rewrite: logs/server.log with gzip backups of earlier runs replaces the ever growing server.log
         log_files::install(logger(), Path::new("logs"), "server", || Box::new(ConsoleLogFormatter::new()));
     }
 }
@@ -36,7 +35,7 @@ impl Formatter for ConsoleLogFormatter
     {
         let mut stringBuilder: String = String::new();
         stringBuilder.push_str(&Self::formatDate(logRecord.getMillis()));
-        // rewrite: every level prints its name and the call site, java dropped CONFIG and other custom levels
+        // java dropped CONFIG and other custom levels
         stringBuilder.push_str(&format!(
             " {:<LEVEL_WIDTH$} [{}] ",
             logRecord.getLevel().getLocalizedName(),

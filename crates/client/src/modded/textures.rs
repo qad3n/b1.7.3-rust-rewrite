@@ -8,16 +8,12 @@ use std::rc::{Rc, Weak};
 
 thread_local! {
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
-    // a dynamic texture's GL name and the version last uploaded to it
     static UPLOADED: RefCell<HashMap<String, (i32, u32)>> = RefCell::new(HashMap::new());
-    // a mod texture name's file path, resolved once since names never change meaning
     static PATHS: RefCell<HashMap<String, Rc<str>>> = RefCell::new(HashMap::new());
 }
 
-// RenderEngine.allocateAndSetupTexture's image kind for argb
 const ARGB_IMAGE: i32 = 2;
 
-// binds a texture a mod named, its runtime pixels when it sent some, its file otherwise
 pub fn bind(engine: &RenderEngine, texture: &str)
 {
     let Some(dynamic) = modloader::textures::get(texture)
@@ -49,7 +45,6 @@ pub fn bind(engine: &RenderEngine, texture: &str)
     GL11::glBindTexture(GL11::GL_TEXTURE_2D, id);
 }
 
-// binds a mod texture's file through the engine's own cache
 pub fn bindFile(engine: &RenderEngine, texture: &str)
 {
     let path: Rc<str> = PATHS.with(|paths| {
@@ -65,7 +60,6 @@ pub fn bindFile(engine: &RenderEngine, texture: &str)
     engine.bindTexture(engine.getTexture(&path));
 }
 
-// a texture effect in vanilla's own list that steps every mod frame strip, it uploads nothing of its own
 struct ModSprites
 {
     m_fx: TextureFXFields,
@@ -87,7 +81,6 @@ impl TextureFX for ModSprites
     fn bindImage(&self, _textureManager: &RenderEngine) {}
 }
 
-// registers the mod sprite effect with the engine once, through RenderEngine.registerTextureFX
 pub fn register(engine: &Rc<RenderEngine>)
 {
     if REGISTERED.get()
@@ -98,12 +91,11 @@ pub fn register(engine: &Rc<RenderEngine>)
     REGISTERED.set(true);
 
     let fx: TextureFXFields = TextureFXFields::new(0);
-    // a tile size of zero keeps vanilla from copying this effect's own pixels anywhere
+    // zero stops vanilla copying these pixels
     fx.m_tileSize.set(0);
     engine.registerTextureFX(Rc::new(ModSprites { m_fx: fx, m_engine: Rc::downgrade(engine) }));
 }
 
-// mod sprites drawn as frame strips step through their frames once a tick like the vanilla texture effects
 fn animate(engine: &RenderEngine)
 {
     let sheets: [(Atlas, &str); 3] = [

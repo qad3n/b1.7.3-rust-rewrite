@@ -16,11 +16,9 @@ use jvm::throwable::OrNpe;
 use std::cell::Cell;
 use std::rc::Rc;
 
-// vanilla resends the full position this often so clients cannot drift
 const RESYNC_TICKS: i32 = 400;
-// relative move packets carry one signed byte per axis
 const RELATIVE_RANGE: std::ops::Range<i32> = -128..128;
-// rotation is sent in 1/256 turns and only past this many steps as vanilla
+// vanilla threshold in 1/256 turns
 const ROTATION_STEP: i32 = 8;
 const VELOCITY_STEP: f64 = 0.02;
 
@@ -116,7 +114,6 @@ impl EntityTrackerEntry
             self.sendMovement();
             self.sendMetadata();
         }
-        // knockback jumps and falls change fast so clients see them every tick instead of every few
         else if !tracked.m_onGround.get() && tracked.instanceOf("EntityLiving")
         {
             self.sendMovement();
@@ -129,7 +126,6 @@ impl EntityTrackerEntry
         }
     }
 
-    // the encoded position only feeds packets and never moves the real entity
     fn sendMovement(&self)
     {
         let tracked: &Rc<Entity> = &self.m_trackedEntity;
@@ -277,7 +273,7 @@ impl EntityTrackerEntry
         let threshold: f64 = self.m_trackingDistanceThreshold as f64;
         if d0 >= -threshold && d0 <= threshold && d1 >= -threshold && d1 <= threshold
         {
-            // rewrite: a mod entity is not tracked for a player until its mod handshake is done
+            // waits for the mod handshake
             if !self.m_trackedPlayers.with(|set| set.contains(player))
                 && modloader::entities::canTrack(&self.m_trackedEntity, player)
             {
@@ -285,12 +281,11 @@ impl EntityTrackerEntry
 
                 let handler: Rc<crate::network::NetServerHandler> = entity_player_mp::netServerHandler(player);
 
-                // mod entities spawn through the loader channel
                 if !modloader::entities::sendSpawn(&self.m_trackedEntity, player)
                 {
                     handler.sendPacket(self.getSpawnPacket());
 
-                    // the named spawn packet carries no metadata so sneaking fire and riding flags follow it
+                    // named spawn packet carries no metadata
                     if self.m_trackedEntity.instanceOf("EntityPlayer")
                     {
                         handler.sendPacket(Box::new(Packet40EntityMetadata::withAll(
@@ -298,7 +293,7 @@ impl EntityTrackerEntry
                             self.m_trackedEntity.getDataWatcher(),
                         )));
                     }
-                    // rewrite: mod data synced on vanilla entities, as players' equipment, follows their spawn
+                    // must follow the spawn packet
                     modloader::entities::sendSynced(&self.m_trackedEntity, player);
                 }
 
@@ -447,7 +442,7 @@ impl EntityTrackerEntry
                 return Box::new(Packet23VehicleSpawn::new(tracked, 71));
             }
 
-            // rewrite: a mod block on the sand or gravel template falls as sand and the loader sends its block
+            // mod falling blocks travel as sand
             return Box::new(Packet23VehicleSpawn::new(tracked, 70));
         }
 

@@ -5,8 +5,6 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 thread_local! {
-    // sounds and vanilla particles exist only where the client loaded them, kept apart so a game without mods
-    // never builds the registries early
     static CLIENT: RefCell<BTreeMap<RegistryKind, BTreeSet<Identifier>>> = const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -21,7 +19,6 @@ pub fn byFolder(folder: &str) -> Option<RegistryKind> { RegistryKind::byFolder(f
 
 pub fn singular(kind: RegistryKind) -> &'static str { kind.singular() }
 
-// kinds whose rows have no numeric ids, every name a mod or the game adds is still claimed here once
 pub fn named() -> BTreeMap<RegistryKind, Registry<()>>
 {
     RegistryKind::ROWS
@@ -35,7 +32,6 @@ impl Registries
 {
     fn namedMut(&mut self, kind: RegistryKind) -> Option<&mut Registry<()>> { self.m_named.get_mut(&kind) }
 
-    // a game or loader row of a named registry, a repeat keeps the first
     pub fn seedName(&mut self, kind: RegistryKind, id: Identifier)
     {
         if let Some(registry) = self.namedMut(kind)
@@ -45,7 +41,6 @@ impl Registries
         }
     }
 
-    // a mod's entry of a named registry, refused once frozen or when the name is taken
     pub fn claim(&mut self, kind: RegistryKind, id: &Identifier) -> Result<(), String>
     {
         let owner: String = id.namespace().to_owned();
@@ -54,13 +49,12 @@ impl Registries
         registry.register(id.clone(), &owner, ()).map_err(|error| error.to_string())
     }
 
-    // a server never loads sounds or vanilla particles, so it takes any name of those kinds
+    // servers accept any client only name
     pub fn contains(&self, kind: RegistryKind, id: &Identifier) -> bool
     {
         clientOnly(kind) && !crate::side::isClient() || self.list(kind).contains(id)
     }
 
-    // vanilla rows first in their game order, then mod rows in name order
     pub fn list(&self, kind: RegistryKind) -> Vec<Identifier>
     {
         let ids: Vec<Identifier> = match kind

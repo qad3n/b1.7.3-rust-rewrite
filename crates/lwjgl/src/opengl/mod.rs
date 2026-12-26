@@ -19,8 +19,7 @@ thread_local! {
     static CAPABILITIES: RefCell<Option<Rc<ContextCapabilities>>> = const { RefCell::new(None) };
 }
 
-// SAFETY: the bindings were loaded from the current context and every pointer argument comes from a live
-// buffer of the size the call reads or writes, as lwjgl's own checks guarantee
+// SAFETY: context is current and pointers cover their buffers
 macro_rules! glCall
 {
     ($function:ident($($argument:expr),* $(,)?)) =>
@@ -31,8 +30,7 @@ macro_rules! glCall
 
 pub(crate) use glCall;
 
-// runs a raw gl call, lwjgl throws the same way when no context is current
-// the context borrow is held for the call so no gl call may load or unload the context
+// must not load or unload the context inside
 pub(crate) fn gl<R>(body: impl FnOnce(&bindings::Gl) -> R) -> R
 {
     GL.with(|gl| match gl.borrow().as_deref()
@@ -42,7 +40,6 @@ pub(crate) fn gl<R>(body: impl FnOnce(&bindings::Gl) -> R) -> R
     })
 }
 
-// the extension flags the game reads from GLContext.getCapabilities()
 pub struct ContextCapabilities
 {
     pub GL_ARB_occlusion_query: bool,

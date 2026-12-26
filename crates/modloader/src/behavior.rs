@@ -52,7 +52,6 @@ fn asInt(reply: Option<GuestReply>) -> Option<i32>
     }
 }
 
-// void callbacks fall back to the template only when the mod failed to answer
 fn handled(reply: Option<GuestReply>) -> bool { reply.is_some() }
 
 fn activated(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, player: &Rc<Entity>) -> bool
@@ -198,7 +197,7 @@ fn harvest(this: &Rc<Block>, world: &Rc<World>, player: &Rc<Entity>, x: i32, y: 
         return;
     }
 
-    // a mod harvest step replaces beta's harvestBlock but still counts the block as mined like every source mod did
+    // replaces beta's harvestBlock but still counts as mined
     game::stats::named::count(player, game::stats::named::ContentStat::Mined, this.m_blockID, 1);
 }
 
@@ -227,25 +226,18 @@ fn accessCtx(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> 
     }
 }
 
-// a place by dimension, side and block coordinates
 type Place = (i32, bool, i32, i32, i32);
-// a face sprite by block id, metadata, face and whether the named state hook answered it
+// last field marks the named state hook
 type SpriteKey = (i32, i32, i32, bool);
 
 thread_local! {
-    // connection masks answered this tick by place, models and collision ask many times a tick
     static CONNECTIONS: RefCell<HashMap<Place, u8>> = RefCell::new(HashMap::new());
-    // brightness answered this tick by place block and light, the dig overlay and chunk rebuilds ask it per face and
-    // frame
     static BRIGHTNESS: RefCell<HashMap<(Place, i32, u32), f32>> = RefCell::new(HashMap::new());
-    // the stack a name, icon or tooltip call is about, StackRef::Hooked reads it
     static HOOKED: RefCell<Option<Rc<ItemStack>>> = const { RefCell::new(None) };
-    // face sprites the guest answered under the content generation held first, chunk rebuilds, the dig overlay, held
-    // blocks, icons and particles ask every frame
+    // content generation comes first
     static SPRITES: RefCell<(i32, HashMap<SpriteKey, i32>)> = RefCell::new((0, HashMap::new()));
 }
 
-// runs a guest call with StackRef::Hooked naming the stack, the previous one comes back after for nested calls
 pub fn asking<T>(stack: &Rc<ItemStack>, run: impl FnOnce() -> T) -> T
 {
     let previous: Option<Rc<ItemStack>> = HOOKED.with(|hooked| hooked.replace(Some(Rc::clone(stack))));
@@ -256,18 +248,14 @@ pub fn asking<T>(stack: &Rc<ItemStack>, run: impl FnOnce() -> T) -> T
 
 pub fn hooked() -> Option<Rc<ItemStack>> { HOOKED.with(|hooked| hooked.borrow().clone()) }
 
-// every tick starts with fresh answers, so neighbours that changed show next tick at the latest
 pub fn clearAnswers()
 {
     CONNECTIONS.with(|cache| cache.borrow_mut().clear());
     BRIGHTNESS.with(|cache| cache.borrow_mut().clear());
 }
 
-// a mod that failed answers nothing now, so its blocks fall back to their spec textures
 pub fn clearSprites() { SPRITES.with(|cache| cache.borrow_mut().1.clear()); }
 
-// texture hooks answer from block state and face alone like beta's getBlockTextureFromSideAndMetadata, so the guest
-// is asked once per key until content or texture packs change and bump the generation
 fn sprite(key: SpriteKey, ask: impl FnOnce() -> Option<i32>) -> Option<i32>
 {
     let generation: i32 = crate::content::recipes::generation();
@@ -289,7 +277,6 @@ fn sprite(key: SpriteKey, ask: impl FnOnce() -> Option<i32>) -> Option<i32>
     Some(slot)
 }
 
-// the faces a connecting block joins, None for a block whose behavior does not answer
 pub fn connections(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> Option<u8>
 {
     if !wantsMethod(this, BlockMethod::Connections)
@@ -313,7 +300,7 @@ fn brightness(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, z: i32
 {
     let base: f32 = (parent(this).getBlockBrightness)(this, world, x, y, z);
     let ctx: BlockCtx = accessCtx(this, world, x, y, z);
-    // the world only changes in a tick so frames between two ticks get the same answer
+    // the world only changes in a tick
     let key: (Place, i32, u32) = ((ctx.world, crate::side::isServer(), x, y, z), this.m_blockID, base.to_bits());
     if let Some(shown) = BRIGHTNESS.with(|cache| cache.borrow().get(&key).copied())
     {
@@ -355,7 +342,6 @@ fn texture(this: &Rc<Block>, face: i32, metadata: i32) -> i32
         .unwrap_or_else(|| (parent(this).getBlockTextureFromSideAndMetadata)(this, face, metadata))
 }
 
-// a named state's sprite, else the metadata callback when the behavior has one, else the spec's textures
 fn stateTexture(this: &Rc<Block>, face: i32, metadata: i32) -> i32
 {
     let key: SpriteKey = (this.m_blockID, metadata, face, true);
@@ -397,7 +383,6 @@ fn strength(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, player:
     }
 }
 
-// whether a block's behavior draws sprites over its faces, asked before every face so plain blocks cost one lookup
 pub fn overlays(blockId: i32) -> bool
 {
     content::blockData(blockId)
@@ -405,7 +390,6 @@ pub fn overlays(blockId: i32) -> bool
         .unwrap_or(false)
 }
 
-// quarter turns of each face's sprite by face index, asked only of blocks whose behavior turns faces
 pub fn faceRotations(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> Option<[i32; 6]>
 {
     let turns: bool = content::blockData(this.m_blockID)
@@ -445,7 +429,6 @@ fn colorMultiplier(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, z
         .unwrap_or_else(|| (parent(this).colorMultiplier)(this, world, x, y, z))
 }
 
-// only the methods a mod overrides cross into wasm, every other entry keeps the template fn pointer
 pub fn patchBlock(class: &mut BlockClass, behavior: &Behavior<BlockMethod>)
 {
     for method in &behavior.methods
@@ -472,7 +455,7 @@ pub fn patchBlock(class: &mut BlockClass, behavior: &Behavior<BlockMethod>)
             BlockMethod::PoweringTo => class.isPoweringTo = poweringTo,
             BlockMethod::IndirectlyPoweringTo => class.isIndirectlyPoweringTo = indirectlyPoweringTo,
             BlockMethod::CanProvidePower => class.canProvidePower = canProvidePower,
-            // a state texture stands over the metadata one whichever the behavior lists first
+            // a state texture wins over the metadata one
             BlockMethod::Texture if !behavior.methods.contains(&BlockMethod::StateTexture) =>
             {
                 class.getBlockTextureFromSideAndMetadata = texture;
@@ -483,7 +466,7 @@ pub fn patchBlock(class: &mut BlockClass, behavior: &Behavior<BlockMethod>)
             BlockMethod::ColorMultiplier => class.colorMultiplier = colorMultiplier,
             BlockMethod::FaceTexture => class.getBlockTexture = faceTexture,
             BlockMethod::Strength => class.blockStrengthAt = strength,
-            // the renderer asks for overlays and face turns itself, the class keeps its draw
+            // the renderer asks for overlays and turns itself
             BlockMethod::Brightness => class.getBlockBrightness = brightness,
             BlockMethod::Overlay | BlockMethod::FaceRotation | BlockMethod::Connections =>
             {}
@@ -512,7 +495,6 @@ fn callItem(this: &Item, world: Option<&Rc<World>>, call: ItemCall) -> Option<Gu
 
 fn dimensionOf(world: &World) -> i32 { crate::host::context::dimension(world) }
 
-// a stack the guest returns replaces the held one, its size and damage are written back in place
 fn applyStack(stack: &Rc<ItemStack>, reply: &Option<mod_protocol::abi::StackData>) -> Option<Rc<ItemStack>>
 {
     match reply
@@ -623,7 +605,7 @@ fn blockDestroyed(
         .unwrap_or_else(|| (itemParent(this).onBlockDestroyed)(this, stack, block, x, y, z, entity))
 }
 
-// Item.getItemNameIS hands back a key, so a stack's own name goes into the lang table under a key of its own
+// vanilla Item.getItemNameIS must return a key
 fn stackName(this: &Rc<Item>, stack: &Rc<ItemStack>) -> Option<String>
 {
     const PREFIX: &str = "loader.stack_name.";
@@ -697,7 +679,6 @@ fn usingTick(this: &Rc<Item>, stack: &Rc<ItemStack>, player: &Rc<Entity>, left: 
     callItem(this, Some(&world), call);
 }
 
-// a stack the guest gives back replaces the held one, none empties the slot it was in
 fn heldAfter(stack: &Rc<ItemStack>, player: &Rc<Entity>, reply: &Option<mod_protocol::abi::StackData>)
 {
     let result: Option<Rc<ItemStack>> = applyStack(stack, reply);

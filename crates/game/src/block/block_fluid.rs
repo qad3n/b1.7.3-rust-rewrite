@@ -171,7 +171,6 @@ fn velocityToAddToEntity(
 
 fn tickRate(this: &Rc<Block>) -> i32 { fluid::of(&this.m_blockMaterial).map_or(0, |fluid| fluid.m_tickRate) }
 
-// every fluid block's material has a row, water and lava from the start and mod fluids before their blocks
 pub fn fluidOf(this: &Block) -> Rc<Fluid> { fluid::of(&this.m_blockMaterial).orNpe() }
 
 fn getBlockBrightness(_this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> f32

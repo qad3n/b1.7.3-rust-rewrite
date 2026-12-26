@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 const NAMESPACE: &str = "minecraft:";
 const NBT_KEY: &str = "GameRules";
-// a server chat line longer than 119 characters disconnects a beta client
+// beta clients disconnect past 119 characters
 const LINE_WIDTH: usize = 100;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -47,7 +47,6 @@ struct CategoryRow
     m_name: &'static str,
 }
 
-// display order of the rule list
 const CATEGORIES: [CategoryRow; 7] = [
     CategoryRow { m_category: Category::Player, m_name: "player" },
     CategoryRow { m_category: Category::Mobs, m_name: "mobs" },
@@ -71,7 +70,6 @@ impl Category
     }
 }
 
-// a world setting, an index into the rule registry where vanilla rows come first
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct GameRule(usize);
 
@@ -80,9 +78,7 @@ pub struct RuleType
 {
     pub m_name: String,
     pub m_category: Category,
-    // the vanilla rows default to how beta plays
     pub m_default: Value,
-    // whole number rules stay within min and max
     pub m_min: i32,
     pub m_max: i32,
 }
@@ -106,13 +102,13 @@ const fn number(name: &'static str, category: Category, default: i32, min: i32) 
     VanillaRow { m_name: name, m_category: category, m_default: Value::Int(default), m_min: min, m_max: i32::MAX }
 }
 
-// order matches the GameRule consts, names follow the modern rules
+// order must match the GameRule consts
 const VANILLA: [VanillaRow; 22] = [
     flag("minecraft:advance_time", Category::Updates, true),
     flag("minecraft:advance_weather", Category::Updates, true),
-    // beta ticks 80 random blocks per chunk where later versions tick 3 per section
+    // beta ticks 80 random blocks per chunk
     number("minecraft:random_tick_speed", Category::Updates, 80, 0),
-    // -1 spreads fire everywhere as beta does and 0 stops fire ticking
+    // -1 spreads everywhere and 0 stops fire
     number("minecraft:fire_spread_radius_around_player", Category::Updates, -1, -1),
     flag("minecraft:water_source_conversion", Category::Updates, true),
     flag("minecraft:lava_source_conversion", Category::Updates, false),
@@ -181,7 +177,6 @@ impl GameRule
 
     pub fn default(self) -> Value { TYPES.with(|types| types.borrow()[self.0].m_default) }
 
-    // vanilla rules answer to their name without the namespace as the command takes them
     pub fn byName(name: &str) -> Option<Self>
     {
         let full: String = if name.contains(':')
@@ -195,7 +190,6 @@ impl GameRule
         TYPES.with(|types| types.borrow().iter().position(|kind| kind.m_name == full).map(Self))
     }
 
-    // the short name for vanilla rules, the full name for mod rules
     pub fn label(self) -> String
     {
         let name: String = self.name();
@@ -204,7 +198,6 @@ impl GameRule
 
     pub fn all() -> Vec<Self> { TYPES.with(|types| (0..types.borrow().len()).map(Self).collect()) }
 
-    // a value of the rule's type within its range
     pub fn check(self, value: Value) -> Result<Value, String>
     {
         let kind: RuleType = self.kind();
@@ -242,14 +235,14 @@ fn expected(default: Value) -> &'static str
     }
 }
 
-// a mod that failed while loading registered last, so removing its names keeps every earlier index
+// a failed mod always registered last
 pub fn removeNamespace(namespace: &str)
 {
     let prefix: String = format!("{namespace}:");
     TYPES.with(|types| types.borrow_mut().retain(|kind| !kind.m_name.starts_with(&prefix)));
 }
 
-// registering a name again replaces its row and keeps its index, so values already set stay on it
+// registering a name again keeps its index
 pub fn register(kind: RuleType) -> Result<GameRule, String>
 {
     let range: bool = match kind.m_default
@@ -281,13 +274,11 @@ pub fn register(kind: RuleType) -> Result<GameRule, String>
     }))
 }
 
-// the rule values of one save, every dimension of it shares one set
 #[derive(Default)]
 pub struct GameRules
 {
-    // by rule index, None keeps the registered default
     m_values: RefCell<Vec<Option<Value>>>,
-    // saved rules no registered rule claims keep their text, so removing a mod for a while loses nothing
+    // text of rules no mod registers
     m_unknown: RefCell<BTreeMap<String, String>>,
 }
 
@@ -325,7 +316,7 @@ impl GameRules
         Ok(())
     }
 
-    // written only when a rule differs from its default, so a vanilla level.dat is unchanged
+    // vanilla saves stay unchanged
     pub fn write(&self, nbt: &NBTTagCompound)
     {
         let tag: Rc<NBTBase> = NBTTagCompound::create();
@@ -398,7 +389,6 @@ impl GameRules
     }
 }
 
-// the /gamerule command, the list with no arguments, the value with one and a change with two
 pub fn command(rules: &GameRules, args: &[&str]) -> Result<String, String>
 {
     match args
@@ -428,7 +418,6 @@ fn find(name: &str) -> Result<GameRule, String>
     GameRule::byName(name).ok_or_else(|| format!("Unknown game rule {name}"))
 }
 
-// one category per line, wrapped so no line passes the chat limit
 fn list(rules: &GameRules) -> String
 {
     let all: Vec<GameRule> = GameRule::all();

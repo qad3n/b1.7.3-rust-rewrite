@@ -15,7 +15,6 @@ use lwjgl::opengl::GL11;
 use std::cell::Cell;
 use std::rc::Rc;
 
-// beta's map scroll limits and opening offset in pixels
 mod map
 {
     pub const CELL: i32 = 24;
@@ -59,7 +58,6 @@ fn tab(this: &GuiScreen) -> &Tab
     &ext.m_tabs[ext.m_tab.get()]
 }
 
-// as beta opens on taking inventory a tab opens with its start achievement in view
 fn startScroll(tab: &Tab) -> [f64; 2]
 {
     let details: &Achievement = Achievement::of(&tab.m_start);
@@ -474,7 +472,6 @@ const CLASS: GuiScreenClass = GuiScreenClass {
             &StatCollector::translateToLocal("gui.done"),
         ));
 
-        // mod achievements each get a tab of their own beside beta's tree
         let ext: &AchievementsExt = fields(this);
         achievements::addTabs(this, &ext.m_tabs, ext.m_tab.get(), frame(this), ext.m_iconWidth);
     },

@@ -127,7 +127,6 @@ crate::vtable! {
 use crate::damage::DamageSource;
 use crate::port::abstractMethod;
 
-// abstract java methods get a slot that throws the AbstractMethodError java would
 pub const ENTITY: EntityClass = EntityClass {
     m_name: "Entity",
     m_parent: None,

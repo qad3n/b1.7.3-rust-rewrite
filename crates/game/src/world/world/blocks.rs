@@ -7,7 +7,6 @@ use std::rc::Rc;
 
 fn outside(x: i32, z: i32) -> bool { x < -32000000 || z < -32000000 || x >= 32000000 || z > 32000000 }
 
-// rewrite: a player's edit places blocks only below the build limit, clearing one works up to the world height
 fn top(world: &World, block: i32) -> i32
 {
     if block == 0
@@ -66,8 +65,7 @@ impl World
         self.getChunkFromChunkCoords(x >> 4, z >> 4).getBlockID(x & 0xF, y, z & 0xF)
     }
 
-    // rewrite: id * 16 + metadata of every cell of a box, x fastest then z then y, with one chunk lookup for each
-    // run of cells inside a chunk; cells read as getBlockId and getBlockMetadata read them
+    // x runs fastest then z then y
     pub fn blockStates(&self, low: [i32; 3], high: [i32; 3]) -> Vec<u32>
     {
         const META_BITS: u32 = 4;
@@ -299,7 +297,6 @@ impl World
 
         if let Some(block) = Block::byId(self.getBlockId(x, y, z))
         {
-            // mods may observe or suppress a neighbor update
             if crate::hooks::fire(crate::hooks::GameEvent::NeighborChange {
                 world: self,
                 x,
@@ -521,7 +518,6 @@ impl World
         match Block::byId(self.getBlockId(x, y, z))
         {
             None => false,
-            // mod blocks may offer solid sides for torches and buttons without being full cubes
             Some(block) => crate::hooks::component(crate::hooks::Component::SolidSides, block.m_blockID)
                 .unwrap_or_else(|| block.m_blockMaterial.getIsTranslucent() && block.renderAsNormalBlock()),
         }
@@ -565,7 +561,6 @@ impl World
                 Block::snow(),
             ];
 
-            // mod blocks such as tall plants can be replaced by placement
             if replaceable.iter().any(|candidate| Rc::ptr_eq(candidate, existing))
                 || crate::hooks::component(crate::hooks::Component::Replaceable, i) == Some(true)
             {

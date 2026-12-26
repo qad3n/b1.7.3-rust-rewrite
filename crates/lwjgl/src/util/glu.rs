@@ -1,10 +1,9 @@
 use crate::buffers::{BufferUtils, FloatBuffer};
 use crate::opengl::GL11;
 
-// org.lwjgl.util.glu.GLU.PI is a float literal
+// a float literal in GLU.PI too
 const PI: f32 = 3.14159265358979323846;
 
-// gluErrorString checks the glu codes, then Util.translateGLErrorString
 const ERROR_STRINGS: [(i32, &str); 12] = [
     (GLU::GLU_INVALID_ENUM, "Invalid enum (glu)"),
     (GLU::GLU_INVALID_VALUE, "Invalid value (glu)"),
@@ -33,7 +32,6 @@ impl GLU
         ERROR_STRINGS.iter().find(|(code, _)| *code == errorCode).map(|(_, text)| *text)
     }
 
-    // Project.gluPerspective builds the matrix in a float buffer and multiplies it in
     pub fn gluPerspective(fovy: f32, aspect: f32, zNear: f32, zFar: f32)
     {
         let radians: f32 = fovy / 2.0 * PI / 180.0;

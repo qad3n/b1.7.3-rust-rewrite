@@ -17,12 +17,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::rc::Rc;
 
-// one material many mods add, the members of a shared c: tag, and the member everything turns into
 const FILE: &str = "unification.toml";
 const COMMON: &str = "c";
 const UNIFY: &str = "unify";
 
-// the settings file written on first run, every key optional
 const DEFAULTS: &str = r#"# merges the same material added by several mods into one item, as OreDictionaryConverter does for Forge
 # a group is a shared tag in the c namespace whose first path part is listed in prefixes and whose members come
 # from two or more mods; every member turns into the group's preferred member in recipes, drops, pickups, machine
@@ -54,11 +52,11 @@ struct Settings
     preferred: BTreeMap<String, String>,
 }
 
-// the kinds of shared tag that merge, the same list DEFAULTS writes
+// must match the list in DEFAULTS
 const PREFIXES: [&str; 10] =
     ["ores", "ingots", "nuggets", "dusts", "gems", "plates", "gears", "rods", "storage_blocks", "raw_materials"];
 
-// built by hand, the container level serde default calls this for every parse
+// serde calls this for every parse
 impl Default for Settings
 {
     fn default() -> Self
@@ -85,12 +83,9 @@ struct Group
 struct Table
 {
     m_settings: Option<Settings>,
-    // a member's preferred id, per registry
     m_items: BTreeMap<Identifier, Identifier>,
     m_blocks: BTreeMap<Identifier, Identifier>,
-    // a block's group tag, the key that dedupes ore features
     m_blockGroups: BTreeMap<Identifier, Identifier>,
-    // numeric item id to its preferred numeric id, the runtime conversions read this
     m_numeric: HashMap<i32, i32>,
 }
 
@@ -134,18 +129,17 @@ fn settings(config: &Path) -> Settings
     }
 }
 
-// a shared tag's kind and material, c:ingots/copper reads as ingots and copper
+// c:ingots/copper gives ingots and copper
 fn parts(tag: &Identifier) -> (&str, &str) { tag.path().split_once('/').unwrap_or((tag.path(), "")) }
 
 fn unifiable(settings: &Settings, tag: &Identifier) -> bool
 {
-    // a parent such as c:ores holds every material, only a tag naming one material is a group
+    // a parent such as c:ores is no group
     let (kind, material): (&str, &str) = parts(tag);
     let named: bool = !material.is_empty();
     named && tag.namespace() == COMMON && settings.prefixes.iter().any(|allowed| allowed == kind)
 }
 
-// how many kinds of each material every mod adds, item and block tags counted together
 fn coverage(settings: &Settings) -> BTreeMap<String, BTreeMap<String, usize>>
 {
     let mut found: BTreeSet<(String, String, String)> = BTreeSet::new();
@@ -173,7 +167,6 @@ fn coverage(settings: &Settings) -> BTreeMap<String, BTreeMap<String, usize>>
     counts
 }
 
-// one mod wins a whole material where it can, so ore ingot nugget and block never come from a mix of mods
 struct Ranking<'a>
 {
     m_settings: &'a Settings,
@@ -199,7 +192,7 @@ impl<'a> Ranking<'a>
         }
     }
 
-    // vanilla wins then the listed mods then the mod adding the most kinds of the material then load order
+    // vanilla then listed mods then coverage then order
     fn key(&self, material: &str, id: &Identifier) -> (usize, Reverse<usize>, usize, Identifier)
     {
         let namespace: &str = id.namespace();
@@ -219,7 +212,7 @@ impl<'a> Ranking<'a>
         (tier, Reverse(kinds), loaded, id.clone())
     }
 
-    // an item group follows its block group so the item placed is the block that generates
+    // item groups follow their block group
     fn preferred(
         &self,
         tag: &Identifier,
@@ -255,7 +248,6 @@ fn blockOf(item: &Identifier) -> Option<Identifier>
     registry::with(|registries| registries.m_items.get(item).and_then(|row| row.m_value.m_block.clone()))
 }
 
-// the shared tags of a registry that two or more mods fill, blocks holds each block group's winner by tag
 fn groups(ranking: &Ranking, registry: RegistryKind, blocks: &BTreeMap<Identifier, Identifier>) -> Vec<Group>
 {
     let mut found: Vec<Group> = Vec::new();
@@ -276,7 +268,7 @@ fn groups(ranking: &Ranking, registry: RegistryKind, blocks: &BTreeMap<Identifie
     found
 }
 
-// a member of two groups that disagree is left alone, converting it either way would be a guess
+// members of disagreeing groups are left alone
 fn mapping(registry: RegistryKind, groups: &[Group]) -> BTreeMap<Identifier, Identifier>
 {
     let mut targets: BTreeMap<Identifier, (Identifier, Identifier)> = BTreeMap::new();
@@ -329,7 +321,6 @@ fn report(registry: RegistryKind, groups: &[Group])
     }
 }
 
-// a stack size or tool difference between members changes play once they merge, so it is pointed out
 fn checkItems(groups: &[Group])
 {
     for group in groups
@@ -361,7 +352,7 @@ fn numeric(items: &BTreeMap<Identifier, Identifier>) -> HashMap<i32, i32>
     })
 }
 
-// startup, before tags reach the game: the shared tags gain what names say, so the groups below need no mod's help
+// must run before tags reach the game
 pub fn infer()
 {
     let Some(paths) = crate::paths()
@@ -377,7 +368,7 @@ pub fn infer()
     }
 }
 
-// builds the groups once every tag is pushed, again whenever ids are remapped
+// again whenever ids are remapped
 pub fn build()
 {
     let Some(paths) = crate::paths()
@@ -439,7 +430,6 @@ fn ingredient(spec: &mut IngredientSpec)
     }
 }
 
-// a mod recipe makes and takes the preferred members, since only those are left in play
 pub fn recipe(mut spec: RecipeSpec) -> RecipeSpec
 {
     match &mut spec
@@ -480,7 +470,6 @@ pub fn recipe(mut spec: RecipeSpec) -> RecipeSpec
     spec
 }
 
-// one feature's placed block as unification sees it
 pub struct OreRow
 {
     pub m_owner: String,
@@ -490,14 +479,12 @@ pub struct OreRow
     pub m_ore: bool,
 }
 
-// what unification does to a feature, features left out keep their block
 pub enum Unified
 {
     Skip,
     Place(Identifier),
 }
 
-// ore veins of one group generate once per dimension with the preferred block, so merged mods add no extra ore
 pub fn worldgen(rows: &[OreRow]) -> BTreeMap<Identifier, Unified>
 {
     let (dedupe, blocks, groups): (bool, BTreeMap<Identifier, Identifier>, BTreeMap<Identifier, Identifier>) = TABLE
@@ -508,7 +495,7 @@ pub fn worldgen(rows: &[OreRow]) -> BTreeMap<Identifier, Unified>
         });
     let group = |row: &OreRow| groups.get(&row.m_block).filter(|_| dedupe && row.m_ore);
 
-    // the feature already placing the preferred block keeps its slot, otherwise the first one listed
+    // the feature placing the preferred block wins
     let mut kept: BTreeMap<(Identifier, Identifier), Identifier> = BTreeMap::new();
     let mut sorted: Vec<&OreRow> = rows.iter().collect();
     sorted.sort_by_key(|row| blocks.contains_key(&row.m_block));
@@ -547,7 +534,6 @@ pub fn worldgen(rows: &[OreRow]) -> BTreeMap<Identifier, Unified>
     decisions
 }
 
-// turns a stack into its preferred member in place, true when it changed
 pub fn convert(stack: &ItemStack) -> bool
 {
     let id: i32 = stack.m_itemID.get();
@@ -563,7 +549,7 @@ pub fn convert(stack: &ItemStack) -> bool
 
 fn convertSlots(slots: &RefCell<Vec<Option<Rc<ItemStack>>>>) -> bool
 {
-    // every stack converts, so no short circuit
+    // every stack must convert
     slots.borrow().iter().flatten().filter(|stack| convert(stack)).count() > 0
 }
 
@@ -571,7 +557,6 @@ thread_local! {
     static TICKS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-// a sweep a second keeps up with chests emptied into inventories without costing a tick
 pub fn tick()
 {
     const SWEEP_TICKS: u32 = 20;
@@ -583,7 +568,7 @@ pub fn tick()
     }
 }
 
-// what players already carry from before a merge, or got from a source no hook sees
+// catches stacks that no hook saw
 pub fn sweep()
 {
     let empty: bool = TABLE.with(|table| table.borrow().m_numeric.is_empty());

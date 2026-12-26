@@ -14,7 +14,7 @@ const KEY_MISMATCH: &str = "The server key does not match the one this client tr
 pub enum ClientStep
 {
     Send(Vec<Message>),
-    // send the message, arm the keys, then switch on the server's secure marker
+    // send then arm keys then await secure marker
     Secure(Keys, Message),
 }
 

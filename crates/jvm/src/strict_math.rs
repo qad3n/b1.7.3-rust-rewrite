@@ -1,4 +1,4 @@
-// fdlibm 5.3 as compiled into the JDK 6 StrictMath natives, statement for statement
+// fdlibm 5.3 as in jdk 6 StrictMath
 
 mod sine
 {

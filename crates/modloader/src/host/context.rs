@@ -23,7 +23,6 @@ pub fn rememberWorld(world: &Rc<World>)
 
 pub fn forgetWorld(world: &World) { WORLDS.with(|worlds| worlds.borrow_mut().remove(&dimension(world))); }
 
-// true on a multiplayer client, whose worlds are copies of a server's
 pub fn mirroring() -> bool
 {
     WORLDS.with(|worlds| worlds.borrow().values().filter_map(Weak::upgrade).any(|world| world.m_multiplayerWorld.get()))
@@ -31,7 +30,6 @@ pub fn mirroring() -> bool
 
 pub fn worlds() -> Vec<Rc<World>> { WORLDS.with(|worlds| worlds.borrow().values().filter_map(Weak::upgrade).collect()) }
 
-// guest calls name worlds by dimension, the world of the running callback wins over the remembered one
 pub fn world(dimension: i32) -> Option<Rc<World>>
 {
     let current: Option<Rc<World>> =
@@ -39,7 +37,7 @@ pub fn world(dimension: i32) -> Option<Rc<World>>
     current.or_else(|| WORLDS.with(|worlds| worlds.borrow().get(&dimension).and_then(Weak::upgrade)))
 }
 
-// block access callbacks carry no world, the running callback or the only remembered world names it
+// block access callbacks carry no world
 pub fn currentDimension() -> i32
 {
     let current: Option<i32> = CURRENT.with(|stack| stack.borrow().last().map(|world| dimension(world)));
@@ -67,7 +65,7 @@ pub fn blockCtx(world: &Rc<World>, block: i32, x: i32, y: i32, z: i32) -> BlockC
     }
 }
 
-// a dead player on the death screen leaves the loaded list but stays a player of the world
+// dead players leave the loaded list
 pub fn entityById(world: &World, id: i32) -> Option<Rc<Entity>>
 {
     let loaded: Option<Rc<Entity>> =
@@ -77,7 +75,6 @@ pub fn entityById(world: &World, id: i32) -> Option<Rc<Entity>>
     })
 }
 
-// entity ids are unique across worlds, so an entity the guest placed in the wrong dimension is still found
 pub fn entityIn(dimension: i32, id: i32) -> Option<Rc<Entity>>
 {
     world(dimension)
@@ -125,7 +122,6 @@ pub fn stackData(stack: &game::item::ItemStack) -> StackData
     StackData { id: stack.m_itemID.get(), count: stack.m_stackSize.get(), damage: stack.getItemDamage() }
 }
 
-// a guest write of the same item or the same subtype changes the stack already there so it keeps its components
 pub fn restack(
     current: Option<Rc<game::item::ItemStack>>,
     data: Option<&StackData>,
@@ -151,12 +147,12 @@ fn kept(current: &game::item::ItemStack, data: &StackData) -> bool
     data.count > 0 && data.id == current.m_itemID.get() && subtype
 }
 
-// the game's tables throw on a number outside them, one from a guest only names nothing
+// the game's tables throw on unknown numbers
 pub fn blockById(id: i32) -> Option<Rc<Block>> { Block::isBlockItem(id).then(|| Block::byId(id)).flatten() }
 
 pub fn itemById(id: i32) -> Option<Rc<Item>> { (id >= 0).then(|| Item::byId(id)).flatten() }
 
-// a world that is given an unknown block throws halfway through the change, air is always known
+// an unknown block throws halfway through a change
 pub fn knownBlock(id: i32) -> Result<(), String>
 {
     if id != crate::states::AIR_BLOCK && blockById(id).is_none()

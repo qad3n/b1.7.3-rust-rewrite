@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 const FULL: i32 = 15;
 const LEVELS: usize = 16;
-// above every stored light so a seed clears each lit cell beside it
+// above every stored light
 const SEED: i32 = 16;
 const SIDES: [(i32, i32, i32); 6] = [(-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1)];
 const SHIFT: i32 = 4;
@@ -24,7 +24,7 @@ struct Spot
     m_z: i32,
 }
 
-// the y range left unsettled in each column of one chunk, empty while low is above high
+// empty while low is above high
 struct Ranges
 {
     m_key: Key,
@@ -32,7 +32,6 @@ struct Ranges
     m_high: [i16; COLUMNS],
 }
 
-// the sky light updates a run of block changes asked for, kept back to settle in one pass
 #[derive(Default)]
 pub struct SkyBatch
 {
@@ -79,9 +78,9 @@ struct Slot
 {
     m_chunk: Rc<Chunk>,
     m_sky: Rc<NibbleArray>,
-    // which of the nine chunks around this one exist, by row from the low corner
+    // rows from the low corner
     m_near: [bool; NEAR],
-    // one more than the sky light a cell held before the settle, zero while untouched
+    // one more than the old light
     m_before: Vec<u8>,
     m_touched: Vec<Spot>,
 }
@@ -125,7 +124,6 @@ impl<'a> Grid<'a>
         Some(self.m_slots.len() - 1)
     }
 
-    // the chunk a cell is in, none where it is not loaded or the cell is outside the world's height
     fn slot(&mut self, spot: Spot) -> Option<usize>
     {
         if spot.m_y < 0 || spot.m_y >= self.m_height
@@ -179,7 +177,7 @@ impl<'a> Grid<'a>
         self.m_slots[slot].m_chunk.canBlockSeeTheSky(spot.m_x & EDGE, spot.m_y, spot.m_z & EDGE)
     }
 
-    // the queue relights a column only while every chunk within a block of it exists
+    // every chunk within a block must exist
     fn whole(&self, slot: usize, spot: Spot) -> bool
     {
         let near: &[bool; NEAR] = &self.m_slots[slot].m_near;
@@ -195,7 +193,7 @@ impl<'a> Grid<'a>
         Block::lightOpacity(chunk.blockAt(chunk.index(spot.m_x & EDGE, spot.m_y, spot.m_z & EDGE))).max(1)
     }
 
-    // a cell the settle may write, one under its column's top in a whole column
+    // under its column's top in a whole column
     fn free(&mut self, spot: Spot) -> Option<usize>
     {
         let slot: usize = self.slot(spot)?;
@@ -242,7 +240,6 @@ fn keep(lit: &mut [Vec<Spot>; LEVELS], spot: Spot, light: i32)
     }
 }
 
-// every unsettled cell under its column's top goes dark and the open ones are full sources
 fn seed(grid: &mut Grid, ranges: &Ranges, cleared: &mut Vec<(Spot, i32)>, lit: &mut [Vec<Spot>; LEVELS])
 {
     let top: i32 = grid.m_height - 1;
@@ -275,7 +272,7 @@ fn seed(grid: &mut Grid, ranges: &Ranges, cleared: &mut Vec<(Spot, i32)>, lit: &
     }
 }
 
-// a lit cell beside a cleared one goes dark too when the cleared one could have lit it, else it stays a source
+// cells the cleared light cannot explain stay sources
 fn clear(grid: &mut Grid, cleared: &mut Vec<(Spot, i32)>, lit: &mut [Vec<Spot>; LEVELS])
 {
     while let Some((spot, was)) = cleared.pop()
@@ -306,7 +303,7 @@ fn clear(grid: &mut Grid, cleared: &mut Vec<(Spot, i32)>, lit: &mut [Vec<Spot>; 
     }
 }
 
-// brightest first so each cell is written once with the most light that reaches it
+// brightest first
 fn spread(grid: &mut Grid, lit: &mut [Vec<Spot>; LEVELS])
 {
     for level in (2..LEVELS).rev()
@@ -377,7 +374,7 @@ impl Drop for Scope<'_>
             return;
         }
 
-        // a body that threw hands its updates to the queue so the unwind does no heavy work
+        // an unwinding body hands updates to the queue
         for ranges in &batch.m_chunks
         {
             for column in 0..COLUMNS
@@ -398,8 +395,7 @@ impl Drop for Scope<'_>
 
 impl World
 {
-    // the queue darkens under a new roof one step an update, so sky light changes made by body are kept back and
-    // settled in one pass when it ends; the settled light is what the queue reaches when it runs to its end
+    // settles to the light the queue would reach
     pub fn skyBatch<R>(&self, body: impl FnOnce() -> R) -> R
     {
         if self.worldProvider().m_hasNoSky.get()
@@ -412,7 +408,6 @@ impl World
         body()
     }
 
-    // true when a batch took the update in place of the queue
     pub(crate) fn batched(&self, minX: i32, minY: i32, minZ: i32, maxX: i32, maxY: i32, maxZ: i32) -> bool
     {
         self.m_skyBatches.update(|batches| match batches.last_mut()

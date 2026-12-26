@@ -96,7 +96,6 @@ pub const CLASS: BlockClass = BlockClass {
     },
     updateTick,
     onEntityWalking: |_, world, x, y, z, entity| {
-        // mobs trample farmland only while mob griefing is on
         let trampling: bool = entity.instanceOf("EntityPlayer") || world.rule(GameRule::MOB_GRIEFING);
         if trampling && world.m_rand.nextIntBounded(4) == 0
         {

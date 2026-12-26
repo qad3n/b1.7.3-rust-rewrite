@@ -5,7 +5,6 @@ use std::rc::Rc;
 pub struct SwordExt
 {
     m_weaponDamage: i32,
-    // rewrite: kept so mod harvest rules can read a sword's tier
     pub m_toolMaterial: EnumToolMaterial,
 }
 

@@ -1,4 +1,4 @@
-// java.util.zip on flate2 for now, the byte exact zlib 1.2.3 port replaces the encoder later
+// deflate bytes differ from java's zlib 1.2.3
 use crate::io::{self, InputStream, IoResult, OutputStream};
 use crate::throwable::{self, Throwable, ThrowableClass};
 use flate2::{Compression, Crc};
@@ -98,7 +98,7 @@ fn readSlice(reader: &mut impl Read, buf: &mut [u8], off: i32, len: i32) -> IoRe
     }
 }
 
-// rewrite: counts inflated bytes so a small compressed input cannot expand without bound
+// vanilla has no inflate limit
 fn spend(left: &mut u64, read: IoResult<i32>) -> IoResult<i32>
 {
     let count: i32 = read?;
@@ -192,7 +192,7 @@ impl<S: InputStream> InputStream for InflaterInputStream<S>
     fn close(&mut self) -> IoResult<()> { self.m_decoder.get_mut().m_in.close() }
 }
 
-// java writes a fixed ten byte header with mtime 0 and os 0, then raw deflate, crc32 and size
+// java writes mtime 0 and os 0
 pub struct GZIPOutputStream<S: OutputStream>
 {
     m_encoder: Option<flate2::write::DeflateEncoder<StdWrite<S>>>,
@@ -306,7 +306,6 @@ impl<S: OutputStream> OutputStream for DeflaterOutputStream<S>
     }
 }
 
-// java.util.zip.Deflater and Inflater over whole buffers, as Packet51MapChunk uses them
 pub struct Deflater
 {
     m_compress: flate2::Compress,

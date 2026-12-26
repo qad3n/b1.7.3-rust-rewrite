@@ -20,7 +20,6 @@ mod world;
 mod world_info;
 mod world_provider;
 
-// the vanilla world height, every vanilla dimension and the default for mod dimensions
 pub const HEIGHT: i32 = 128;
 
 pub use chunk::{CHUNK, COLUMNS, Chunk, ChunkClass, EMPTY_CHUNK, High, IS_LIT};

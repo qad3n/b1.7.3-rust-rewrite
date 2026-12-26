@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-// the loader namespace is reserved, so no mod's synced bytes share these owners
+// loader namespace is reserved
 const OWNER: &str = "loader:accessories";
-// api 2.6 rows keep the whole stack, the old owner is read only for an entity this one was never written for
+// whole stacks from api 2.6 on
 const WHOLE_OWNER: &str = "loader:accessories_whole";
 
 struct Slot
@@ -22,7 +22,7 @@ struct Slot
     m_spec: AccessorySlotSpec,
 }
 
-// the rows saved before api 2.6, by name so a remap or a slot added later never moves an item
+// rows from before api 2.6 by name
 #[derive(Serialize, Deserialize, Clone)]
 struct Saved
 {
@@ -40,7 +40,6 @@ struct Kept
 }
 
 thread_local! {
-    // in registration order, which panels show them in
     static SLOTS: RefCell<Vec<Slot>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -99,19 +98,18 @@ fn renamed(kept: Kept) -> Kept
     Kept { m_slot: crate::remap::rename(&kept.m_slot), m_whole: whole }
 }
 
-// a slot an uninstalled mod registered keeps its item until that mod comes back
+// unknown slots keep their item
 fn store(entity: &Rc<Entity>, kept: &[Kept])
 {
     crate::entities::publishSynced(entity, WHOLE_OWNER, mod_protocol::wire::encode(&kept));
 
-    // the old rows go once the new ones exist so a later load never mixes the two
+    // old rows go once the new ones exist
     if !crate::entities::synced(entity, OWNER).is_empty()
     {
         crate::entities::publishSynced(entity, OWNER, Vec::new());
     }
 }
 
-// every registered slot with what the entity wears there
 pub fn worn(entity: &Entity) -> Vec<Worn>
 {
     let kept: Vec<Kept> = load(entity);
@@ -148,7 +146,6 @@ fn known(slot: &Identifier) -> Result<(), String>
     Ok(())
 }
 
-// the slot's tag takes the item, and a slot holds one item
 fn accepts(slot: &Identifier, whole: &WholeStack) -> Result<(), String>
 {
     let tag: Identifier = SLOTS
@@ -163,7 +160,7 @@ fn accepts(slot: &Identifier, whole: &WholeStack) -> Result<(), String>
     Ok(())
 }
 
-// a write of the item already worn changes it in place so it keeps its components
+// same item changes in place and keeps components
 pub fn set(entity: &Rc<Entity>, slot: &Identifier, stack: Option<&StackData>) -> Result<(), String>
 {
     let Some(data) = stack
@@ -197,7 +194,6 @@ pub fn setWhole(entity: &Rc<Entity>, slot: &Identifier, whole: Option<WholeStack
     Ok(())
 }
 
-// SlotAccessory: the cursor stack and the slot trade places when the slot takes the cursor stack or it is empty
 pub fn swap(player: &Rc<Entity>, slot: &Identifier) -> Result<bool, String>
 {
     let inventory: Rc<InventoryPlayer> = entity_player::inventory(player);
@@ -209,7 +205,7 @@ pub fn swap(player: &Rc<Entity>, slot: &Identifier) -> Result<bool, String>
         return Ok(false);
     }
 
-    // the worn stack is made before anything moves so an item no longer registered stays worn
+    // must come before anything moves
     let taken: Option<Rc<ItemStack>> = wornWhole(player, slot)?.map(|whole| fromWhole(&whole)).transpose()?;
     setWhole(player, slot, cursor)?;
     inventory.setItemStack(taken);
@@ -217,7 +213,6 @@ pub fn swap(player: &Rc<Entity>, slot: &Identifier) -> Result<bool, String>
     Ok(true)
 }
 
-// drops what a mod that failed while loading added here
 pub(crate) fn forget(owner: &str)
 {
     SLOTS.with(|slots| slots.borrow_mut().retain(|slot| slot.m_id.namespace() != owner));

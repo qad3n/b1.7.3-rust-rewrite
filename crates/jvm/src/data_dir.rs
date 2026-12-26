@@ -17,7 +17,6 @@ mod folders
 
 const FOLDER: &str = "beta173";
 
-// one per-user folder holds everything the launcher, client and server write, like .minecraft for the original game
 pub fn root() -> PathBuf
 {
     static ROOT: OnceLock<PathBuf> = OnceLock::new();
@@ -32,7 +31,6 @@ pub fn assets() -> PathBuf
 
 pub fn server() -> PathBuf { root().join("server") }
 
-// a fresh data folder gets its whole layout on first launch
 pub fn createClient() -> std::io::Result<PathBuf> { create(root(), folders::CLIENT) }
 
 pub fn createServer() -> std::io::Result<PathBuf> { create(server(), folders::SERVER) }
@@ -47,7 +45,7 @@ fn create(dir: PathBuf, names: &[&str]) -> std::io::Result<PathBuf>
     Ok(dir)
 }
 
-// the server changes its working folder, so relative paths from the environment resolve once against the start folder
+// resolved once before the server changes its folder
 fn envPath(name: &str) -> Option<PathBuf>
 {
     let path: PathBuf = PathBuf::from(nonEmpty(name)?);
@@ -68,7 +66,7 @@ fn osDataDir() -> PathBuf
         }
 
         "macos" => required("HOME").join("Library").join("Application Support"),
-        // the XDG spec says to ignore a relative XDG_DATA_HOME
+        // the XDG spec ignores relative paths
         _ => nonEmpty("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|dir| dir.is_absolute())

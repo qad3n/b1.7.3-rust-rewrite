@@ -49,7 +49,6 @@ pub(crate) fn heal(this: &Rc<Entity>, amount: i32)
     }
 
     living.m_health.set(living.m_health.get() + amount);
-    // rewrite: the cap of 20 comes from the max health hook so mods can raise it
     let max: i32 = crate::attribute::maxHealth(this);
     if living.m_health.get() > max
     {
@@ -69,7 +68,6 @@ pub(crate) fn attackEntityFrom(this: &Rc<Entity>, damage: &DamageSource, amount:
         return false;
     }
 
-    // mods may cancel an attack or change its damage
     let mut amount: i32 = amount;
     if crate::hooks::fire(crate::hooks::GameEvent::LivingAttack { entity: this, damage, amount: &mut amount })
     {
@@ -140,7 +138,6 @@ pub(crate) fn attackEntityFrom(this: &Rc<Entity>, damage: &DamageSource, amount:
     {
         if flag
         {
-            // java may pass a null sound name so the port wrapper plays nothing for it
             playSoundAtEntity(&world, this, this.getDeathSound(), this.getSoundVolume(), randomPitch(this));
         }
 
@@ -148,7 +145,6 @@ pub(crate) fn attackEntityFrom(this: &Rc<Entity>, damage: &DamageSource, amount:
     }
     else if flag
     {
-        // java may pass a null sound name so the port wrapper plays nothing for it
         playSoundAtEntity(&world, this, this.getHurtSound(), this.getSoundVolume(), randomPitch(this));
     }
     true
@@ -156,7 +152,7 @@ pub(crate) fn attackEntityFrom(this: &Rc<Entity>, damage: &DamageSource, amount:
 
 pub fn knockBack(this: &Rc<Entity>, _attacker: &Rc<Entity>, _amount: i32, dx: f64, dz: f64)
 {
-    // beta has no resistance, so the extra random roll only happens once a modifier exists
+    // beta makes no random roll here
     let resistance: f64 = attribute::value(this, Attribute::KNOCKBACK_RESISTANCE, 0.0);
     if resistance > 0.0 && this.m_rand.nextDouble() < resistance
     {
@@ -181,7 +177,6 @@ pub fn knockBack(this: &Rc<Entity>, _attacker: &Rc<Entity>, _amount: i32, dx: f6
 
 pub(crate) fn onDeath(this: &Rc<Entity>, killer: Option<&Rc<Entity>>)
 {
-    // mods may cancel a death
     if crate::hooks::fire(crate::hooks::GameEvent::LivingDeath { entity: this, source: killer })
     {
         return;
@@ -201,7 +196,6 @@ pub(crate) fn onDeath(this: &Rc<Entity>, killer: Option<&Rc<Entity>>)
 
     living.m_unused_flag.set(true);
 
-    // mods may replace the drops of a death
     if !this.world().m_multiplayerWorld.get()
         && this.world().rule(GameRule::MOB_DROPS)
         && !crate::hooks::fire(crate::hooks::GameEvent::LivingDrops { entity: this, source: killer })
@@ -212,7 +206,6 @@ pub(crate) fn onDeath(this: &Rc<Entity>, killer: Option<&Rc<Entity>>)
     this.world().doEntityEvent(this, 3);
 }
 
-// an entity without a loot table drops exactly as beta
 fn dropLoot(this: &Rc<Entity>, killer: Option<&Rc<Entity>>)
 {
     let table: Option<Rc<LootTable>> = this.getEntityString().and_then(|key| loot::entity(&key.to_string()));
@@ -293,13 +286,11 @@ pub(crate) fn handleHealthUpdate(this: &Rc<Entity>, event: i8)
         living.m_maxHurtTime.set(10);
         living.m_hurtTime.set(10);
         living.m_attackedAtYaw.set(0.0);
-        // java may pass a null sound name so the port wrapper plays nothing for it
         playSoundAtEntity(&world, this, this.getHurtSound(), this.getSoundVolume(), randomPitch(this));
         this.attackEntityFrom(&DamageSource::new(DamageKind::Generic), 0);
     }
     else if event == 3
     {
-        // java may pass a null sound name so the port wrapper plays nothing for it
         playSoundAtEntity(&world, this, this.getDeathSound(), this.getSoundVolume(), randomPitch(this));
         living.m_health.set(0);
         this.onDeath(None);

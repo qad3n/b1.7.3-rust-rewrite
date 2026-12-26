@@ -73,7 +73,7 @@ fn renderBody(this: &Rc<Render>, entity: &Rc<Entity>, dx: f64, dy: f64, dz: f64,
     GL11::glEnable(GL11::GL_ALPHA_TEST);
     mainModel.setLivingAnimations(entity, f6, f5, tickDelta);
 
-    // rewrite: an invisible entity skips its model, armor passes and the hurt flash still draw
+    // armor and hurt flash still draw when invisible
     if !entity.m_invisible.get()
     {
         mainModel.render(f6, f5, f3, f1 - f, f2, f4);

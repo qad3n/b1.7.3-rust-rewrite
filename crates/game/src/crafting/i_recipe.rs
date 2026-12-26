@@ -1,10 +1,9 @@
 use crate::item::ItemStack;
 use std::rc::Rc;
 
-// one recipe slot, any of its stacks fits, vanilla slots hold exactly one
 pub type Choice = Vec<Rc<ItemStack>>;
 
-// damage -1 in a recipe stack takes every damage value
+// damage -1 takes every damage value
 pub fn accepts(choice: &[Rc<ItemStack>], held: &ItemStack) -> bool
 {
     choice.iter().any(|wanted| {
@@ -30,6 +29,6 @@ pub trait IRecipe
 
     fn instanceOf(&self, name: &str) -> bool;
 
-    // rewrite: recipe viewers read the ingredients, row by row with the width, width 0 for shapeless
+    // width 0 means shapeless
     fn getRecipeGrid(&self) -> (i32, Vec<Option<Rc<ItemStack>>>);
 }

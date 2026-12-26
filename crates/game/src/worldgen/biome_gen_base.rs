@@ -59,7 +59,6 @@ thread_local! {
     static BIOMES: Biomes = Biomes::init();
 }
 
-// a biome's registry name and the accessor of its shared object
 pub type NamedBiome = (&'static str, fn() -> Rc<BiomeGenBase>);
 
 macro_rules! named_biomes
@@ -68,7 +67,6 @@ macro_rules! named_biomes
     {
         impl BiomeGenBase
         {
-            // every biome in declaration order with its registry name, the overworld ones first
             pub const NAMED: &'static [NamedBiome] = &[$(($key, BiomeGenBase::$name),)*];
 
             $(pub fn $name() -> Rc<BiomeGenBase> { BIOMES.with(|biomes| Rc::clone(&biomes.$field)) })*
@@ -94,7 +92,7 @@ named_biomes! {
 
 impl BiomeGenBase
 {
-    // hell and sky close the named list and never take overworld spawns
+    // excludes hell and sky at the end
     pub const OVERWORLD: usize = 11;
 }
 
@@ -292,7 +290,6 @@ impl BiomeGenBase
         }
     }
 
-    // the snowy biome tag starts with beta's taiga, ice desert and tundra
     pub fn getEnableSnow(&self) -> bool { crate::tags::biomeHas(crate::tags::BiomeTag::Snowy, self.m_biomeName.get()) }
 
     pub fn canSpawnLightningBolt(&self) -> bool

@@ -43,7 +43,7 @@ pub(crate) fn tick(this: &Rc<World>)
 
         if !flag
         {
-            // the world time moves by as much as the day skips so both clocks keep their gap
+            // both clocks keep their gap
             let day: i64 = this.worldInfo().getDayTime();
             let i: i64 = day + 24000;
             this.worldInfo().setWorldTime(this.worldInfo().getWorldTime() + i - i % 24000 - day);
@@ -93,7 +93,6 @@ pub(crate) fn tick(this: &Rc<World>)
     this.updateBlocksAndPlayCaveSounds();
 }
 
-// counts the rain and thunder timers down and flips the weather when one runs out
 fn cycleWeather(this: &World, info: &WorldInfo)
 {
     let mut i: i32 = info.getThunderTime();

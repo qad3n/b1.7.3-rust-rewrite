@@ -18,9 +18,7 @@ const VANILLA_DROP_CHANCE: f32 = 0.3;
 pub struct Explosion
 {
     pub m_isFlaming: Cell<bool>,
-    // a mob explosion with mob griefing off hurts entities but leaves every block
     pub m_destructive: Cell<bool>,
-    // a mod explosion may drop blocks at its own chance and scale entity damage, vanilla keeps 0.3 and 1
     pub m_dropChance: Cell<f32>,
     pub m_damageScale: Cell<f32>,
     m_explosionRNG: Random,
@@ -246,7 +244,6 @@ impl Explosion
                 world.spawnParticle("smoke", d0, d1, d2, d3, d4, d5);
             }
 
-            // mods may protect a block from an explosion
             if i1 > 0
                 && !crate::hooks::fire(crate::hooks::GameEvent::ExplosionAffect { world, x: j, y: k, z: l, block: i1 })
             {

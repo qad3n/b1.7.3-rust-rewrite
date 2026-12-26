@@ -91,7 +91,7 @@ impl MetadataChunkBlock
                     self.m_maxY.set(world.height() - 1);
                 }
 
-                // relighting a column loads and unloads no chunks so one reader serves all of it
+                // relighting loads and unloads no chunks
                 let reader: LightReader = LightReader::new(world, k1, l1);
                 let mut j5: i32 = self.m_minY.get();
                 while j5 <= self.m_maxY.get()

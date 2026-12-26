@@ -2,22 +2,19 @@ use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
 use std::time::Duration;
 
-// streaming services serve their full page with a track title only to browsers
+// streaming services serve full pages only to browsers
 const AGENT: &str = "Mozilla/5.0";
 const SCHEMES: [&str; 2] = ["https://", "http://"];
 const LOCAL_HOST: &str = "localhost";
 const YOUTUBE_HOSTS: [&str; 2] = ["youtube.com", "youtu.be"];
-// a page title ends with its site name after one of these
 const SITE_SEPARATORS: [&str; 3] = [" | ", " - ", " \u{2013} "];
-// apple music starts its titles with a left to right mark and spaces its own name with a no break space
+// left to right mark in apple music titles
 const INVISIBLE: char = '\u{200e}';
 const NO_BREAK_SPACE: char = '\u{a0}';
-// a page fetch follows this many redirects and gives up after the time
 const REDIRECTS: u32 = 5;
 const FETCH_TIME: Duration = Duration::from_secs(20);
 
-// ranges no public host lives in that std has no stable test for, this network carrier nat protocol assignments
-// benchmarking and reserved with broadcast
+// non public v4 ranges without a stable test
 const HIDDEN_V4: [(Ipv4Addr, u32); 5] = [
     (Ipv4Addr::new(0, 0, 0, 0), 8),
     (Ipv4Addr::new(100, 64, 0, 0), 10),
@@ -25,7 +22,7 @@ const HIDDEN_V4: [(Ipv4Addr, u32); 5] = [
     (Ipv4Addr::new(198, 18, 0, 0), 15),
     (Ipv4Addr::new(240, 0, 0, 0), 4),
 ];
-// ipv4 compatible unique local link local old site local documentation discard local nat64 and 6to4
+// non public v6 ranges
 const HIDDEN_V6: [(Ipv6Addr, u32); 8] = [
     (Ipv6Addr::UNSPECIFIED, 96),
     (Ipv6Addr::new(0xFC00, 0, 0, 0, 0, 0, 0, 0), 7),
@@ -36,7 +33,7 @@ const HIDDEN_V6: [(Ipv6Addr, u32); 8] = [
     (Ipv6Addr::new(0x64, 0xFF9B, 1, 0, 0, 0, 0, 0), 48),
     (Ipv6Addr::new(0x2002, 0, 0, 0, 0, 0, 0, 0), 16),
 ];
-// the well known nat64 prefix carries an ipv4 address in its last 32 bits
+// last 32 bits hold an ipv4 address
 const NAT64: (Ipv6Addr, u32) = (Ipv6Addr::new(0x64, 0xFF9B, 0, 0, 0, 0, 0, 0), 96);
 const ENTITIES: [(&str, &str); 6] =
     [("&amp;", "&"), ("&quot;", "\""), ("&#39;", "'"), ("&#x27;", "'"), ("&lt;", "<"), ("&gt;", ">")];
@@ -68,10 +65,9 @@ fn hasScheme(link: &str, scheme: &str) -> bool
     link.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme))
 }
 
-// a web page on a public host, never a file or a machine on the server's own network
 pub fn check(link: &str) -> Result<(), String> { checkWith(link, &resolve) }
 
-// as check with the name lookup given, every address a name has must be public
+// every address of the name must be public
 pub fn checkWith(link: &str, resolve: &dyn Fn(&str) -> io::Result<Vec<IpAddr>>) -> Result<(), String>
 {
     let name: String = host(link).ok_or("the link must start with https://")?;
@@ -139,14 +135,12 @@ fn publicV6(address: Ipv6Addr) -> bool
     !HIDDEN_V6.iter().any(|(network, prefix)| within(bits, network.to_bits(), *prefix))
 }
 
-// both addresses as 128 bits, ipv4 ones shifted into the low end with their prefix grown to match
 fn within(address: u128, network: u128, prefix: u32) -> bool
 {
     let mask: u128 = u128::MAX.checked_shl(128 - prefix).unwrap_or(0);
     address & mask == network & mask
 }
 
-// where a redirect points, refused like a first link once it leaves the public web
 pub fn hop(from: &str, location: &str, resolve: &dyn Fn(&str) -> io::Result<Vec<IpAddr>>) -> Result<String, String>
 {
     let next: String = joined(from, location).ok_or("the link moved somewhere unknown")?;
@@ -179,7 +173,6 @@ fn joined(from: &str, location: &str) -> Option<String>
     Some(format!("{origin}{folder}/{location}"))
 }
 
-// redirects are followed here so each hop is checked as the first link was
 fn fetch(link: &str) -> Result<String, String>
 {
     let config: ureq::config::Config = ureq::Agent::config_builder()
@@ -213,7 +206,6 @@ fn fetch(link: &str) -> Result<String, String>
     Err("the link moved too many times".to_owned())
 }
 
-// the song a page names, from its title without the site name
 pub fn title(link: &str) -> Result<String, String>
 {
     let html: String = fetch(link)?;
@@ -221,7 +213,7 @@ pub fn title(link: &str) -> Result<String, String>
     let mut title: String = decoded(element(&html, "title").ok_or("the link names no song")?);
     let site: Option<String> = meta(&html, "og:site_name").map(decoded);
 
-    // the site may name itself longer in its meta than in its title as apple music adds web player
+    // sites may use a longer name here
     if let Some(site) = site
     {
         for separator in SITE_SEPARATORS

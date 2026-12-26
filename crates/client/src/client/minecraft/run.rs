@@ -234,7 +234,7 @@ impl Minecraft
             return;
         };
         let (width, height): (i32, i32) = (canvas.getWidth(), canvas.getHeight());
-        // minimized windows report no size and keep the last layout
+        // minimized windows report no size
         if width <= 0 || height <= 0
         {
             return;
@@ -265,7 +265,7 @@ impl Minecraft
         let started: Instant = Instant::now();
 
         info!("Shutting down");
-        // mods get their shutdown event before the game tears down
+        // must run before the game tears down
         modloader::play::shutdown();
 
         let result: Result<(), Throwable> = catchThrowable(&THROWABLE, || {
@@ -310,7 +310,6 @@ impl Minecraft
 
     fn screenshotListener(&self)
     {
-        // rewrite: test tools ask for a screenshot of the game alone through a request file
         crate::modded::devShot(self.m_displayWidth.get(), self.m_displayHeight.get());
         crate::modded::devCommands(self);
 

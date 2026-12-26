@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 const FILE: &str = "entity_ids.dat";
 const UID_FILE: &str = "entity_uids.dat";
-// ids set aside on disk ahead of the counter, a crash skips at most this many
+// a crash skips at most this many
 const BLOCK: i32 = 1 << 14;
 const UID_BLOCK: u64 = 1 << 14;
 
@@ -18,14 +18,11 @@ struct Uids
 }
 
 thread_local! {
-    // the save folder ids are reserved in and the first id not reserved there yet
     static RESERVED: RefCell<Option<(PathBuf, i32)>> = const { RefCell::new(None) };
-    // the save folder uids are counted in, the next uid and the first one not reserved there yet
     static UIDS: RefCell<Option<Uids>> = const { RefCell::new(None) };
 }
 
-// beta numbers entities from 0 every session, so an id a mod saved would name another entity after a reload, each
-// session of a save now starts past the ids its earlier sessions handed out and such an id names nothing
+// starts past ids used by earlier sessions
 pub fn load(world: &World)
 {
     let Some(dir) = persist::loaderDir(world)
@@ -34,7 +31,6 @@ pub fn load(world: &World)
         return;
     };
 
-    // another dimension of the save already open keeps its reservation
     if RESERVED.with(|reserved| reserved.borrow().as_ref().is_some_and(|(open, _)| *open == dir))
     {
         return;
@@ -51,7 +47,6 @@ pub fn load(world: &World)
     reserve();
 }
 
-// a server's world numbers its own entities, so a client there reserves nothing
 pub fn release()
 {
     RESERVED.with(|reserved| *reserved.borrow_mut() = None);
@@ -59,7 +54,6 @@ pub fn release()
     Entity::setReserved(i32::MAX);
 }
 
-// sets the next block of ids aside on disk, the game asks before it hands out an id past the last block
 pub fn reserve()
 {
     RESERVED.with(|reserved| {
@@ -80,7 +74,6 @@ pub fn reserve()
     });
 }
 
-// a new uid for the open save, none when no save is open or the uid could not be set aside on disk first
 pub fn uid() -> Option<u64>
 {
     UIDS.with(|uids| {
@@ -105,7 +98,6 @@ pub fn uid() -> Option<u64>
     })
 }
 
-// a uid read from disk is never handed out again, even one copied in from another save
 pub fn seen(uid: u64)
 {
     UIDS.with(|uids| {

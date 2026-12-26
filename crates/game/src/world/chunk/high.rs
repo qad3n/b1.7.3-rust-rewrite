@@ -2,7 +2,7 @@ const NIBBLE: i32 = 0xF;
 const NIBBLE_BITS: usize = 4;
 const BYTE_BITS: i32 = 8;
 
-// the bits of block ids above the low byte, a nibble a cell until the chunk holds an id past 4095
+// a nibble per cell until ids pass 4095
 #[derive(Clone, Default, PartialEq)]
 pub enum High
 {
@@ -28,7 +28,6 @@ impl High
         }
     }
 
-    // storage appears with the first id past 255 and widens with the first past 4095, cells is the chunk's block count
     pub fn set(&mut self, index: usize, high: i32, cells: usize)
     {
         if high == 0 && self.empty()
@@ -72,5 +71,4 @@ impl High
     }
 }
 
-// two cells share a byte, the even index in the low nibble as NibbleArray stores them
 fn shift(index: usize) -> usize { (index & 1) * NIBBLE_BITS }

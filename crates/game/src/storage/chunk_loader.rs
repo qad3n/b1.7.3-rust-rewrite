@@ -1,5 +1,4 @@
 use crate::entity::{Entity, EntityList};
-// java.io.File calls are port stand-ins
 use crate::port::file;
 use crate::tileentity::TileEntity;
 use crate::world::{Chunk, High, IChunkLoader, World, WorldInfo};
@@ -12,15 +11,12 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const HEIGHT_MAP_SIZE: usize = 256;
-// rewrite: a column of a dimension taller than a byte can count saves its height map as two big endian bytes
 const WIDE_HEIGHT_MAP_SIZE: usize = HEIGHT_MAP_SIZE * 2;
 const BYTE_MASK: i32 = 0xFF;
 const FOLDER_MASK: i32 = 63;
 const ADD: &str = "Add";
-// rewrite: block id bits above the low byte as two big endian bytes a cell, written once an id passes 4095
 const ADD_WIDE: &str = "AddWide";
 
-// half bytes a cell takes in a saved array
 mod width
 {
     pub const NIBBLE: usize = 1;
@@ -49,7 +45,7 @@ pub(crate) fn catchException<R>(body: impl FnOnce() -> IoResult<R>) -> Option<R>
     }
 }
 
-// a byte per column at the vanilla height, as McRegion stores it, two once a column can reach past 255
+// one byte per column like McRegion
 fn heightBytes(chunk: &Chunk) -> Vec<i8>
 {
     let heights: Vec<i16> = chunk.m_heightMap.get();
@@ -82,7 +78,7 @@ fn nibbles(chunk: &Chunk, nbt: &NBTTagCompound, key: &str) -> Vec<i8>
     refit(chunk, (*nbt.getByteArray(key).orNpe()).clone(), width::NIBBLE)
 }
 
-// a dimension whose height changed since the save keeps each column's bottom, a cell is width half bytes
+// keeps each column's bottom after a height change
 fn refit(chunk: &Chunk, data: Vec<i8>, width: usize) -> Vec<i8>
 {
     let columns: usize = crate::world::COLUMNS as usize;
@@ -171,7 +167,6 @@ impl ChunkLoader
         nbt.setInteger("zPos", chunk.m_zPosition);
         nbt.setLong("LastUpdate", world.getWorldTime());
 
-        // rewrite: with mods loaded blocks save by name in palette sections, see block_palette
         if crate::hooks::savesBlockNames()
         {
             super::block_palette::write(chunk, nbt);
@@ -180,7 +175,7 @@ impl ChunkLoader
         {
             nbt.setByteArray("Blocks", Rc::new(chunk.m_blocks.get()));
 
-            // block ids store their bits above the low byte under Add or AddWide, which vanilla readers ignore
+            // vanilla readers ignore Add and AddWide
             match chunk.m_high.get()
             {
                 High::Empty =>
@@ -225,7 +220,6 @@ impl ChunkLoader
         }
 
         nbt.setTag("TileEntities", &nbttaglist1);
-        // rewrite: per mod chunk data, absent unless a mod stored some
         common::nbt::attachments::write(&chunk.m_attachments.borrow(), nbt);
         trace!(
             "Chunk {},{} stored: {} entities, {} tile entities, populated {}",
@@ -243,7 +237,6 @@ impl ChunkLoader
         let j: i32 = nbt.getInteger("zPos");
         let chunk: Rc<Chunk> = Chunk::new(world, i, j);
 
-        // rewrite: palette sections from a modded save, read even with no mods by their saved ids
         if super::block_palette::present(nbt)
         {
             super::block_palette::read(&chunk, nbt);
@@ -252,7 +245,7 @@ impl ChunkLoader
         {
             chunk.m_blocks.set(refit(&chunk, (*nbt.getByteArray("Blocks").orNpe()).clone(), width::BYTE));
 
-            // a missing byte array reads as an empty one so the key is checked first
+            // a missing byte array reads as empty
             if nbt.hasKey(ADD_WIDE)
             {
                 let add: Vec<i8> = refit(&chunk, (*nbt.getByteArray(ADD_WIDE).orNpe()).clone(), width::WIDE);
@@ -323,7 +316,6 @@ impl ChunkLoader
                 chunk.addTileEntity(&tileentity);
             }
         }
-        // rewrite: per mod chunk data, absent unless a mod stored some
         *chunk.m_attachments.borrow_mut() = common::nbt::attachments::read(nbt);
         trace!(
             "Chunk {i},{j} read: {} entities, {} tile entities, populated {}, last update {}",

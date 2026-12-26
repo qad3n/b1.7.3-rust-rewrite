@@ -108,7 +108,6 @@ impl RenderManager
             return None;
         }
 
-        // rewrite: a mod entity with a model spec gets its own renderer instead of its template's
         if let Some(render) = crate::modded::entity_model::rendererFor(class.m_name)
         {
             self.m_entityRenderMap.borrow_mut().insert(class.m_name, Some(Rc::clone(&render)));

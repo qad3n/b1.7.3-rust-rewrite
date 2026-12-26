@@ -22,7 +22,6 @@ fn variants(id: &Identifier) -> Option<&'static Variants>
 
 fn subtypes(id: &Identifier) -> i32 { variants(id).map_or(1, |row| row.m_count) }
 
-// a registry path such as dead_bush read as Dead Bush
 fn humanize(path: &str) -> String
 {
     let words: Vec<String> = path
@@ -36,7 +35,6 @@ fn humanize(path: &str) -> String
     words.join(" ")
 }
 
-// the name every damage shows, beta's shared or missing names come from the variants table or the registry path
 pub fn displayName(stack: &Rc<ItemStack>) -> String
 {
     let id: Option<Identifier> = crate::registry::with(|registries| {
@@ -70,7 +68,7 @@ pub fn displayName(stack: &Rc<ItemStack>) -> String
 
 fn listed(registries: &Registries, row: &Row<ItemEntry>) -> bool
 {
-    // rows registered this session have no numeric id until registration ends
+    // no numeric id until registration ends
     let unbuilt: bool = row.m_numeric == crate::registry::UNASSIGNED || Item::byId(row.m_numeric).is_none();
     if unbuilt || (row.m_id.isVanilla() && HIDDEN.contains(&row.m_id.path()))
     {
@@ -134,7 +132,6 @@ fn crafting(recipe: &Rc<dyn IRecipe>) -> RecipeView
     RecipeView { id: recipes::craftingName(recipe), output, shape }
 }
 
-// a mod recipe for the input wins over the vanilla one it replaced in the furnace table
 fn smeltingName(input: i32) -> Option<Identifier>
 {
     recipes::smeltingName(input).or_else(|| {

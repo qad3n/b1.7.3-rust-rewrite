@@ -78,7 +78,6 @@ pub const BLOCK: BlockClass = BlockClass {
     m_parent: None,
     m_interfaces: &[],
     blockActivated: |_, _, _, _, _, _| false,
-    // rewrite: a hook site for digging speed that knows where the block stands, vanilla keeps blockStrength
     blockStrengthAt: |this, _, _, _, _, player| this.blockStrength(player),
     canBlockStay: |_, _, _, _, _| true,
     canCollideCheck: |this, _, _| this.isCollidable(),

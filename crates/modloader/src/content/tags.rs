@@ -6,7 +6,6 @@ use mod_protocol::spec::{TagEntry, TagRef};
 use std::cell::{RefCell, RefMut};
 use std::collections::{BTreeMap, BTreeSet};
 
-// a built in registry kind or a registry a mod created
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Scope
 {
@@ -21,7 +20,7 @@ impl From<RegistryKind> for Scope
 
 impl Scope
 {
-    // the word naming the registry in synced tag lines, a mod registry is @<owner>:<name>
+    // a mod registry is @<owner>:<name>
     fn word(&self) -> String
     {
         match self
@@ -53,10 +52,8 @@ impl Scope
 type Key = (Scope, Identifier);
 type Entries = BTreeMap<Key, BTreeSet<TagEntry>>;
 
-// shared lists such as c:ores/ruby that mods fill and read without depending on each other
 thread_local! {
     static TAGS: RefCell<Entries> = const { RefCell::new(BTreeMap::new()) };
-    // the client's own tags while a modded server's tags stand in for them
     static LOCAL: RefCell<Option<Entries>> = const { RefCell::new(None) };
 }
 
@@ -86,7 +83,6 @@ pub fn addEntries(registry: impl Into<Scope>, tag: Identifier, entries: Vec<TagE
     });
 }
 
-// a mod block or item flag puts it in the engine tag of the same meaning
 pub fn flag(registry: RegistryKind, tag: &str, id: &Identifier)
 {
     add(registry, Identifier::minecraft(tag), vec![id.clone()], false);
@@ -102,7 +98,6 @@ pub fn contains(registry: impl Into<Scope>, tag: &Identifier, value: &Identifier
     resolved(&registry.into(), tag, &mut Vec::new()).contains_key(value)
 }
 
-// every tag of the registry that resolves to hold the value
 pub fn of(registry: impl Into<Scope>, value: &Identifier) -> Vec<Identifier>
 {
     let registry: Scope = registry.into();
@@ -113,7 +108,6 @@ pub fn of(registry: impl Into<Scope>, value: &Identifier) -> Vec<Identifier>
         .collect()
 }
 
-// every tag a registry holds, in name order
 pub fn names(registry: impl Into<Scope>) -> Vec<Identifier>
 {
     let registry: Scope = registry.into();
@@ -126,7 +120,6 @@ pub fn hash() -> String
     crate::discovery::hex(&<sha2::Sha256 as sha2::Digest>::digest(text.as_bytes()))
 }
 
-// the engine's beta members become minecraft tags that mods can read, extend or replace
 pub fn seed()
 {
     for row in &game::tags::ROWS
@@ -151,7 +144,7 @@ pub fn seed()
 
 fn vanillaId(name: &str) -> Identifier { Identifier::parse(name).expect("vanilla tag rows hold valid identifiers") }
 
-// engine tags read numbers, so every change and every new id map resolves them again
+// must run again on every id map
 pub fn push()
 {
     super::custom::invalidate();
@@ -182,7 +175,6 @@ pub fn push()
     }
 }
 
-// a block tag's numeric ids for code that checks many blocks
 pub fn blockIds(tag: &Identifier) -> BTreeSet<i32>
 {
     numericBlocks(&resolved(&Scope::Kind(RegistryKind::Block), tag, &mut Vec::new()))
@@ -195,7 +187,7 @@ fn numericBlocks(members: &BTreeMap<Identifier, bool>) -> BTreeSet<i32>
     })
 }
 
-// beta biomes go by their display name, a vanilla identifier maps through the shared biome table
+// beta biomes go by display name
 fn vanillaBiome(name: &str) -> Option<Identifier>
 {
     game::worldgen::BiomeGenBase::NAMED
@@ -217,7 +209,7 @@ fn biomeName(id: &Identifier) -> Option<String>
     crate::dimensions::biomes().into_iter().find(|biome| biome.m_id == *id).map(|biome| biome.m_spec.name)
 }
 
-// after a content build every registry is complete, so missing required members are real mistakes
+// only meaningful after a content build
 pub fn report()
 {
     let mut problems: Vec<String> = Vec::new();
@@ -240,7 +232,6 @@ pub fn report()
     }
 }
 
-// every tag resolved to plain ids, one line each, for the data hash and for sending to clients
 pub fn table() -> String
 {
     let keys: Vec<Key> = TAGS.with(|tags| tags.borrow().keys().cloned().collect());
@@ -256,7 +247,6 @@ pub fn table() -> String
     text
 }
 
-// a modded server's tags replace the client's until it disconnects
 pub fn applySynced(text: &str) -> Result<(), String>
 {
     let mut synced: Entries = BTreeMap::new();
@@ -303,7 +293,7 @@ pub fn restoreLocal()
     }
 }
 
-// members of one tag with nested tags expanded, each marked required when any path to it is
+// required when any path to it is
 fn resolved(registry: &Scope, tag: &Identifier, problems: &mut Vec<String>) -> BTreeMap<Identifier, bool>
 {
     TAGS.with(|tags| {
@@ -383,7 +373,6 @@ fn numeric(registries: &Registries, registry: Registry, id: &Identifier) -> Opti
     }
 }
 
-// puts the tags back as they were, for a mod that fails while loading
 pub(crate) fn checkpoint() -> impl FnOnce()
 {
     let saved: Entries = TAGS.with(|tags| tags.borrow().clone());

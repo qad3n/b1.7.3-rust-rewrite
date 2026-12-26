@@ -268,7 +268,7 @@ pub const CLASS: EntityClass = EntityClass {
         let movementInput: Rc<MovementInput> = movementInput(this);
         let living: &LivingFields = entity_living::fields(this);
 
-        // rewrite: 1.7 walks at a fifth of the speed while an item is in use
+        // 1.7 walks at a fifth while using items
         let pace: f32 = if entity_player::isUsingItem(this)
         {
             0.2

@@ -46,7 +46,7 @@ impl PanelCrashReport
 {
     pub fn new(report: &UnexpectedThrowable) -> Self
     {
-        // the awt crash panel is not ported so its text goes to stderr the log and its own file
+        // awt crash panel is not ported
         let text: String = Self::text(report);
         eprint!("{text}");
         jvm::log_files::write(&text);

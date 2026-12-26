@@ -92,7 +92,6 @@ pub const CLASS: EntityClass = EntityClass {
 
         if (entity_creature::CLASS.attackEntityFrom)(this, damage, amount)
         {
-            // java compares references here and either side may be null
             if sameObject(this.m_riddenByEntity.get().as_ref(), source)
                 || sameObject(this.m_ridingEntity.get().as_ref(), source)
             {
