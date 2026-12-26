@@ -35,6 +35,11 @@ impl StateTable
                 return Err(format!("property {} is empty or listed twice", property.name));
             }
 
+            if property.name == META_PROPERTY
+            {
+                return Err(format!("property {META_PROPERTY} is the loader's name for raw metadata"));
+            }
+
             let mut values: Vec<String> = property.values.clone();
 
             if let Some(default) = spec.default.get(&property.name)
@@ -54,17 +59,15 @@ impl StateTable
             return Err(format!("default names unknown property {unknown}"));
         }
 
-        let table: Self = Self { m_properties: properties, m_variants: spec.variants.clone() };
-        if table.pages() > pages::MAX_PAGES
+        let most: usize = pages::MAX_PAGES * pages::STATES_PER_ID;
+        let count: Option<usize> =
+            properties.iter().try_fold(1, |count: usize, property| count.checked_mul(property.values.len()));
+        if count.is_none_or(|count| count > most)
         {
-            return Err(format!(
-                "{} states exceed the limit of {}",
-                table.count(),
-                pages::MAX_PAGES * pages::STATES_PER_ID
-            ));
+            return Err(format!("the properties make more than {most} states"));
         }
 
-        Ok(table)
+        Ok(Self { m_properties: properties, m_variants: spec.variants.clone() })
     }
 
     pub fn count(&self) -> usize { self.m_properties.iter().map(|property| property.values.len()).product() }
