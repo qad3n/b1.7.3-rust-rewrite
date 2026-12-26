@@ -306,8 +306,11 @@ fn compile(wasm: &[u8], cacheDir: &Path) -> Result<Module, String>
 
     if let Ok(bytes) = module.serialize()
     {
-        let written: std::io::Result<()> =
-            std::fs::create_dir_all(cacheDir).and_then(|()| std::fs::write(&cached, bytes));
+        // a client and a server may compile one mod at once, so each writes its own file and renames it
+        let temp: std::path::PathBuf = cached.with_extension(format!("{}.tmp", std::process::id()));
+        let written: std::io::Result<()> = std::fs::create_dir_all(cacheDir)
+            .and_then(|()| std::fs::write(&temp, bytes))
+            .and_then(|()| std::fs::rename(&temp, &cached));
 
         if let Err(error) = written
         {
