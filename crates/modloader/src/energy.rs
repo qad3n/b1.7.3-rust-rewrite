@@ -84,7 +84,7 @@ pub fn cost(taken: i64, from: &Identifier, to: &Identifier) -> Option<i64>
 {
     let (fromWorth, toWorth): (i64, i64) = rates(from, to)?;
     let base: i64 = taken.saturating_mul(toWorth);
-    Some((base + fromWorth - 1) / fromWorth)
+    Some(base.saturating_add(fromWorth - 1) / fromWorth)
 }
 
 // what a tile's loader-kept buffer holds, an attachment so it is saved with the tile and reaches clients like any other

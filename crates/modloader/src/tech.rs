@@ -324,7 +324,8 @@ fn sendEnergy(world: &Rc<World>, pos: BlockPos, face: i32, kind: Identifier, amo
     {
         return 0;
     };
-    let Some(offered) = crate::energy::convert(amount.max(0), &kind, &native)
+    let amount: i64 = amount.max(0);
+    let Some(offered) = crate::energy::convert(amount, &kind, &native)
     else
     {
         return 0;
