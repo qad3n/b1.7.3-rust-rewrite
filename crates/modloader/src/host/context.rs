@@ -1,4 +1,7 @@
+use game::block::Block;
 use game::entity::{Entity, entity_living, entity_player};
+use game::inventory::IInventory;
+use game::item::{Item, ItemStack};
 use game::world::World;
 use mod_protocol::Identifier;
 use mod_protocol::abi::{BlockCtx, BlockPos, EntityInfo, StackData};
@@ -148,8 +151,45 @@ fn kept(current: &game::item::ItemStack, data: &StackData) -> bool
     data.count > 0 && data.id == current.m_itemID.get() && subtype
 }
 
+// the game's tables throw on a number outside them, one from a guest only names nothing
+pub fn blockById(id: i32) -> Option<Rc<Block>> { Block::isBlockItem(id).then(|| Block::byId(id)).flatten() }
+
+pub fn itemById(id: i32) -> Option<Rc<Item>> { (id >= 0).then(|| Item::byId(id)).flatten() }
+
+// a world that is given an unknown block throws halfway through the change, air is always known
+pub fn knownBlock(id: i32) -> Result<(), String>
+{
+    if id != crate::states::AIR_BLOCK && blockById(id).is_none()
+    {
+        return Err(format!("no block {id}"));
+    }
+
+    Ok(())
+}
+
+fn hasSlot(inventory: &(impl IInventory + ?Sized), slot: i32) -> bool
+{
+    (0..inventory.getSizeInventory()).contains(&slot)
+}
+
+pub fn stackIn(inventory: &(impl IInventory + ?Sized), slot: i32) -> Option<Rc<ItemStack>>
+{
+    hasSlot(inventory, slot).then(|| inventory.getStackInSlot(slot)).flatten()
+}
+
+pub fn setStackIn(inventory: &(impl IInventory + ?Sized), slot: i32, stack: Option<&StackData>) -> Result<(), String>
+{
+    if !hasSlot(inventory, slot)
+    {
+        return Err(format!("the inventory has no slot {slot}"));
+    }
+
+    inventory.setInventorySlotContents(slot, restack(inventory.getStackInSlot(slot), stack));
+    Ok(())
+}
+
 pub fn stackFrom(data: &StackData) -> Option<Rc<game::item::ItemStack>>
 {
-    (data.count > 0 && game::item::Item::byId(data.id).is_some())
+    (data.count > 0 && itemById(data.id).is_some())
         .then(|| game::item::ItemStack::withDamage(data.id, data.count, data.damage))
 }

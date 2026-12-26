@@ -349,6 +349,11 @@ fn setEntityField(entity: &Rc<Entity>, field: EntityField, value: f64) -> Result
         return Err(format!("entity field {field:?} is read only"));
     }
 
+    if field == EntityField::Block
+    {
+        context::knownBlock(value as i32)?;
+    }
+
     let drawn: bool = matches!(field, EntityField::Block | EntityField::BlockMeta | EntityField::Fuse)
         && entityField(entity, field) != HostReply::Float(value as i32 as f32);
 
@@ -572,7 +577,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Registry(RegistryRequest::BlockInfo { block }) =>
         {
-            HostReply::BlockInfo(game::block::Block::byId(block).map(|block| blockInfo(&block)))
+            HostReply::BlockInfo(context::blockById(block).map(|block| blockInfo(&block)))
         }
 
         HostCall::World(WorldRequest::GetMeta { world: dimension, pos }) =>
@@ -582,7 +587,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::World(WorldRequest::SetBlock { world: dimension, pos, block, meta, notify }) =>
         {
-            ok(world(dimension), |world| {
+            ok(context::knownBlock(block).and_then(|()| world(dimension)), |world| {
                 let changed: bool = if notify
                 {
                     world.setBlockAndMetadataWithNotify(pos.x, pos.y, pos.z, block, meta)
@@ -607,7 +612,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         }
         HostCall::Player(PlayerRequest::DigSpeed { player: id, block }) => ok(
             player(id).and_then(|player| {
-                game::block::Block::byId(block).map(|block| (player, block)).ok_or(format!("no block {block}"))
+                context::blockById(block).map(|block| (player, block)).ok_or(format!("no block {block}"))
             }),
             |(player, block)| {
                 HostReply::Float(game::entity::entity_player::getCurrentPlayerStrVsBlock(&player, &block))
@@ -615,7 +620,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         ),
         HostCall::Player(PlayerRequest::ToolSpeed { player: id, block }) => ok(
             player(id).and_then(|player| {
-                game::block::Block::byId(block).map(|block| (player, block)).ok_or(format!("no block {block}"))
+                context::blockById(block).map(|block| (player, block)).ok_or(format!("no block {block}"))
             }),
             |(player, block)| HostReply::Float(entity_player::inventory(&player).getStrVsBlock(&block)),
         ),
@@ -656,7 +661,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::World(WorldRequest::BlockEffect { world: dimension, pos, block, meta }) =>
         {
-            unit(world(dimension).map(|world| {
+            unit(context::knownBlock(block).and_then(|()| world(dimension)).map(|world| {
                 world.doEvent(game::block::BREAK_EVENT, pos.x, pos.y, pos.z, game::block::packBreak(block, meta));
             }))
         }
@@ -665,7 +670,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         {
             unit(world(dimension).and_then(|world| {
                 let block: Rc<game::block::Block> =
-                    game::block::Block::byId(block).ok_or_else(|| format!("no block {block}"))?;
+                    context::blockById(block).ok_or_else(|| format!("no block {block}"))?;
                 block.dropBlockAsItem(&world, pos.x, pos.y, pos.z, meta);
                 Ok(())
             }))
@@ -677,7 +682,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::World(WorldRequest::NotifyNeighbors { world: dimension, pos, block }) =>
         {
-            unit(world(dimension).map(|world| {
+            unit(context::knownBlock(block).and_then(|()| world(dimension)).map(|world| {
                 world.notifyBlocksOfNeighborChange(pos.x, pos.y, pos.z, block);
             }))
         }
@@ -744,15 +749,13 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         HostCall::Inventory(InventoryRequest::TileSlot { world: dimension, pos, slot }) =>
         {
             ok(inventoryTile(dimension, pos), |tile| {
-                HostReply::Stack(tile.getStackInSlot(slot).map(|stack| stackData(&stack)))
+                HostReply::Stack(context::stackIn(&*tile, slot).map(|stack| stackData(&stack)))
             })
         }
 
         HostCall::Inventory(InventoryRequest::SetTileSlot { world: dimension, pos, slot, stack }) =>
         {
-            unit(inventoryTile(dimension, pos).map(|tile| {
-                tile.setInventorySlotContents(slot, context::restack(tile.getStackInSlot(slot), stack.as_ref()));
-            }))
+            unit(inventoryTile(dimension, pos).and_then(|tile| context::setStackIn(&*tile, slot, stack.as_ref())))
         }
 
         HostCall::Entity(EntityRequest::SpawnItem { world: dimension, pos, stack }) =>
@@ -1179,7 +1182,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Registry(RegistryRequest::MaxDamage { item }) =>
         {
-            HostReply::Int(game::item::Item::byId(item).map_or(0, |item| item.getMaxDamage()))
+            HostReply::Int(context::itemById(item).map_or(0, |item| item.getMaxDamage()))
         }
 
         HostCall::Screen(ScreenRequest::SetDynamicTexture { name, width, height, pixels }) =>
@@ -1197,7 +1200,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         }
 
         HostCall::Registry(RegistryRequest::BlockMapColor { block }) => HostReply::Int(
-            game::block::Block::byId(block).map_or(0, |block| block.m_blockMaterial.m_materialMapColor.m_colorValue),
+            context::blockById(block).map_or(0, |block| block.m_blockMaterial.m_materialMapColor.m_colorValue),
         ),
         HostCall::World(WorldRequest::Fertilize { world: dimension, pos }) => unit(world(dimension).map(|world| {
             // vanilla bone meal used on the block, with a throwaway item entity as the holder it never reads
@@ -1260,17 +1263,16 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         })),
 
         HostCall::Inventory(InventoryRequest::InventorySlot { player: id, slot }) => ok(player(id), |player| {
-            HostReply::Stack(entity_player::inventory(&player).getStackInSlot(slot).map(|stack| stackData(&stack)))
+            HostReply::Stack(context::stackIn(&*entity_player::inventory(&player), slot).map(|stack| stackData(&stack)))
         }),
 
         HostCall::Inventory(InventoryRequest::SetInventorySlot { player: id, slot, stack }) =>
         {
-            unit(player(id).map(|player| {
-                let inventory: Rc<InventoryPlayer> = entity_player::inventory(&player);
-                // a new stack object makes the held item replay its equip animation so the same item is changed in place
-                inventory
-                    .setInventorySlotContents(slot, context::restack(inventory.getStackInSlot(slot), stack.as_ref()));
-            }))
+            // a new stack object makes the held item replay its equip animation so the same item is changed in place
+            unit(
+                player(id)
+                    .and_then(|player| context::setStackIn(&*entity_player::inventory(&player), slot, stack.as_ref())),
+            )
         }
 
         HostCall::Inventory(InventoryRequest::CursorStack { player: id }) => ok(player(id), |player| {

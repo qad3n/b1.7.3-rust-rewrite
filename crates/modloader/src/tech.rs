@@ -537,15 +537,14 @@ fn craftResult(grid: &[Option<StackData>]) -> Option<StackData>
 
 fn containerItem(data: &StackData) -> Option<StackData>
 {
-    let container: Rc<Item> = Item::byId(data.id)?.getContainerItem()?;
+    let container: Rc<Item> = context::itemById(data.id)?.getContainerItem()?;
     Some(StackData { id: container.m_shiftedIndex, count: 1, damage: 0 })
 }
 
 fn itemInfo(data: &StackData) -> Option<ItemInfo>
 {
-    let item: Rc<Item> = Item::byId(data.id)?;
-    // item ids run past the block table, so the range check comes before the lookup
-    let block: Option<Rc<Block>> = Block::isBlockItem(data.id).then(|| Block::byId(data.id)).flatten();
+    let item: Rc<Item> = context::itemById(data.id)?;
+    let block: Option<Rc<Block>> = context::blockById(data.id);
     Some(ItemInfo {
         max_stack: item.getItemStackLimit(),
         max_damage: item.getMaxDamage(),
@@ -817,23 +816,13 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
         HostCall::Inventory(InventoryRequest::EntitySlot { world: dimension, id, slot }) =>
         {
             ok(entityInventory(dimension, id), |inventory| {
-                HostReply::Stack(inventory.getStackInSlot(slot).map(|stack| stackData(&stack)))
+                HostReply::Stack(context::stackIn(&*inventory, slot).map(|stack| stackData(&stack)))
             })
         }
 
-        HostCall::Inventory(InventoryRequest::SetEntitySlot { world: dimension, id, slot, stack }) =>
-        {
-            unit(entityInventory(dimension, id).and_then(|inventory| {
-                if !(0..inventory.getSizeInventory()).contains(&slot)
-                {
-                    return Err(format!("the entity has no slot {slot}"));
-                }
-
-                inventory
-                    .setInventorySlotContents(slot, context::restack(inventory.getStackInSlot(slot), stack.as_ref()));
-                Ok(())
-            }))
-        }
+        HostCall::Inventory(InventoryRequest::SetEntitySlot { world: dimension, id, slot, stack }) => unit(
+            entityInventory(dimension, id).and_then(|inventory| context::setStackIn(&*inventory, slot, stack.as_ref())),
+        ),
 
         HostCall::Screen(ScreenRequest::PaintSprite { texture, size, pixels }) =>
         {

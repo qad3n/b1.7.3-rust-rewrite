@@ -37,7 +37,7 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
     context::world(dimension).ok_or_else(|| format!("dimension {dimension} is not loaded"))
 }
 
-fn resistance(block: i32) -> f32 { Block::byId(block).map_or(0.0, |block| block.getExplosionResistance(None)) }
+fn resistance(block: i32) -> f32 { context::blockById(block).map_or(0.0, |block| block.getExplosionResistance(None)) }
 
 // Explosion.doExplosionB for one block, with the caller's drop chance instead of vanilla's 0.3
 fn blast(world: &Rc<World>, pos: BlockPos, chance: f32) -> Result<(), String>
