@@ -48,7 +48,9 @@ fn saved() -> BTreeMap<String, i32>
 
 fn save()
 {
-    let keys: BTreeMap<String, i32> = all().into_iter().map(|bind| (bind.m_name, bind.m_key)).collect();
+    // a mod taken out or failed for one start keeps the keys the player gave it
+    let mut keys: BTreeMap<String, i32> = SAVED.with(|cache| cache.borrow_mut().get_or_insert_with(saved).clone());
+    keys.extend(all().into_iter().map(|bind| (bind.m_name, bind.m_key)));
     SAVED.with(|cache| *cache.borrow_mut() = Some(keys.clone()));
     let written: Result<(), String> = toml::to_string(&keys)
         .map_err(|error| error.to_string())
