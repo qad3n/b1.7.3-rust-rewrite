@@ -33,9 +33,13 @@ fn replaceable(id: &Identifier) -> Result<HashSet<i32>, String>
         return Ok(tagged.into_iter().collect());
     }
 
-    crate::registry::with(|registries| registries.blockId(id))
-        .map(|block| HashSet::from([block]))
-        .ok_or_else(|| format!("worldgen replaces {id}, which is neither a block nor a block tag"))
+    let ids: Vec<i32> = crate::registry::with(|registries| crate::states::blockIds(registries, id));
+    if ids.is_empty()
+    {
+        return Err(format!("worldgen replaces {id}, which is neither a block nor a block tag"));
+    }
+
+    Ok(ids.into_iter().collect())
 }
 
 thread_local! {

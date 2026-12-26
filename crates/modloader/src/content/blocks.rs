@@ -73,13 +73,16 @@ const SIDE_OFFSETS: [[i32; 2]; 6] = [[0, 0], [0, 0], [0, -1], [0, 1], [-1, 0], [
 fn connects(spec: &BlockSpec, world: &dyn IBlockAccess, own: i32, x: i32, y: i32, z: i32) -> bool
 {
     let neighbor: i32 = world.getBlockId(x, y, z);
-    if neighbor == own || (neighbor != 0 && Block::opaqueCubeLookup(neighbor))
+    if crate::states::sameBlock(neighbor, own) || (neighbor != 0 && Block::opaqueCubeLookup(neighbor))
     {
         return true;
     }
 
     let listed: &[Identifier] = spec.model.as_ref().map(|model| model.connects_to.as_slice()).unwrap_or_default();
-    listed.iter().any(|id| crate::registry::with(|registries| registries.blockId(id)) == Some(neighbor))
+    listed.iter().any(|id| {
+        crate::states::isPageOf(neighbor, id)
+            || crate::registry::with(|registries| registries.blockId(id)) == Some(neighbor)
+    })
 }
 
 // the cuboids of a model for a metadata alone, as a block in flight shows with no neighbors to connect to

@@ -364,13 +364,14 @@ pub fn apply()
 
         for (owner, spec) in &state.m_blocks
         {
-            let Some(block) =
-                crate::registry::with(|registries| registries.blockId(&spec.target)).and_then(Block::byId)
-            else
+            // the state pages of a block are the same block and take the same change
+            let ids: Vec<i32> = crate::registry::with(|registries| crate::states::blockIds(registries, &spec.target));
+            let blocks: Vec<Rc<Block>> = ids.into_iter().filter_map(crate::host::context::blockById).collect();
+            if blocks.is_empty()
             {
                 log::warn(owner, &format!("modify names unknown block {}", spec.target));
                 continue;
-            };
+            }
 
             for field in FIELDS.iter().filter(|row| (row.m_present)(spec)).map(|row| row.m_name)
             {
@@ -381,13 +382,16 @@ pub fn apply()
                 }
             }
 
-            // mod blocks are built afresh on every content build, only vanilla ones keep a changed value
-            if spec.target.isVanilla()
+            for block in blocks
             {
-                remember(&mut state.m_originals, true, block.m_blockID, || blockOriginal(&block));
-            }
+                // mod blocks are built afresh on every content build, only vanilla ones keep a changed value
+                if spec.target.isVanilla()
+                {
+                    remember(&mut state.m_originals, true, block.m_blockID, || blockOriginal(&block));
+                }
 
-            applyBlock(block, spec, &mut state.m_tools);
+                applyBlock(block, spec, &mut state.m_tools);
+            }
         }
 
         for (owner, spec) in &state.m_items

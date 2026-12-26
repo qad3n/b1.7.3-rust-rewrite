@@ -90,10 +90,16 @@ fn bindLookups()
             continue;
         }
 
-        match registry::with(|registries| registries.blockId(&block))
+        let ids: Vec<i32> = registry::with(|registries| crate::states::blockIds(registries, &block));
+        if ids.is_empty()
         {
-            Some(numeric) => services::registerLookup(modIndex, api, numeric, handler),
-            None => fail(&state::modId(modIndex), format!("lookup {api} names unknown block {block}")),
+            fail(&state::modId(modIndex), format!("lookup {api} names unknown block {block}"));
+            continue;
+        }
+
+        for numeric in ids
+        {
+            services::registerLookup(modIndex, api.clone(), numeric, handler);
         }
     }
 }

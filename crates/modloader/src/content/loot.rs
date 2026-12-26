@@ -419,11 +419,24 @@ pub fn push(report: bool)
 
                 match registry
                 {
-                    RegistryKind::Block => match registries.m_blocks.numeric(target)
+                    RegistryKind::Block =>
                     {
-                        Some(block) => game::loot::setBlock(block, table),
-                        None => problems.push(format!("loot for block {target}, which is not registered")),
-                    },
+                        let ids: Vec<i32> = crate::states::blockIds(registries, target);
+                        if ids.is_empty()
+                        {
+                            problems.push(format!("loot for block {target}, which is not registered"));
+                        }
+
+                        for page in ids.iter().skip(1)
+                        {
+                            game::loot::setBlock(*page, pageTable(&table));
+                        }
+
+                        if let Some(block) = ids.first()
+                        {
+                            game::loot::setBlock(*block, table);
+                        }
+                    }
 
                     _ => match registries.m_entities.get(target)
                     {
@@ -439,6 +452,20 @@ pub fn push(report: bool)
     {
         warnAll(problems);
     }
+}
+
+// an entry for one metadata names it on the base id, the same number on a state page is another state
+fn pageTable(table: &LootTable) -> LootTable
+{
+    let mut table: LootTable = table.clone();
+    table.m_entries.retain(|entry| entry.m_blockMeta.is_none());
+
+    for pool in &mut table.m_pools
+    {
+        pool.m_entries.retain(|entry| entry.m_blockMeta.is_none());
+    }
+
+    table
 }
 
 fn warnAll(problems: Vec<String>)

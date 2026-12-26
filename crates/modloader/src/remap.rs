@@ -187,7 +187,12 @@ pub fn rename(id: &Identifier) -> Identifier
         return id.clone();
     };
 
-    match runtime.m_manifest.remap.get(id.path()).and_then(|path| Identifier::new(id.namespace(), path).ok())
+    // a hidden state page keeps its number under the new name of its block
+    let (base, page): (&str, &str) =
+        id.path().find(crate::states::pages::MARKER).map_or((id.path(), ""), |at| id.path().split_at(at));
+    let path: Option<String> = runtime.m_manifest.remap.get(base).map(|path| format!("{path}{page}"));
+
+    match path.and_then(|path| Identifier::new(id.namespace(), &path).ok())
     {
         Some(renamed) => renamed,
         None => id.clone(),

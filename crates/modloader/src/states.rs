@@ -1,4 +1,4 @@
-use crate::registry::{self, BlockEntry};
+use crate::registry::{self, BlockEntry, Registries};
 use mod_protocol::Identifier;
 use mod_protocol::abi::StateData;
 use mod_protocol::spec::{BlockStatesSpec, PropertySpec, StateVariantSpec};
@@ -244,6 +244,29 @@ pub fn pageIds(block: &Identifier) -> Vec<i32>
             .map(|ids| ids.iter().copied().filter(|id| *id > 0).collect())
             .unwrap_or_default()
     })
+}
+
+// every numeric id a block holds, its base id first and then its hidden state pages
+pub fn blockIds(registries: &Registries, block: &Identifier) -> Vec<i32>
+{
+    let base: Option<i32> = registries.blockId(block);
+    base.into_iter().chain(pageIds(block).into_iter().filter(|id| Some(*id) != base)).collect()
+}
+
+// whether a numeric id is the block or one of its state pages
+pub fn isPageOf(numeric: i32, block: &Identifier) -> bool
+{
+    STATE.with(|state| state.borrow().m_pages.get(&numeric).is_some_and(|(base, _)| base == block))
+}
+
+pub fn sameBlock(first: i32, second: i32) -> bool
+{
+    first == second
+        || STATE.with(|state| {
+            let state: std::cell::Ref<State> = state.borrow();
+            let base = |numeric: i32| state.m_pages.get(&numeric).map(|(block, _)| block);
+            base(first).is_some() && base(first) == base(second)
+        })
 }
 
 pub fn bindPage(numeric: i32, block: &Identifier, page: usize)

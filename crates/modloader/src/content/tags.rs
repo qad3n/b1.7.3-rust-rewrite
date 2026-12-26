@@ -190,12 +190,9 @@ pub fn blockIds(tag: &Identifier) -> BTreeSet<i32>
 
 fn numericBlocks(members: &BTreeMap<Identifier, bool>) -> BTreeSet<i32>
 {
-    let mut ids: BTreeSet<i32> =
-        crate::registry::with(|registries| members.keys().filter_map(|member| registries.blockId(member)).collect());
-
-    // a block with more than 16 states spans hidden page ids that are the same block
-    ids.extend(members.keys().flat_map(crate::states::pageIds));
-    ids
+    crate::registry::with(|registries| {
+        members.keys().flat_map(|member| crate::states::blockIds(registries, member)).collect()
+    })
 }
 
 // beta biomes go by their display name, a vanilla identifier maps through the shared biome table
