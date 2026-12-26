@@ -200,6 +200,9 @@ pub fn flushPendingSpawns()
     }
 }
 
+// spawns of a server left before its world was up name nothing in the next one
+pub fn clearSpawns() { PENDING_SPAWNS.with(|pending| pending.borrow_mut().clear()); }
+
 fn spawnEntity(message: SpawnEntity)
 {
     let Some(world) = crate::network::localPlayer().and_then(|player| player.m_worldObj.get())

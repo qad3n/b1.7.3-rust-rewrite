@@ -452,6 +452,7 @@ pub fn clientConnected(raw: RawSender)
 {
     game::entity::remote::setServerTick(None);
     network::loader::clearDifficulty();
+    network::loader::clearSpawns();
 
     if !state::hasMods()
     {
@@ -515,6 +516,7 @@ pub fn clientDisconnected()
 {
     game::entity::remote::setServerTick(None);
     network::loader::clearDifficulty();
+    network::loader::clearSpawns();
 
     if !state::hasMods()
     {
