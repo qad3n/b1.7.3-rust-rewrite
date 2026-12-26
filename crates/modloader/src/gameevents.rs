@@ -2,6 +2,7 @@ use crate::host::context::{dimension, entityInfo, stackData, stackFrom, withWorl
 use crate::{events, gamelog};
 use game::entity::Entity;
 use game::hooks::GameEvent;
+use game::math::math_helper::floor_double;
 use game::world::World;
 use mod_protocol::abi::{BlockPos, EventData, EventEnvelope, EventKind, StackData};
 use std::rc::Rc;
@@ -26,6 +27,16 @@ fn block(world: &Rc<World>, x: i32, y: i32, z: i32, block: i32, meta: i32, playe
         meta,
         player: player.map(|player| id(player)),
     }
+}
+
+// the block an entity's feet are in, floored so it is right below zero too
+fn blockOf(entity: &Entity) -> BlockPos
+{
+    BlockPos::new(
+        floor_double(entity.m_posX.get()),
+        floor_double(entity.m_posY.get()),
+        floor_double(entity.m_posZ.get()),
+    )
 }
 
 fn spawnDrops(world: &Rc<World>, x: i32, y: i32, z: i32, drops: &[StackData])
@@ -327,13 +338,8 @@ fn dispatch(event: GameEvent<'_>) -> bool
             let envelope: EventEnvelope = post(world.as_ref(), kind, data);
             if let (Some(world), EventData::Death { drops, .. }) = (&world, &envelope.data)
             {
-                spawnDrops(
-                    world,
-                    entity.m_posX.get() as i32,
-                    entity.m_posY.get() as i32,
-                    entity.m_posZ.get() as i32,
-                    drops,
-                );
+                let BlockPos { x, y, z } = blockOf(entity);
+                spawnDrops(world, x, y, z, drops);
             }
 
             envelope.canceled
@@ -341,8 +347,7 @@ fn dispatch(event: GameEvent<'_>) -> bool
 
         GameEvent::LivingSpawnCheck { entity, allowed } =>
         {
-            let pos: BlockPos =
-                BlockPos::new(entity.m_posX.get() as i32, entity.m_posY.get() as i32, entity.m_posZ.get() as i32);
+            let pos: BlockPos = blockOf(entity);
             let envelope: EventEnvelope =
                 post(entity.m_worldObj.get().as_ref(), kind, EventData::Spawn { entity: entityInfo(entity), pos });
 
