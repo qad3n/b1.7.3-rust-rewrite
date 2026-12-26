@@ -140,11 +140,12 @@ fn pickDuplicates(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>)
     for index in active.iter().copied()
     {
         let manifest: &Manifest = &resolver.m_candidates[index].m_manifest;
-        owners.entry(manifest.id.clone()).or_default().push(index);
+        // a mod that lists a name twice or provides its own id is still one owner of it
+        let names: BTreeSet<&String> = std::iter::once(&manifest.id).chain(&manifest.provides).collect();
 
-        for alias in &manifest.provides
+        for name in names
         {
-            owners.entry(alias.clone()).or_default().push(index);
+            owners.entry(name.clone()).or_default().push(index);
         }
     }
 
@@ -292,6 +293,7 @@ fn checkRelations(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> BTre
             };
 
             if let Some(other) = findProvider(resolver.m_candidates, active, broken)
+                && other != index
                 && Version::parse(&resolver.m_candidates[other].m_manifest.version)
                     .is_ok_and(|version| requirement.matches(&version))
             {
