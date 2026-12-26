@@ -14,8 +14,8 @@ const PROBE: &str = "loader_probe";
 thread_local! {
     // mod id and key to bytes for the world in play, loaded on world load and written on save
     static WORLD_DATA: RefCell<BTreeMap<String, Vec<u8>>> = const { RefCell::new(BTreeMap::new()) };
-    // files a newer loader wrote, left as they are and never saved over while this process runs
-    static NEWER: RefCell<BTreeSet<PathBuf>> = const { RefCell::new(BTreeSet::new()) };
+    // files a newer loader wrote or the disk would not read, never saved over while this process runs
+    static UNTOUCHED: RefCell<BTreeSet<PathBuf>> = const { RefCell::new(BTreeSet::new()) };
     // world data structure starts or turned columns changed since the global files were last written
     static CHANGED: Cell<bool> = const { Cell::new(false) };
 }
@@ -55,10 +55,10 @@ fn setAside(path: &Path, reason: &str)
     crate::state::problem(crate::log::LOADER, &name, &message);
 }
 
-// a newer loader may still read what this one cannot, so its files are never moved or replaced
-fn keepNewer(path: &Path, reason: &str)
+// a newer loader or a later start may still read what this one cannot, so the file is never moved or replaced
+fn leave(path: &Path, reason: &str)
 {
-    let added: bool = NEWER.with(|newer| newer.borrow_mut().insert(path.to_path_buf()));
+    let added: bool = UNTOUCHED.with(|files| files.borrow_mut().insert(path.to_path_buf()));
     if !added
     {
         return;
@@ -111,9 +111,7 @@ pub fn loadFrom<T: DeserializeOwned>(dir: &Path, name: &str) -> Option<T>
 
         Err(error) =>
         {
-            let message: String = format!("{} cannot be read: {error}", path.display());
-            crate::log::error(crate::log::LOADER, &message);
-            crate::state::problem(crate::log::LOADER, name, &message);
+            leave(&path, &format!("cannot be read: {error}"));
             return None;
         }
     };
@@ -124,7 +122,7 @@ pub fn loadFrom<T: DeserializeOwned>(dir: &Path, name: &str) -> Option<T>
 
         Err(Unusable::Newer(reason)) =>
         {
-            keepNewer(&path, &reason);
+            leave(&path, &reason);
             None
         }
 
@@ -139,9 +137,9 @@ pub fn loadFrom<T: DeserializeOwned>(dir: &Path, name: &str) -> Option<T>
 pub fn saveTo<T: Serialize>(dir: &Path, name: &str, value: &T) -> std::io::Result<()>
 {
     let target: PathBuf = dir.join(name);
-    if NEWER.with(|newer| newer.borrow().contains(&target))
+    if UNTOUCHED.with(|files| files.borrow().contains(&target))
     {
-        crate::log::debug(crate::log::LOADER, &format!("{} is from a newer loader, not saved", target.display()));
+        crate::log::debug(crate::log::LOADER, &format!("{} was left untouched, not saved", target.display()));
         return Ok(());
     }
 
@@ -194,6 +192,8 @@ pub fn saveWorld(world: &World, full: bool)
     if let Err(error) = saved
     {
         crate::log::error(crate::log::LOADER, &format!("could not save mod world data: {error}"));
+        // the next autosave tries again
+        CHANGED.set(true);
     }
 
     crate::structures::save(world);
