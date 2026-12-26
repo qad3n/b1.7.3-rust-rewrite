@@ -236,8 +236,10 @@ fn dataHash() -> String
 fn configSync() -> ConfigSync
 {
     ConfigSync {
+        // a server only mod's options stay on the server
         values: state::mods()
             .iter()
+            .filter(|runtime| runtime.m_manifest.side.wire() == ModSide::Both)
             .map(|runtime| {
                 (
                     runtime.id().to_owned(),
