@@ -1,4 +1,5 @@
 use super::tags::{self, Scope};
+use crate::state::{self, Phase};
 use mod_protocol::Identifier;
 use mod_protocol::abi::{MapTarget, RegistryKind};
 use mod_protocol::data::VALUE_KEY;
@@ -97,7 +98,18 @@ pub fn add(registry: Identifier, id: Identifier, value: String) -> Result<(), St
 {
     toml::from_str::<toml::Table>(&value).map_err(|error| format!("entry {id} of {registry}: {error}"))?;
     PENDING.with(|pending| pending.borrow_mut().push((registry, id, value)));
-    Ok(())
+    settleLate()
+}
+
+// what setup adds comes after the one settle of the load, so it joins its registry or map at once
+fn settleLate() -> Result<(), String>
+{
+    if state::phase() != Phase::Frozen
+    {
+        return Ok(());
+    }
+
+    settle().into_iter().next().map_or(Ok(()), |(_, reason)| Err(reason))
 }
 
 pub fn createMap(id: Identifier, target: MapTarget, synced: bool) -> Result<(), String>
@@ -120,11 +132,20 @@ pub fn setValues(
     values: Vec<(TagRef, String)>,
     remove: Vec<TagRef>,
     replace: bool,
-)
+) -> Result<(), String>
 {
+    let fuels: bool = map == Identifier::minecraft(FURNACE_FUELS);
     let set: Values = Values { m_values: values, m_remove: remove, m_replace: replace };
     EARLY.with(|early| early.borrow_mut().push((map, target, set)));
     STALE.with(|stale| stale.set(true));
+    settleLate()?;
+
+    if fuels && state::phase() == Phase::Frozen
+    {
+        applyBuiltins();
+    }
+
+    Ok(())
 }
 
 // once every mod registered, pending entries join their registries and early values their maps

@@ -381,9 +381,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
         ),
         HostCall::Registry(RegistryRequest::SetDataMapValues { map, values, remove, replace }) =>
         {
-            unit(loading().map(|()| {
-                crate::content::custom::setValues(map, None, values, remove, replace);
-            }))
+            unit(loading().and_then(|()| crate::content::custom::setValues(map, None, values, remove, replace)))
         }
         HostCall::Registry(RegistryRequest::DataMapValue { map, id }) =>
         {

@@ -113,8 +113,7 @@ pub fn apply(owner: &Owner, file: DataFile) -> Result<(), String>
         DataFile::RegistryEntry { registry, id, value } => super::custom::add(registry, id, value),
         DataFile::DataMap { map, target, values, remove, replace } =>
         {
-            super::custom::setValues(map, Some(target), values, remove, replace);
-            Ok(())
+            super::custom::setValues(map, Some(target), values, remove, replace)
         }
 
         DataFile::Entity(id, spec) => crate::entities::register(id, owner.index("entities")?, *spec),
