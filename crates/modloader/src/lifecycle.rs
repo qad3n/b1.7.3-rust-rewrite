@@ -69,14 +69,25 @@ pub fn queueRecipeRemoval(id: &Identifier) -> Result<(), String>
     Ok(())
 }
 
-pub fn addLookup(modIndex: usize, api: Identifier, block: Identifier, handler: Handle)
+// one mod answers an api at a block, a second one is refused as a second provider of a service is
+pub fn addLookup(modIndex: usize, api: Identifier, block: Identifier, handler: Handle) -> Result<(), String>
 {
+    let owner: Option<usize> = LOOKUPS.with(|list| {
+        list.borrow().iter().find(|row| row.0 != modIndex && row.1 == api && row.2 == block).map(|row| row.0)
+    });
+    if let Some(owner) = owner
+    {
+        return Err(format!("lookup {api} at {block} is already answered by {}", state::modId(owner)));
+    }
+
     LOOKUPS.with(|list| list.borrow_mut().push((modIndex, api, block, handler)));
 
     if state::phase() >= Phase::Frozen
     {
         bindLookups();
     }
+
+    Ok(())
 }
 
 fn bindLookups()

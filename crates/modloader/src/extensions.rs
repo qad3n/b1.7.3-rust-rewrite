@@ -205,8 +205,7 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Shared(SharedRequest::RegisterLookup { api, block, handler }) =>
         {
-            crate::lifecycle::addLookup(index, api, block, handler);
-            HostReply::Unit
+            unit(crate::lifecycle::addLookup(index, api, block, handler))
         }
 
         HostCall::Shared(SharedRequest::CallLookup { api, world, pos, side, method, args }) =>
@@ -220,8 +219,7 @@ pub fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Shared(SharedRequest::SendInterMod { to, kind, data }) =>
         {
-            services::sendInterMod(index, to, kind, data);
-            HostReply::Unit
+            unit(services::sendInterMod(index, to, kind, data))
         }
 
         HostCall::Worldgen(WorldgenRequest::RegisterBiome { name, spec }) =>

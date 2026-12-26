@@ -21,6 +21,7 @@ struct Registry
     // api id and block id to the provider that answers lookups at that block
     m_lookups: HashMap<(Identifier, i32), Provider>,
     m_messages: Vec<(usize, String, String, Vec<u8>)>,
+    m_delivered: bool,
 }
 
 thread_local! {
@@ -44,7 +45,9 @@ pub fn provide(modIndex: usize, name: Identifier, version: u32, handler: Handle)
 fn provider(name: &Identifier, version: u32) -> Result<Provider, String>
 {
     let found: Option<Provider> = REGISTRY.with(|registry| registry.borrow().m_services.get(name).cloned());
-    let provider: Provider = found.ok_or_else(|| format!("no mod provides {name}"))?;
+    let provider: Provider = found
+        .filter(|provider| state::modAt(provider.m_mod).is_some_and(|runtime| runtime.isActive()))
+        .ok_or_else(|| format!("no mod provides {name}"))?;
     if provider.m_version < version
     {
         return Err(format!("{name} is version {} but {version} is needed", provider.m_version));
@@ -106,16 +109,28 @@ pub fn callLookup(
     }
 }
 
-pub fn sendInterMod(from: usize, to: String, kind: String, data: Vec<u8>)
+pub fn sendInterMod(from: usize, to: String, kind: String, data: Vec<u8>) -> Result<(), String>
 {
-    REGISTRY.with(|registry| registry.borrow_mut().m_messages.push((from, to, kind, data)));
+    REGISTRY.with(|registry| {
+        let mut registry: RefMut<Registry> = registry.borrow_mut();
+        if registry.m_delivered
+        {
+            return Err(format!("message {kind} for {to} came after the inter mod step, send it during setup"));
+        }
+
+        registry.m_messages.push((from, to, kind, data));
+        Ok(())
+    })
 }
 
 // queued messages are delivered once, in the inter_mod step after every mod finished setup
 pub fn deliverInterMod()
 {
-    let messages: Vec<(usize, String, String, Vec<u8>)> =
-        REGISTRY.with(|registry| std::mem::take(&mut registry.borrow_mut().m_messages));
+    let messages: Vec<(usize, String, String, Vec<u8>)> = REGISTRY.with(|registry| {
+        let mut registry: RefMut<Registry> = registry.borrow_mut();
+        registry.m_delivered = true;
+        std::mem::take(&mut registry.m_messages)
+    });
 
     for (from, to, kind, data) in messages
     {
