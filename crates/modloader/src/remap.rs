@@ -237,7 +237,13 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
                 }
 
                 // an item that is no block moves off every number a block now holds
-                "item" => taken.extend(blocks.values().copied()),
+                "item" =>
+                {
+                    taken.extend(blocks.values().copied());
+                    // the blocks of a removed mod keep their numbers for when it comes back
+                    taken.extend(savedIds("block"));
+                }
+
                 _ =>
                 {}
             }
