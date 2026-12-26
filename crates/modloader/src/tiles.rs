@@ -1,4 +1,4 @@
-use crate::host::context::{blockCtx, withWorld};
+use crate::host::context::{blockCtx, dimension, withWorld};
 use crate::state;
 use crate::state::ModRuntime;
 use common::nbt::{NBTBase, NBTTagCompound};
@@ -45,8 +45,8 @@ thread_local! {
     static TYPES: RefCell<HashMap<Identifier, Rc<TileType>>> = RefCell::new(HashMap::new());
     // block id to the tile type its spec names
     static BLOCK_TYPES: RefCell<HashMap<i32, Rc<TileType>>> = RefCell::new(HashMap::new());
-    // set while a swap replaces the block so the tile entity and its slots stay, as beta's keepFurnaceInventory
-    static SWAPPING: Cell<bool> = const { Cell::new(false) };
+    // where a swap is replacing the block so the tile entity and its slots stay, as beta's keepFurnaceInventory
+    static SWAPPING: Cell<Option<(i32, BlockPos)>> = const { Cell::new(None) };
     // tile entity type to the model its tiles draw with
     static MODELS: RefCell<HashMap<Identifier, Rc<mod_protocol::spec::EntityModelSpec>>> = RefCell::new(HashMap::new());
 }
@@ -409,6 +409,12 @@ fn blockEntity(this: &Rc<Block>) -> Rc<TileEntity>
     }
 }
 
+// a neighbor that changes because of the swap is no part of it and keeps or drops its own tile
+fn swapping(world: &World, x: i32, y: i32, z: i32) -> bool
+{
+    SWAPPING.get() == Some((dimension(world), BlockPos::new(x, y, z)))
+}
+
 fn added(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
 {
     (blockParent(this).onBlockAdded)(this, world, x, y, z);
@@ -419,7 +425,7 @@ fn added(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
         return;
     }
 
-    if !SWAPPING.with(Cell::get)
+    if !swapping(world, x, y, z)
     {
         world.setBlockTileEntity(x, y, z, &this.getBlockEntity());
     }
@@ -431,8 +437,7 @@ fn removed(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
 {
     crate::behavior::notifyRemoved(this, world, x, y, z);
 
-    let swapping: bool = SWAPPING.with(Cell::get);
-    if !swapping
+    if !swapping(world, x, y, z)
         && let Some(tile) = world.getBlockTileEntity(x, y, z)
         && tile.tryExt::<ModTileExt>().is_some()
     {
@@ -465,11 +470,11 @@ pub fn swap(world: &Rc<World>, pos: BlockPos, block: i32, meta: i32) -> Result<b
         return Err(format!("block {block} does not hold tile entity {}", tileType.m_id));
     }
 
-    SWAPPING.with(|swapping| swapping.set(true));
+    let outer: Option<(i32, BlockPos)> = SWAPPING.replace(Some((dimension(world), pos)));
 
     let changed: bool = world.setBlockAndMetadataWithNotify(x, y, z, block, meta);
 
-    SWAPPING.with(|swapping| swapping.set(false));
+    SWAPPING.set(outer);
 
     if !changed
     {
