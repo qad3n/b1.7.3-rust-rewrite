@@ -199,23 +199,68 @@ fn fits(registries: &Registries, input: &JobInputSpec, rule: Option<&JobInputRul
     stack.count >= input.count && named
 }
 
-// each job input takes the first stack in order no earlier input took
+// each job input takes the first stack in order that still leaves every later input a stack of its own
 fn assign(registries: &Registries, job: &Job, stacks: &[Option<StackData>]) -> Option<Vec<u32>>
 {
-    let mut used: Vec<bool> = vec![false; stacks.len()];
-    let mut slots: Vec<u32> = Vec::with_capacity(job.m_spec.inputs.len());
-
-    for (at, input) in job.m_spec.inputs.iter().enumerate()
-    {
+    let fitting = |at: usize, input: &JobInputSpec| -> Option<Vec<usize>> {
         let rule: Option<&JobInputRule> = job.rule(at);
-        let index: usize = stacks.iter().enumerate().position(|(index, stack)| {
-            !used[index] && stack.as_ref().is_some_and(|stack| fits(registries, input, rule, stack))
+        let found: Vec<usize> = stacks
+            .iter()
+            .enumerate()
+            .filter(|(_, stack)| stack.as_ref().is_some_and(|stack| fits(registries, input, rule, stack)))
+            .map(|(index, _)| index)
+            .collect();
+        (!found.is_empty()).then_some(found)
+    };
+    let choices: Vec<Vec<usize>> =
+        job.m_spec.inputs.iter().enumerate().map(|(at, input)| fitting(at, input)).collect::<Option<_>>()?;
+    let mut used: Vec<bool> = vec![false; stacks.len()];
+    let mut slots: Vec<u32> = Vec::with_capacity(choices.len());
+
+    for (at, choice) in choices.iter().enumerate()
+    {
+        let index: usize = choice.iter().copied().find(|index| {
+            if used[*index]
+            {
+                return false;
+            }
+
+            used[*index] = true;
+            used[*index] = coverable(&choices[at + 1..], &used);
+            used[*index]
         })?;
-        used[index] = true;
         slots.push(index as u32);
     }
 
     Some(slots)
+}
+
+// whether every input can hold an unused stack of its own
+fn coverable(choices: &[Vec<usize>], used: &[bool]) -> bool
+{
+    let mut holders: Vec<Option<usize>> = vec![None; used.len()];
+    (0..choices.len()).all(|input| hold(choices, &mut used.to_vec(), &mut holders, input))
+}
+
+// takes a stack for the input, an input already holding it moves to another one when it can
+fn hold(choices: &[Vec<usize>], tried: &mut [bool], holders: &mut [Option<usize>], input: usize) -> bool
+{
+    for stack in choices[input].iter().copied()
+    {
+        if std::mem::replace(&mut tried[stack], true)
+        {
+            continue;
+        }
+
+        let free: bool = holders[stack].is_none_or(|holder| hold(choices, tried, holders, holder));
+        if free
+        {
+            holders[stack] = Some(input);
+            return true;
+        }
+    }
+
+    false
 }
 
 fn pours(need: &JobFluidSpec, have: &FluidStack) -> bool
