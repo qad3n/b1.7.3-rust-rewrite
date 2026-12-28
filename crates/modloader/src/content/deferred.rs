@@ -113,7 +113,7 @@ fn unmet(when: &LoadConditions) -> Option<String>
         .or_else(|| first(&when.tag_filled, |kind, tag| (!filled(kind, tag)).then(|| format!("#{tag} is empty"))))
 }
 
-// an unknown folder fails the condition
+// unknown folder fail condition
 fn first(
     table: &BTreeMap<String, Vec<Identifier>>,
     check: impl Fn(RegistryKind, &Identifier) -> Option<String>,

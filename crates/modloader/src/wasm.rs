@@ -23,7 +23,7 @@ mod budget
     pub const TRAP_EPOCHS: u64 = 500;
     pub const DEPTH: usize = 8;
     pub const MEMORY_LIMIT: usize = 256 << 20;
-    // the largest port starts near a thousand
+    // largest port start near thousand
     pub const TABLE_LIMIT: usize = 1 << 16;
     pub const INSTANCES: usize = 1;
 }
@@ -32,9 +32,9 @@ static EPOCH: AtomicU64 = AtomicU64::new(0);
 
 struct Entry
 {
-    // excludes host time and nested entries
+    // exclude host time and nested entries
     m_used: u64,
-    // cleared while the host works
+    // cleared while host work
     m_since: Option<u64>,
     m_warned: bool,
     m_call: *const GuestCall,
@@ -44,7 +44,7 @@ impl Entry
 {
     fn used(&self) -> u64 { self.m_used + self.m_since.map_or(0, |since| EPOCH.load(Ordering::Relaxed) - since) }
 
-    // at least one to keep the deadline ahead
+    // at least one to keep deadline ahead
     fn left(&self) -> u64
     {
         let limit: u64 = if self.m_warned
@@ -230,7 +230,7 @@ fn deadline(mut state: StoreHookState<'_, HostState>) -> wasmtime::Result<Update
 
 static ENGINE: OnceLock<Engine> = OnceLock::new();
 
-// starts the epoch thread
+// start epoch thread
 pub fn engine() -> &'static Engine
 {
     ENGINE.get_or_init(|| {
@@ -309,7 +309,7 @@ fn compile(wasm: &[u8], cacheDir: &Path) -> Result<Module, String>
 }
 
 thread_local! {
-    // game code may call the mod again
+    // game code may call mod again
     static REENTRY: RefCell<Vec<(usize, *mut Caller<'static, HostState>)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -333,7 +333,7 @@ pub struct ModInstance
 
 fn readGuest(memory: &Memory, context: impl wasmtime::AsContext, pointer: u32, length: u32) -> Result<Vec<u8>, String>
 {
-    // the mod supplies this length
+    // mod supply length
     let size: usize = memory.data_size(&context);
     if pointer as usize + length as usize > size
     {
@@ -349,7 +349,7 @@ fn readGuest(memory: &Memory, context: impl wasmtime::AsContext, pointer: u32, l
 
 const TRACE_CALL_CHARS: usize = 300;
 
-// pops the reentry slot even on unwind
+// pop reentry slot even on unwind
 struct HostFrame<'a>
 {
     m_mod: usize,
@@ -428,7 +428,7 @@ fn hostCall(mut caller: Caller<'_, HostState>, pointer: u32, length: u32) -> was
     {
         Ok(call) =>
         {
-            // the frame must pop before caller is reused
+            // frame must pop before caller reused
             let pointer: *mut Caller<'_, HostState> = &mut caller;
             REENTRY.with(|stack| stack.borrow_mut().push((modIndex, pointer.cast())));
 
@@ -481,7 +481,7 @@ pub fn logLevel(level: LogLevel) -> u32
     }
 }
 
-// the outer deadline returns on pop
+// outer deadline return on pop
 fn invoke(
     context: &mut impl AsContextMut<Data = HostState>,
     exports: &Exports,
@@ -628,7 +628,7 @@ impl ModInstance
 
     pub fn slow(&self) -> usize { self.m_store.borrow().data().m_slow.len() }
 
-    // reading resets it
+    // reading reset value
     pub fn takeProfile(&self) -> (Duration, u64)
     {
         (Duration::from_nanos(self.m_nanos.replace(0)), self.m_calls.replace(0))

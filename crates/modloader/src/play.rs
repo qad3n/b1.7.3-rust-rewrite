@@ -78,7 +78,7 @@ pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
         withWorld(previous, || events::post(EventKind::WorldUnload, EventData::World { world: dimension(previous) }));
         context::forgetWorld(previous);
 
-        // only a server's copy is thrown away
+        // only server copy thrown away
         if previous.m_multiplayerWorld.get()
         {
             crate::entities::reset();
@@ -96,7 +96,7 @@ pub fn worldChanged(previous: Option<&Rc<World>>, world: Option<&Rc<World>>)
     worldLoaded(world);
 }
 
-// must run before chunks are read
+// must run before chunks read
 pub fn worldLoaded(world: &Rc<World>)
 {
     if !active()
@@ -163,7 +163,7 @@ pub fn tick(pre: bool) -> bool
         EventData::Empty,
     );
 
-    // must run after the tick's listeners
+    // must run after tick listeners
     if !pre
     {
         crate::attach::flush();
@@ -302,7 +302,7 @@ pub fn player(kind: EventKind, player: &Rc<Entity>)
     events::post(kind, EventData::Player { player: player.m_entityId.get(), world, name });
 }
 
-// the next login gets a new entity id
+// next login get new entity id
 pub fn loggedOut(player: &Rc<Entity>)
 {
     if active()
@@ -399,7 +399,7 @@ pub fn modAsset(path: &str) -> Option<Vec<u8>>
     game::resources::read(&game::resources::Location::new(namespace, file))
 }
 
-// must run before the sheets reload
+// must run before sheets reload
 pub fn reloadAssets()
 {
     crate::lifecycle::loadSprites();

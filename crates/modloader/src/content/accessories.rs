@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-// loader namespace is reserved
+// loader namespace reserved
 const OWNER: &str = "loader:accessories";
 // whole stacks from api 2.6 on
 const WHOLE_OWNER: &str = "loader:accessories_whole";
@@ -98,12 +98,12 @@ fn renamed(kept: Kept) -> Kept
     Kept { m_slot: crate::remap::rename(&kept.m_slot), m_whole: whole }
 }
 
-// unknown slots keep their item
+// unknown slots keep item
 fn store(entity: &Rc<Entity>, kept: &[Kept])
 {
     crate::entities::publishSynced(entity, WHOLE_OWNER, mod_protocol::wire::encode(&kept));
 
-    // old rows go once the new ones exist
+    // old rows go once new ones exist
     if !crate::entities::synced(entity, OWNER).is_empty()
     {
         crate::entities::publishSynced(entity, OWNER, Vec::new());
@@ -160,7 +160,7 @@ fn accepts(slot: &Identifier, whole: &WholeStack) -> Result<(), String>
     Ok(())
 }
 
-// same item changes in place and keeps components
+// same item change in place and keep components
 pub fn set(entity: &Rc<Entity>, slot: &Identifier, stack: Option<&StackData>) -> Result<(), String>
 {
     let Some(data) = stack
@@ -205,7 +205,7 @@ pub fn swap(player: &Rc<Entity>, slot: &Identifier) -> Result<bool, String>
         return Ok(false);
     }
 
-    // must come before anything moves
+    // must come before anything move
     let taken: Option<Rc<ItemStack>> = wornWhole(player, slot)?.map(|whole| fromWhole(&whole)).transpose()?;
     setWhole(player, slot, cursor)?;
     inventory.setItemStack(taken);

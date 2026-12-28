@@ -9,13 +9,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 const SEARCH: &str = "ytsearch5:";
-// stereo aac that needs no ffmpeg
+// stereo aac need no ffmpeg
 const FORMATS: &str = "140/bestaudio[acodec^=mp4a.40.2][audio_channels<=2]";
 const ENOUGH_DOWNLOADED: i32 = 101;
-// locked sites often still give a title
+// locked sites often still give title
 const YT_DLP_FAILED: &str = "yt-dlp failed: ";
 const NAME_TEMPLATE: &str = "%(artist,uploader|)s %(track,title)s";
-// the generic extractor would fetch any page
+// generic extractor would fetch any page
 const EXTRACTORS: &str = "default,-generic";
 
 const WORK_PREFIX: &str = ".import-";
@@ -287,7 +287,7 @@ fn target(program: &Path, work: &Path, text: &str, control: &Control) -> Result<
         return Ok(format!("{SEARCH}{text}"));
     }
 
-    // must stay off the game thread
+    // must stay off game thread
     super::page::check(text)?;
 
     if super::page::youtube(text)
@@ -325,7 +325,7 @@ fn named(program: &Path, work: &Path, link: &str, control: &Control) -> Result<S
     Ok(name)
 }
 
-// youtube refuses a download now and then
+// youtube refuse download now and then
 fn retried(
     program: &Path,
     work: &Path,
@@ -354,7 +354,7 @@ fn retried(
     }
 }
 
-// title and length then the file path
+// title and length then file path
 fn download(
     program: &Path,
     work: &Path,
@@ -387,7 +387,7 @@ fn download(
     Ok((title.trim().to_owned(), seconds, PathBuf::from(path.trim())))
 }
 
-// a full pipe would stall the helper
+// full pipe would stall helper
 fn output(command: &mut Command, work: &Path, control: &Control) -> Result<String, String>
 {
     let stdout: PathBuf = work.join(STDOUT);

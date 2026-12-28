@@ -18,7 +18,7 @@ const LIST_BUFFER_SIZE: i32 = 1024;
 const COLOR_DIGITS: &str = "0123456789abcdef";
 const ITALIC_CODE: u16 = b'o' as u16;
 const STYLE_LISTS: i32 = 2;
-// tops lean right and bottoms left
+// top lean right and bottom left
 const ITALIC_SLANT: f32 = -0.25;
 const ITALIC_SHIFT: f32 = 1.0;
 
@@ -37,7 +37,7 @@ fn hasVisible(text: &[u16]) -> bool { text.iter().any(|&unit| unit > b' ' as u16
 
 fn concat(parts: &[&[u16]]) -> Vec<u16> { parts.concat() }
 
-// column major with 12 as the offset
+// column major with 12 as offset
 fn shearList(list: i32, slant: f32, shift: f32)
 {
     let matrix: FloatBuffer = GLAllocation::createDirectFloatBuffer(16);
@@ -66,7 +66,7 @@ impl FontRenderer
 {
     pub fn new(options: &GameSettings, fontPath: &str, textureManager: &RenderEngine) -> Self
     {
-        // widths always come from the jar font
+        // widths always come from jar font
         let mut stream: Option<ByteArrayInputStream> =
             game::resources::readJar(fontPath).map(ByteArrayInputStream::new);
         let bufferedimage: BufferedImage = match ImageIO::read(stream.as_mut())

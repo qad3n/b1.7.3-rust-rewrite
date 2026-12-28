@@ -121,7 +121,7 @@ pub fn fire(event: GameEvent<'_>) -> bool
     };
     let canceled: bool = dispatch(event);
 
-    // listeners must run before the loader's cleanup
+    // listeners must run before loader cleanup
     if let Some(entity) = removing
     {
         crate::entities::removed(&entity);

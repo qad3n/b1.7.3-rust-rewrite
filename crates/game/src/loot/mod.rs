@@ -14,13 +14,13 @@ pub struct LootEntry
     pub m_min: i32,
     pub m_max: i32,
     pub m_chance: f32,
-    // blocks ignore this
+    // ignored for blocks
     pub m_player: bool,
-    // entities ignore this
+    // ignored for entities
     pub m_blockMeta: Option<i32>,
 }
 
-// no item drops nothing
+// no item drop nothing
 #[derive(Clone, PartialEq, Debug)]
 pub struct PoolEntry
 {
@@ -124,7 +124,7 @@ pub fn clear()
     ENTITIES.with(|tables| tables.borrow_mut().clear());
 }
 
-// failed conditions never touch the random
+// failed conditions never touch random
 pub fn roll(table: &LootTable, random: &Random, context: &LootContext) -> Vec<Rc<ItemStack>>
 {
     let mut stacks: Vec<Rc<ItemStack>> = Vec::new();
@@ -163,7 +163,7 @@ fn between(random: &Random, min: i32, max: i32) -> i32
 
 fn rollPool(pool: &LootPool, random: &Random, context: &LootContext, stacks: &mut Vec<Rc<ItemStack>>)
 {
-    // runs each mod condition once per pool
+    // run each mod condition once per pool
     let allowed: Vec<&PoolEntry> = pool
         .m_entries
         .iter()

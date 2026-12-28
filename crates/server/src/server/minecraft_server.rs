@@ -206,7 +206,7 @@ impl MinecraftServer
         }
         let storage: SaveConverterMcRegion = SaveConverterMcRegion::new(Path::new("."));
         let levelName: String = self.propertyManager().getStringProperty("level-name", "world");
-        // backup comes before the loader touches the world
+        // backup come before loader touch world
         Self::convert(&storage, &levelName);
         // must run before trackers and player managers exist
         modloader::remap::preload(Path::new(&levelName));
@@ -286,7 +286,7 @@ impl MinecraftServer
             };
             self.m_worldMngr.update(|worlds| worlds.as_mut().orNpe()[i] = Some(Rc::clone(&world)));
             debug!("Created world for dimension {dimension}");
-            // must run before the start region loads
+            // must run before start region load
             modloader::play::worldLoaded(&world);
             world.addWorldAccess(Rc::new(WorldManager::new(&this, &world)));
             world.m_difficultySetting.set(
@@ -537,7 +537,7 @@ impl MinecraftServer
             {
                 let worldserver: Rc<World> = self.worldMngr()[k].clone();
 
-                // clients run their own clock between updates
+                // clients run own clock between updates
                 let stopped: bool = !worldserver.rule(GameRule::ADVANCE_TIME);
                 if self.m_deathTime.get() % 20 == 0 || stopped
                 {
@@ -622,7 +622,7 @@ impl MinecraftServer
 
         let result: Result<(), Throwable> = throwable::catchThrowable(&throwable::EXCEPTION, || {
             let minecraftserver: Rc<Self> = Self::new();
-            // awt gui is not ported
+            // awt gui not ported
             minecraftserver.run();
         });
         if let Err(exception) = result

@@ -28,7 +28,7 @@ pub enum Message
     Ke1(Vec<u8>),
     Ke2(Vec<u8>),
     Ke3(Vec<u8>),
-    // sender encrypts everything after this message
+    // sender encrypt everything after message
     Secure,
     Result(String),
 }

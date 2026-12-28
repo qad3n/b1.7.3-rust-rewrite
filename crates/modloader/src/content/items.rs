@@ -37,7 +37,7 @@ pub fn toolOf(item: &Rc<Item>) -> Option<(ToolClass, i32)>
     Some((class, materialOf(item)?.getHarvestLevel()))
 }
 
-// vanilla swords are not ItemTool
+// vanilla swords skip ItemTool
 pub fn materialOf(item: &Item) -> Option<EnumToolMaterial>
 {
     if let Some(tool) = item.tryExt::<ToolExt>()

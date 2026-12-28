@@ -77,7 +77,7 @@ impl Hashtable
     }
 }
 
-// decodes like java 6 Properties.load
+// decode like java 6 Properties.load
 #[derive(Default)]
 pub struct Properties
 {

@@ -13,7 +13,7 @@ pub enum Atlas
     Particles,
 }
 
-// placeholder or transparent slots in the b1.7.3 pngs
+// placeholder or transparent slots in b1.7.3 pngs
 const TERRAIN_FREE: [i32; 85] = [
     30, 54, 76, 77, 78, 85, 100, 101, 111, 125, 126, 127, 136, 137, 138, 139, 141, 142, 143, 148, 153, 154, 155, 156,
     157, 158, 159, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189,
@@ -33,7 +33,7 @@ const ITEMS_FREE: [i32; 120] = [
 pub const TERRAIN_PATH: &str = "/terrain.png";
 pub const ITEMS_PATH: &str = "/gui/items.png";
 pub const PARTICLES_PATH: &str = "/particles.png";
-// beta draws only the top half
+// beta draw only top half
 const PARTICLES_FIRST_FREE: i32 = 128;
 const SHEET_TILES: i32 = 16;
 pub(crate) const VANILLA_TILES: i32 = 256;
@@ -103,7 +103,7 @@ struct State
     m_sprites: BTreeMap<(Atlas, Identifier), Sprite>,
     m_tiles: BTreeMap<Atlas, i32>,
     m_ticks: u32,
-    // painted once their source is in the sheet
+    // painted once source sit in sheet
     m_slices: BTreeMap<(Atlas, Identifier), Slice>,
     m_painted: Vec<(Atlas, i32, u32, Vec<i32>)>,
 }
@@ -372,7 +372,7 @@ fn sourceSlot(state: &State, atlas: Atlas, source: &Identifier) -> Option<i32>
     state.m_slots.get(&(atlas, source.clone())).copied()
 }
 
-// sources must already be in the sheet
+// sources must already be in sheet
 fn paintSlices(atlas: Atlas, image: &BufferedImage, tile: i32)
 {
     STATE.with(|state| {

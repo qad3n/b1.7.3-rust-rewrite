@@ -17,7 +17,7 @@ mod buttons
 // down up north south west east
 const FACES: [[f64; 3]; 6] =
     [[0.0, -1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0], [0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
-// just inside the face
+// just inside face
 const FACE_INSET: f64 = 0.9;
 const MIDDLE: f64 = 0.5;
 
@@ -171,7 +171,7 @@ fn hold(mc: &Minecraft, button: i32, ticks: &str) -> String
         return format!("hold takes ticks: {ticks}");
     };
 
-    // an offscreen window never takes focus
+    // offscreen window never take focus
     mc.m_inGameHasFocus.set(true);
     mc.m_leftClickCounter.set(0);
 
@@ -240,7 +240,7 @@ fn hover(mc: &Minecraft, x: &str, y: &str) -> String
     let (width, height): (i32, i32) = (screen.m_width.get(), screen.m_height.get());
     let (pixelsWide, pixelsHigh): (i32, i32) = (mc.m_displayWidth.get(), mc.m_displayHeight.get());
 
-    // middle of the gui pixel
+    // middle of gui pixel
     let pixelX: i32 = (x * pixelsWide + pixelsWide / 2) / width;
     let pixelY: i32 = ((height - 1 - y) * pixelsHigh + pixelsHigh / 2) / height;
     Mouse::place(pixelX, pixelY);

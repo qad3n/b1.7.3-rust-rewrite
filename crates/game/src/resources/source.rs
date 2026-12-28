@@ -41,7 +41,7 @@ impl Source
             {
                 let entry: zip::read::ZipFile<'_, File> = archive.by_name(name).ok()?;
                 let mut bytes: Vec<u8> = Vec::new();
-                // the declared size is not trusted
+                // declared size not trusted
                 entry.take(ENTRY_LIMIT + 1).read_to_end(&mut bytes).ok()?;
 
                 if bytes.len() as u64 > ENTRY_LIMIT
@@ -66,7 +66,7 @@ impl Source
         }
     }
 
-    // sorted for the same order on both sides
+    // sorted for same order on both sides
     pub fn list(&self, prefix: &str) -> Vec<String>
     {
         let mut names: Vec<String> = match self

@@ -171,7 +171,7 @@ fn instantiate(runtime: &mut ModRuntime, paths: &LoaderPaths) -> Result<(), Stri
     Ok(())
 }
 
-// the lowest free id never moves back
+// lowest free id never move back
 fn allocate(
     first: i32,
     limit: i32,
@@ -196,7 +196,7 @@ fn allocate(
     }
 }
 
-// fails mods that overflow and starts over
+// fail overflowing mods and start over
 fn freezeRegistries() -> bool
 {
     let mut failed: bool = false;
@@ -232,7 +232,7 @@ fn freezeAll(registries: &mut Registries) -> Vec<(&'static str, String)>
         registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
     let mut unplaced: Vec<(&'static str, String)> = Vec::new();
 
-    // must not land on a vanilla item id
+    // must not land on vanilla item id
     let blocks: Vec<Identifier> = registries.m_blocks.freeze(fresh("block", |id| vanillaItems.contains(&id)));
     unplaced.extend(owners(&registries.m_blocks, blocks));
 
@@ -356,7 +356,7 @@ fn buildRegistered()
         }
     }
 
-    // containers link once every item exists
+    // containers link once every item exist
     for (row, owner) in &items
     {
         if let Err(reason) = content::items::link(row)
@@ -539,7 +539,7 @@ pub(crate) fn loadSprites()
 
     let problems: Vec<String> =
         atlas::loadSprites(&|id: &Identifier| game::resources::read(&sprite(id)), &|id: &Identifier| {
-            // must sit at or above the png's pack
+            // must sit at or above png pack
             let meta: Location = Location::new(id.namespace(), &format!("textures/{}.png.mcmeta", id.path()));
             let current: bool = game::resources::owner(&meta) >= game::resources::owner(&sprite(id));
             game::resources::read(&meta).filter(|_| current).and_then(|bytes| String::from_utf8(bytes).ok())
@@ -590,7 +590,7 @@ fn registryCounts() -> String
     })
 }
 
-// loader without mods that keeps mod content
+// loader without mods keep mod content
 pub fn keep()
 {
     let Some(paths) = crate::paths()
@@ -615,7 +615,7 @@ fn start(paths: &LoaderPaths)
 {
     let started: Instant = Instant::now();
 
-    // a second start finds the same files
+    // second start find same files
     state::clearProblems();
 
     log::info(log::LOADER, &format!("loading mods from {}", paths.m_mods.display()));
@@ -698,7 +698,7 @@ fn start(paths: &LoaderPaths)
             state::problem(runtime.id(), &runtime.m_file, &reason);
         }
 
-        // must come before the mod's data loads
+        // must come before mod data load
         if let Err(reason) = instantiate(runtime, paths)
         {
             runtime.fail(reason);

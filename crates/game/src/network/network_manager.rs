@@ -84,7 +84,7 @@ impl Inbox
 
 fn wireSize(packet: &dyn Packet) -> usize { packet.getPacketSize().max(0) as usize + 1 }
 
-// none of these acts as the player
+// none may act as player
 fn plaintextAllowed(packet: &dyn Packet) -> bool
 {
     packet::matches::<Packet0KeepAlive>(packet) || packet::matches::<Packet255KickDisconnect>(packet)
@@ -274,7 +274,7 @@ struct Shared
     m_seal: Slot<auth::Sealer>,
     m_armedOpen: Mutex<Option<auth::Opener>>,
     m_armedSeal: Mutex<Option<auth::Sealer>>,
-    // stream slots stay locked during blocking reads
+    // stream slots stay locked during blocking read
     m_readSecure: AtomicBool,
     m_writeSecure: AtomicBool,
 }
@@ -345,7 +345,7 @@ impl Shared
 
             if Packet250ModPayload::secureMarker(packet)
             {
-                // everything after the marker is sealed
+                // everything after marker sealed
                 output.flush()?;
 
                 let sealer: auth::Sealer =
@@ -412,7 +412,7 @@ impl Shared
                 TOTAL_READ_SIZE[packet.getPacketId() as usize].fetch_add(packet.getPacketSize() + 1, Ordering::Relaxed);
 
                 let size: usize = wireSize(packet.as_ref());
-                // armSecure holds this lock too
+                // armSecure hold lock too
                 let mut inbox: std::sync::MutexGuard<'_, Inbox> = lock(&self.m_readPackets);
 
                 if Packet250ModPayload::secureMarker(packet.as_ref())
@@ -428,7 +428,7 @@ impl Shared
                     return Err(ioError(&IO, "plaintext packet after auth"));
                 }
 
-                // vanilla queues input without limit
+                // vanilla queue input without limit
                 if self.m_isServerHandler && inbox.full(size)
                 {
                     return Err(ioError(&IO, "read queue overflow"));
@@ -496,7 +496,7 @@ impl Shared
         self.m_isTerminating.store(true, Ordering::Relaxed);
         *lock(&self.m_terminationReason) = JString::from(reason);
         *lock(&self.m_disconnectReasonArgs) = args;
-        // consumes the name of java's killer thread
+        // consume name of java killer thread
         jvm::thread::nextName();
         self.m_isRunning.store(false, Ordering::Relaxed);
 
@@ -690,7 +690,7 @@ impl NetworkManager
                 break;
             }
 
-            // drops packets queued behind a shutdown
+            // drop packets queued behind shutdown
             if shared.m_isTerminating.load(Ordering::Relaxed)
             {
                 lock(&shared.m_readPackets).clear();
@@ -725,7 +725,7 @@ impl NetworkManager
 
     pub fn peerTag(&self) -> String { self.remoteIp().map_or_else(|| String::from("unknown peer"), auth::tag) }
 
-    // false when unsafe plaintext was already queued
+    // false when unsafe plaintext already queued
     pub fn armSecure(&self, keys: auth::Keys) -> bool
     {
         let mut inbox: std::sync::MutexGuard<'_, Inbox> = lock(&self.m_shared.m_readPackets);

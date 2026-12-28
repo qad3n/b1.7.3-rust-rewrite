@@ -2,7 +2,7 @@ const NIBBLE: i32 = 0xF;
 const NIBBLE_BITS: usize = 4;
 const BYTE_BITS: i32 = 8;
 
-// a nibble per cell until ids pass 4095
+// nibble per cell until ids pass 4095
 #[derive(Clone, Default, PartialEq)]
 pub enum High
 {

@@ -20,7 +20,7 @@ fn hashFile(path: &Path) -> std::io::Result<String>
 
 pub fn hex(bytes: &[u8]) -> String { bytes.iter().map(|byte| format!("{byte:02x}")).collect() }
 
-// only manifest and wasm are hashed
+// only manifest and wasm hashed
 fn hashFolder(path: &Path) -> String
 {
     let mut hasher: Sha256 = Sha256::new();

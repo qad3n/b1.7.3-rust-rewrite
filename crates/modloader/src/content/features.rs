@@ -15,7 +15,7 @@ const CONFIG_FILE: &str = "loader.toml";
 mod chunk
 {
     pub const SIZE: i32 = 16;
-    // half a chunk over into loaded neighbours
+    // half chunk over into loaded neighbours
     pub const EDGE: i32 = 8;
 }
 
@@ -654,7 +654,7 @@ impl Tree<'_>
                 for leafZ in z - radius..=z + radius
                 {
                     let corner: bool = (leafX - x).abs() == radius && (leafZ - z).abs() == radius;
-                    // beta draws even for skipped top corners
+                    // beta draw even for skipped top corners
                     if corner && (random.nextIntBounded(2) == 0 || fromTop == 0)
                     {
                         continue;

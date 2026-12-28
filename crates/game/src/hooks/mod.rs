@@ -186,7 +186,7 @@ pub trait LoaderHooks
 {
     fn component(&self, _component: Component, _block: i32) -> Option<bool> { None }
 
-    // true when a listener canceled the event
+    // true when listener canceled event
     fn fire(&self, _event: GameEvent<'_>) -> bool { false }
 
     fn fuel(&self, _stack: &Rc<ItemStack>) -> Option<i32> { None }
@@ -199,7 +199,7 @@ pub trait LoaderHooks
 
     fn populate(&self, _world: &Rc<World>, _chunkX: i32, _chunkZ: i32) {}
 
-    // corners are inclusive
+    // corners inclusive
     fn structure(&self, _world: &Rc<World>, _key: &str, _min: [i32; 3], _max: [i32; 3]) {}
 
     fn translate(&self, _key: &str) -> Option<String> { None }
@@ -214,7 +214,7 @@ pub trait LoaderHooks
 
     fn reserveEntityIds(&self) {}
 
-    // nothing kept for the id may remain
+    // nothing kept for id may remain
     fn entityIdReused(&self, _id: i32) {}
 
     fn ownsSpawns(&self, _world: &World) -> bool { false }
@@ -248,14 +248,14 @@ pub trait LoaderHooks
 
     fn itemName(&self, _item: i32) -> Option<String> { None }
 
-    // false in a vanilla world
+    // false in vanilla world
     fn savesNames(&self) -> bool { false }
 
     fn itemByName(&self, _name: &str) -> Option<i32> { None }
 
     fn blockName(&self, _block: i32, _meta: i32) -> Option<(String, Vec<(String, String)>)> { None }
 
-    // block and meta are the stored fallback
+    // block and meta stored as fallback
     fn blockByName(&self, _name: &str, _properties: &[(String, String)], _block: i32, _meta: i32)
     -> Option<(i32, i32)>
     {
@@ -272,7 +272,7 @@ pub trait LoaderHooks
 
     fn overworldBiomes(&self) -> bool { false }
 
-    // none keeps the beta biome
+    // none keep beta biome
     fn overworldBiome(&self, _temperature: f64, _downfall: f64) -> Option<Rc<crate::worldgen::BiomeGenBase>> { None }
 }
 
@@ -433,7 +433,7 @@ pub fn itemByName(nbt: &NBTTagCompound) -> Option<i32>
 
 pub fn savesBlockNames() -> bool { active().is_some_and(|hooks| hooks.savesNames()) }
 
-// applies to the next constructed object only
+// apply to next constructed object only
 macro_rules! class_override {
     ($slot:ident, $with:ident, $take:ident, $class:ty) => {
         thread_local! {

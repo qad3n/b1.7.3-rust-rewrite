@@ -20,7 +20,7 @@ impl From<RegistryKind> for Scope
 
 impl Scope
 {
-    // a mod registry is @<owner>:<name>
+    // mod registry = @<owner>:<name>
     fn word(&self) -> String
     {
         match self
@@ -209,7 +209,7 @@ fn biomeName(id: &Identifier) -> Option<String>
     crate::dimensions::biomes().into_iter().find(|biome| biome.m_id == *id).map(|biome| biome.m_spec.name)
 }
 
-// only meaningful after a content build
+// only meaningful after content build
 pub fn report()
 {
     let mut problems: Vec<String> = Vec::new();
@@ -293,7 +293,7 @@ pub fn restoreLocal()
     }
 }
 
-// required when any path to it is
+// required when any path required
 fn resolved(registry: &Scope, tag: &Identifier, problems: &mut Vec<String>) -> BTreeMap<Identifier, bool>
 {
     TAGS.with(|tags| {

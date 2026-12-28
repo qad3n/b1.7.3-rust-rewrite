@@ -59,7 +59,7 @@ fn applyFullscreen(window: &mut Window, fullscreen: bool) -> Result<(), LWJGLExc
     window.set_fullscreen(kind).map_err(sdlError)
 }
 
-// drivers may refuse the interval
+// drivers may refuse interval
 fn applyVSync(video: &sdl2::VideoSubsystem, vsync: bool)
 {
     let interval: SwapInterval = if vsync
@@ -335,7 +335,7 @@ impl Display
         }
     }
 
-    // reading clears the request
+    // reading clear request
     pub fn isCloseRequested() -> bool
     {
         STATE.with(|state| std::mem::replace(&mut state.borrow_mut().m_closeRequested, false))

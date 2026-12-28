@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 pub(crate) fn readTile(path: &str, x: i32, y: i32, pixels: &mut [i32]) -> IoResult<()>
 {
-    // beta ignores the texture pack here
+    // beta ignore texture pack here
     let mut stream: Option<ByteArrayInputStream> = game::resources::readJar(path).map(ByteArrayInputStream::new);
     let image: BufferedImage = ImageIO::read(stream.as_mut())?.orNpe();
     image.getRGBRegion(x, y, 16, 16, pixels, 0, 16);

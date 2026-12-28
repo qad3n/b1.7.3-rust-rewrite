@@ -6,7 +6,7 @@ const NAME: &str = "yt-dlp";
 const RELEASES: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
 const SUMS: &str = "SHA2-256SUMS";
 const DIR: &str = "tools";
-// an old yt-dlp stops working
+// old yt-dlp stop working
 const REFRESH: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -24,7 +24,7 @@ struct Build
     m_file: &'static str,
 }
 
-// opens no console window on windows
+// open no console window on windows
 pub fn command(program: &Path) -> Command
 {
     #[allow(unused_mut)]

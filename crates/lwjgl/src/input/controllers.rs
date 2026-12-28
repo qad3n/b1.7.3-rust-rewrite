@@ -1,6 +1,6 @@
 use crate::LWJGLException;
 
-// joysticks are ignored
+// joysticks ignored
 pub struct Controllers;
 
 impl Controllers

@@ -28,7 +28,7 @@ pub struct ModModel
     m_base: ModelBaseFields,
     m_parts: Vec<Part>,
     m_pose: RefCell<Pose>,
-    // later draws are hurt and color overlays
+    // later draws add hurt and color overlays
     m_draws: Cell<u32>,
     m_held: RefCell<Vec<(u16, StackData)>>,
 }
@@ -125,7 +125,7 @@ impl ModModel
         GL11::glPopMatrix();
     }
 
-    // a posed child draws with its parent
+    // posed child draw with parent
     fn place(&self, index: usize, rotation: [f32; 3], pivot: [f32; 3], scale: f32)
     {
         let Some(part) = self.m_parts.get(index)
@@ -330,7 +330,7 @@ impl ModelBase for ModModel
 
 fn lerp(previous: f32, current: f32, tickDelta: f32) -> f32 { previous + (current - previous) * tickDelta }
 
-// the pose callback runs before RenderLiving computes these
+// pose callback run before RenderLiving
 fn poseInput(entity: &Rc<Entity>, tickDelta: f32) -> PoseInput
 {
     let fields: &entity_living::LivingFields = entity_living::fields(entity);

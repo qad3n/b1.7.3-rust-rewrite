@@ -65,7 +65,7 @@ pub const BLOCK_TEMPLATES: [BlockTemplate; 32] = [
     BlockTemplate { m_name: "tnt", m_create: |id, sprite, _| blocks::block_tnt::create(id, sprite) },
     BlockTemplate { m_name: "portal", m_create: |id, sprite, _| blocks::block_portal::create(id, sprite) },
     BlockTemplate { m_name: "bed", m_create: |id, _, _| blocks::block_bed::create(id) },
-    // iron doors open by redstone alone
+    // iron doors open by redstone only
     BlockTemplate { m_name: "door", m_create: |id, _, material| blocks::block_door::create(id, material) },
     BlockTemplate { m_name: "flowing_fluid", m_create: |id, _, material| blocks::block_flowing::create(id, material) },
     BlockTemplate { m_name: "still_fluid", m_create: |id, _, material| blocks::block_stationary::create(id, material) },
@@ -81,7 +81,7 @@ fn fancyLeaves(id: i32, sprite: i32) -> Rc<Block>
 pub struct ItemTemplate
 {
     pub m_name: &'static str,
-    // takes the numeric id minus 256
+    // take numeric id minus 256
     pub m_create: fn(id: i32, spec: &ItemSpec) -> Rc<Item>,
 }
 
@@ -128,7 +128,7 @@ pub const ITEM_TEMPLATES: [ItemTemplate; 12] = [
         m_name: "record_13",
         m_create: |id, spec| items::item_record::create(id, spec.record.as_ref().map_or("13", |record| &record.sound)),
     },
-    // items.rs swaps in the mod fluid's block
+    // items.rs swap in mod fluid block
     ItemTemplate { m_name: "water_bucket", m_create: |id, _| items::item_bucket::create(id, Block::WATER_MOVING) },
 ];
 

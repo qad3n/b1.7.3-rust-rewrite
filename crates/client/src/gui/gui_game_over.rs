@@ -54,7 +54,7 @@ pub const GUI_GAME_OVER: GuiScreenClass = GuiScreenClass {
         (GUI_SCREEN.drawScreen)(this, mouseX, mouseY, tickDelta);
     },
 
-    // server drops clients silent for 30 seconds
+    // server drop clients silent for 30 seconds
     updateScreen: |this| {
         let mc: Rc<Minecraft> = this.mc();
         if mc.isMultiplayerWorld()

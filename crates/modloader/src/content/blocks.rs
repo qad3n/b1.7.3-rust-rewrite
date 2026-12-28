@@ -192,7 +192,7 @@ pub fn setItemModel(id: Identifier, model: ItemModelSpec)
     ITEM_MODELS.with(|models| models.borrow_mut().insert(id, Rc::new(model)));
 }
 
-// ids move on remaps
+// remaps move ids
 pub fn itemModel(blockId: i32) -> Option<Rc<ItemModelSpec>>
 {
     let id: Identifier =

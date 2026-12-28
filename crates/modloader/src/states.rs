@@ -5,7 +5,7 @@ use mod_protocol::spec::{BlockStatesSpec, PropertySpec, StateVariantSpec};
 use std::cell::{RefCell, RefMut};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-// each block id carries 16 states
+// each block id carry 16 states
 pub mod pages
 {
     pub const STATES_PER_ID: usize = 16;
@@ -13,7 +13,7 @@ pub mod pages
     pub const MARKER: &str = "/state_page_";
 }
 
-// state 0 is the default state
+// state 0 = default state
 #[derive(Clone)]
 pub struct StateTable
 {
@@ -73,7 +73,7 @@ impl StateTable
 
     pub fn pages(&self) -> usize { self.count().div_ceil(pages::STATES_PER_ID) }
 
-    // last property changes fastest and unknowns use default
+    // last property fastest and unknowns use default
     pub fn index(&self, values: &BTreeMap<String, String>) -> usize
     {
         self.m_properties.iter().fold(0, |index, property| {
@@ -161,7 +161,7 @@ fn pageId(block: &Identifier, page: usize) -> Option<Identifier>
     Identifier::new(block.namespace(), &format!("{}{}{page}", block.path(), pages::MARKER)).ok()
 }
 
-// must run before the registries freeze
+// must run before registries freeze
 pub fn registerPages() -> Vec<(String, String)>
 {
     let tables: Vec<(Identifier, usize)> =
@@ -286,7 +286,7 @@ pub fn stateAt(numeric: i32, meta: i32) -> Option<(Identifier, usize)>
         let state: std::cell::Ref<crate::states::State> = state.borrow();
         let (block, page): (Identifier, usize) = state.m_pages.get(&numeric).cloned()?;
         let index: usize = page * pages::STATES_PER_ID + (meta as usize & (pages::STATES_PER_ID - 1));
-        // metadata past the named states stays raw
+        // metadata past named states stay raw
         (index < state.m_tables.get(&block)?.count()).then_some((block, index))
     })
 }

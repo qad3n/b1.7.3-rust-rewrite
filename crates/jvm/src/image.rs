@@ -207,7 +207,7 @@ impl Graphics<'_>
         }
     }
 
-    // draws nothing without fonts
+    // draw nothing without fonts
     pub fn drawString(&self, _text: &str, _x: i32, _y: i32) {}
 
     pub fn drawImage(&self, image: &BufferedImage, x: i32, y: i32) -> bool
@@ -245,7 +245,7 @@ pub struct ImageIO;
 
 impl ImageIO
 {
-    // null when no reader takes the stream
+    // null when no reader take stream
     pub fn read<S: InputStream>(input: Option<&mut S>) -> IoResult<Option<BufferedImage>>
     {
         let Some(input) = input

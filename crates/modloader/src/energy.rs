@@ -69,14 +69,14 @@ fn report(from: &Identifier, to: &Identifier)
     crate::log::warn("loader", &format!("energy {from} cannot power a block taking {to}: {known}"));
 }
 
-// rounds down
+// round down
 pub fn convert(amount: i64, from: &Identifier, to: &Identifier) -> Option<i64>
 {
     let (fromWorth, toWorth): (i64, i64) = rates(from, to)?;
     Some(amount.saturating_mul(fromWorth) / toWorth)
 }
 
-// rounds up
+// round up
 pub fn cost(taken: i64, from: &Identifier, to: &Identifier) -> Option<i64>
 {
     let (fromWorth, toWorth): (i64, i64) = rates(from, to)?;
@@ -134,7 +134,7 @@ fn setStored(world: &World, pos: BlockPos, amount: i64) -> Result<(), String>
     crate::attach::store(crate::log::LOADER, holder(world, pos), &storedName(), Some(amount.to_le_bytes().to_vec()))
 }
 
-// faces outside the six skip the mask
+// faces outside six skip mask
 fn open(mask: u8, face: i32) -> bool { !(0..FACES).contains(&face) || mask & (1 << face) != 0 }
 
 pub fn kept(world: &World, pos: BlockPos) -> bool { buffer(world, pos).is_some() }

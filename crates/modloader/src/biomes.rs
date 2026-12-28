@@ -256,7 +256,7 @@ pub fn manager(
         .collect();
     let biomes: Vec<Rc<BiomeGenBase>> = ids.iter().map(makeBiome).collect();
     let (temperature, rainfall): (f64, f64) = climates[0];
-    // must be patched before anything shares it
+    // must be patched before sharing
     let mut manager: Rc<WorldChunkManager> = WorldChunkManager::newHell(Rc::clone(&biomes[0]), temperature, rainfall);
     Rc::get_mut(&mut manager).expect("a new chunk manager has one owner").m_class = &MOD_BIOME_SOURCE;
 
@@ -403,7 +403,7 @@ pub fn save(world: &World)
 
 pub fn reset() { OVERRIDES.with(|overrides| overrides.borrow_mut().clear()); }
 
-// must run when its world goes away
+// must run when world go away
 pub fn forget(manager: &WorldChunkManager) { SOURCES.with(|sources| sources.borrow_mut().remove(&key(manager))); }
 
 struct Placed
@@ -454,7 +454,7 @@ fn placed() -> Rc<Vec<Placed>>
     list
 }
 
-// blocks are found by name here
+// blocks found by name here
 pub(crate) fn surface(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     let list: Rc<Vec<Placed>> = placed();
@@ -502,7 +502,7 @@ pub(crate) fn surface(world: &Rc<World>, chunkX: i32, chunkZ: i32)
         }
     }
 
-    // the light map was already finished
+    // light map already finished
     if swapped
     {
         chunk.populateHeightMap();

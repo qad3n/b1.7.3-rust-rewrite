@@ -64,7 +64,7 @@ pub fn accepts(world: &Rc<World>, x: i32, y: i32, z: i32, slot: i32, stack: &Rc<
     }
 }
 
-// returns how many are left over
+// return how many left over
 pub fn insert(world: &Rc<World>, x: i32, y: i32, z: i32, face: i32, stack: &Rc<ItemStack>, simulate: bool) -> i32
 {
     insertWhere(world, [x, y, z], face, stack, simulate, |_| true)

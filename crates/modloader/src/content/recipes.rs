@@ -28,7 +28,7 @@ pub fn craftingName(recipe: &Rc<dyn IRecipe>) -> Option<Identifier>
     NAMES.with(|names| names.borrow().get(&address(recipe)).cloned())
 }
 
-// a later recipe for one input wins
+// later recipe for one input win
 pub fn smeltingName(input: i32) -> Option<Identifier>
 {
     SMELTED.with(|smelted| smelted.borrow().iter().rev().find(|(added, _)| *added == input).map(|(_, id)| id.clone()))
@@ -219,11 +219,11 @@ fn ingredientOf(spec: &IngredientSpec) -> Result<Ingredient, String>
     }
 }
 
-// must run before any mod recipe is added
+// must run before any mod recipe added
 pub fn removeVanilla(indices: &mut Vec<i32>)
 {
     indices.sort_unstable();
-    // a repeated index would remove a neighbour
+    // repeated index would remove neighbour
     indices.dedup();
 
     let manager: Rc<CraftingManager> = CraftingManager::getInstance();

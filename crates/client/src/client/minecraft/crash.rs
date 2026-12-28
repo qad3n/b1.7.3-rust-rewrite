@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 impl Minecraft
 {
-    // read before the crash handler leaves the world
+    // read before crash handler leave world
     pub fn crashDetails(&self) -> String
     {
         let mut text: String = String::from("-- Game --\n");

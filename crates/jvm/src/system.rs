@@ -36,5 +36,5 @@ pub fn errPrintln(line: &str)
 
 pub fn printStackTrace(throwable: &crate::throwable::Throwable) { throwable.printStackTrace(); }
 
-// prints no stack frames
+// print no stack frames
 pub fn dumpStack() { errPrintln("java.lang.Exception: Stack trace"); }

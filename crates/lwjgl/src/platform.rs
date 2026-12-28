@@ -3,19 +3,19 @@ use jvm::{debug, info};
 use sdl2::{EventPump, Sdl, VideoSubsystem};
 use std::cell::{RefCell, RefMut};
 
-// compositor rules and desktop files match this
+// match compositor rules and desktop files
 const APP_ID: &str = "beta173";
 
 const HINTS: &[Hint] = &[
     Hint { m_name: "SDL_APP_ID", m_value: APP_ID },
     Hint { m_name: "SDL_VIDEO_X11_WMCLASS", m_value: APP_ID },
     Hint { m_name: "SDL_VIDEO_WAYLAND_WMCLASS", m_value: APP_ID },
-    // window points like on other desktops
+    // window points like other desktops
     Hint { m_name: "SDL_WINDOWS_DPI_SCALING", m_value: "1" },
     Hint { m_name: "SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS", m_value: "0" },
 ];
 
-// sdl2 and sdl3 spell the hint differently
+// sdl2 and sdl3 spell hint differently
 const DRIVER_HINTS: [&str; 2] = ["SDL_VIDEODRIVER", "SDL_VIDEO_DRIVER"];
 const WAYLAND_DRIVERS: &str = "wayland,x11";
 

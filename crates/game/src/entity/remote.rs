@@ -20,7 +20,7 @@ mod correction
 
 mod placement
 {
-    // only slabs stairs and rounding lift this far
+    // only slabs stairs and rounding lift more
     pub const STEP_LIMIT: f64 = 0.6;
     // vanilla slack for received positions
     pub const BORDER: f64 = 0.03125;
@@ -106,7 +106,7 @@ impl Track
         }
     }
 
-    // arrives when the next update is due
+    // arrive when next update due
     pub fn push(&self, pose: Pose)
     {
         let (tick, stamped): (i32, bool) = stamp();
@@ -129,7 +129,7 @@ impl Track
 
     pub fn latest(&self) -> Option<Pose> { self.m_target.get() }
 
-    // vehicles and hooks coast after the target
+    // vehicles and hooks coast after target
     pub fn playing(&self) -> bool { self.m_target.get().is_some() && self.m_steps.get() > 0 }
 
     pub fn next(&self, this: &Entity) -> Option<Pose> { self.advance(Pose::of(this)) }
@@ -253,7 +253,7 @@ pub fn follow(this: &Rc<Entity>, pose: &Pose)
         return;
     }
 
-    // the server position wins once free
+    // server position win once free
     let world: Rc<World> = this.world();
     let target: Rc<AxisAlignedBB> =
         this.m_boundingBox.getOffsetBoundingBox(x - this.posX(), y - this.posY(), z - this.posZ());

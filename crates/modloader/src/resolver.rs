@@ -46,7 +46,7 @@ struct Resolver<'a>
     m_candidates: &'a [Candidate],
     m_physical: SideSpec,
     m_problems: Vec<Problem>,
-    // a dependency on these adds no order
+    // dependency on these add no order
     m_otherSide: BTreeSet<usize>,
     m_unmatched: BTreeSet<(usize, String)>,
 }
@@ -127,7 +127,7 @@ impl Resolver<'_>
     }
 }
 
-// an owner wins over providers of its id
+// owner win over providers of id
 fn pickDuplicates(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>)
 {
     let mut owners: BTreeMap<String, Vec<usize>> = BTreeMap::new();
@@ -145,7 +145,7 @@ fn pickDuplicates(resolver: &mut Resolver<'_>, active: &mut BTreeSet<usize>)
 
     for (id, indices) in owners
     {
-        // an earlier group may have refused these
+        // earlier group may have refused these
         let indices: Vec<usize> = indices.into_iter().filter(|index| active.contains(index)).collect();
         if indices.len() < 2
         {
@@ -489,7 +489,7 @@ fn reaches(edges: &[&Edge], from: usize, target: usize) -> bool
     false
 }
 
-// soft hints in a cycle give way first
+// soft hints in cycle give way first
 fn sort(resolver: &mut Resolver<'_>, active: &BTreeSet<usize>) -> Vec<usize>
 {
     let all: Vec<Edge> = edges(resolver, active);

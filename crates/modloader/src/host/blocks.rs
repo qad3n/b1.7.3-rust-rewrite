@@ -3,7 +3,7 @@ use mod_protocol::abi::{BLOCKS_LIMIT, BlockPos};
 
 const META_BITS: u32 = 4;
 
-// x fastest and loads unloaded chunks
+// x fastest and load unloaded chunks
 pub(crate) fn read(world: &World, min: BlockPos, max: BlockPos) -> Result<Vec<u32>, String>
 {
     let low: BlockPos = BlockPos::new(min.x.min(max.x), min.y.min(max.y), min.z.min(max.z));

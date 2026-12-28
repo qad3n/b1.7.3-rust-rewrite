@@ -45,7 +45,7 @@ fn find(id: &Identifier) -> Option<(usize, Handle)>
     TASKS.with(|tasks| tasks.borrow().iter().find(|task| task.m_id == *id).map(|task| (task.m_mod, task.m_handler)))
 }
 
-// none skips the task
+// none skip task
 pub fn payload(id: &Identifier, player: &str) -> Option<Vec<u8>>
 {
     let (modIndex, handler) = find(id)?;

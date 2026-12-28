@@ -75,7 +75,7 @@ struct TexturePacksExt
     m_pending: RefCell<Vec<Rc<TexturePack>>>,
     m_mouse: Cell<(i32, i32)>,
     m_hover: Cell<Option<(i32, Move)>>,
-    // clicks are handled before rows draw
+    // clicks handled before rows draw
     m_lastHover: Cell<Option<(i32, Move)>>,
 }
 
@@ -203,7 +203,7 @@ fn elementClicked(slot: &Rc<GuiSlot>, index: i32)
     let step: Option<Move> = ext.m_lastHover.get().filter(|(row, _)| *row == index).map(|(_, step)| step);
     let mut pending: RefMut<Vec<Rc<TexturePack>>> = ext.m_pending.borrow_mut();
 
-    // the list shows the top pack first
+    // list show top pack first
     match (position(&pending, pack), step)
     {
         (Some(at), Some(Move::Up)) if at + 1 < pending.len() => pending.swap(at, at + 1),

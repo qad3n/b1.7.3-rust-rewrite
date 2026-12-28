@@ -219,7 +219,7 @@ impl IChunkProvider for ChunkProviderLoadOrGenerate
             };
             self.setSlot(k, Some(Rc::clone(&chunk)));
 
-            // must run after the chunk is stored
+            // must run after chunk stored
             if generated
             {
                 crate::hooks::fire(crate::hooks::GameEvent::ChunkGenerate {

@@ -1,4 +1,4 @@
-// ported from the decompiled jdk 6u26 rt.jar
+// ported from decompiled jdk 6u26 rt.jar
 
 use crate::throwable::{self, NUMBER_FORMAT};
 

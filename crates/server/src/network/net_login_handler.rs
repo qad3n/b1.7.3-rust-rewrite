@@ -43,7 +43,7 @@ pub struct NetLoginHandler
     m_ticket: RefCell<Option<Ticket>>,
 }
 
-// vanilla login window is 600 ticks
+// vanilla login window 600 ticks
 const CONFIGURATION_TIMEOUT: i32 = 6000;
 const AUTH_TIMEOUT: i32 = 2400;
 const KEEP_ALIVE_TICKS: i32 = 20;
@@ -91,7 +91,7 @@ impl NetLoginHandler
         let loginTimer: i32 = self.m_loginTimer.get();
         self.m_loginTimer.set(loginTimer + 1);
 
-        // socket read timeout is 30 seconds
+        // socket read timeout 30 seconds
         if self.m_auth.borrow().is_some() && loginTimer % KEEP_ALIVE_TICKS == 0
         {
             self.netManager().addToSendQueue(Box::new(Packet0KeepAlive::default()));
@@ -140,7 +140,7 @@ impl NetLoginHandler
         move |channel: u32, body: Vec<u8>| netManager.addToSendQueue(Box::new(Packet250ModPayload::new(channel, body)))
     }
 
-    // true when the loader holds or refused login
+    // true when loader holds or refused login
     fn configure(&self, packet: &Packet1Login) -> bool
     {
         if !modloader::play::active() || self.m_configured.get()
@@ -216,7 +216,7 @@ impl NetLoginHandler
                 )
                 .as_str(),
             ))));
-            // channels must exist before the login event
+            // channels must exist before login event
             if let Some(session) = self.m_session.borrow().as_ref()
             {
                 let handler: Weak<NetServerHandler> = Rc::downgrade(&netServerHandler);
@@ -345,7 +345,7 @@ impl NetLoginHandler
             }
         };
 
-        // read thread already switched to the session cipher
+        // read thread already switched to session cipher
         if message == Message::Secure
         {
             if !self.m_authed.get()
@@ -381,14 +381,14 @@ impl NetLoginHandler
         let name: String = handshake.name().to_string();
         let display: String = handshake.display().to_string();
         let outcome: auth::Outcome = handshake.receive(&mut service.vault(), message);
-        // finishing the login reads this cell again
+        // finishing login read cell again
         drop(current);
 
         match outcome
         {
             auth::Outcome::Send(reply) =>
             {
-                // counted before the proof
+                // counted before proof
                 if matches!(reply, Message::Ke2(_))
                 {
                     service.limiter().failed(ip, &name, Instant::now());
@@ -462,7 +462,7 @@ impl NetLoginHandler
             return;
         };
 
-        // stored casing is the identity from here
+        // stored casing identity from here
         login.m_username = Some(JString::from(display));
         self.m_username.set(login.m_username.clone());
         self.doLogin(&login);

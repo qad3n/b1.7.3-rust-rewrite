@@ -25,7 +25,7 @@ pub fn reserve(names: &[&str])
     RESERVED.with(|reserved| reserved.borrow_mut().extend(names.iter().map(|name| (*name).to_owned())));
 }
 
-// plain names go to the first mod
+// plain names go to first mod
 pub fn register(
     modIndex: usize,
     name: &str,

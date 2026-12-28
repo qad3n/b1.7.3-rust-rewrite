@@ -2,7 +2,7 @@ use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
 use std::time::Duration;
 
-// streaming services serve full pages only to browsers
+// full pages need browser user agent
 const AGENT: &str = "Mozilla/5.0";
 const SCHEMES: [&str; 2] = ["https://", "http://"];
 const LOCAL_HOST: &str = "localhost";
@@ -14,7 +14,7 @@ const NO_BREAK_SPACE: char = '\u{a0}';
 const REDIRECTS: u32 = 5;
 const FETCH_TIME: Duration = Duration::from_secs(20);
 
-// non public v4 ranges without a stable test
+// non public v4 ranges without stable test
 const HIDDEN_V4: [(Ipv4Addr, u32); 5] = [
     (Ipv4Addr::new(0, 0, 0, 0), 8),
     (Ipv4Addr::new(100, 64, 0, 0), 10),
@@ -33,7 +33,7 @@ const HIDDEN_V6: [(Ipv6Addr, u32); 8] = [
     (Ipv6Addr::new(0x64, 0xFF9B, 1, 0, 0, 0, 0, 0), 48),
     (Ipv6Addr::new(0x2002, 0, 0, 0, 0, 0, 0, 0), 16),
 ];
-// last 32 bits hold an ipv4 address
+// last 32 bits hold ipv4 address
 const NAT64: (Ipv6Addr, u32) = (Ipv6Addr::new(0x64, 0xFF9B, 0, 0, 0, 0, 0, 0), 96);
 const ENTITIES: [(&str, &str); 6] =
     [("&amp;", "&"), ("&quot;", "\""), ("&#39;", "'"), ("&#x27;", "'"), ("&lt;", "<"), ("&gt;", ">")];
@@ -67,7 +67,7 @@ fn hasScheme(link: &str, scheme: &str) -> bool
 
 pub fn check(link: &str) -> Result<(), String> { checkWith(link, &resolve) }
 
-// every address of the name must be public
+// every address of name must be public
 pub fn checkWith(link: &str, resolve: &dyn Fn(&str) -> io::Result<Vec<IpAddr>>) -> Result<(), String>
 {
     let name: String = host(link).ok_or("the link must start with https://")?;
@@ -213,7 +213,7 @@ pub fn title(link: &str) -> Result<String, String>
     let mut title: String = decoded(element(&html, "title").ok_or("the link names no song")?);
     let site: Option<String> = meta(&html, "og:site_name").map(decoded);
 
-    // sites may use a longer name here
+    // sites may use longer name here
     if let Some(site) = site
     {
         for separator in SITE_SEPARATORS

@@ -50,7 +50,7 @@ fn setAside(path: &Path, reason: &str)
     crate::state::problem(crate::log::LOADER, &name, &message);
 }
 
-// a newer loader may still read this file
+// newer loader may still read file
 fn leave(path: &Path, reason: &str)
 {
     let added: bool = UNTOUCHED.with(|files| files.borrow_mut().insert(path.to_path_buf()));
@@ -94,7 +94,7 @@ fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, Unusable>
     }
 }
 
-// none also after an unusable file
+// none also after unusable file
 pub fn loadFrom<T: DeserializeOwned>(dir: &Path, name: &str) -> Option<T>
 {
     let path: PathBuf = dir.join(name);

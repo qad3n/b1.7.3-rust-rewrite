@@ -1,7 +1,7 @@
 use crate::buffers::{BufferUtils, FloatBuffer};
 use crate::opengl::GL11;
 
-// a float literal in GLU.PI too
+// float literal in GLU.PI too
 const PI: f32 = 3.14159265358979323846;
 
 const ERROR_STRINGS: [(i32, &str); 12] = [

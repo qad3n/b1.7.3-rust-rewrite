@@ -13,7 +13,7 @@ thread_local! {
 
 pub fn pack(modId: &str) -> Option<PathBuf> { READY.with(|ready| ready.borrow().get(modId).cloned()) }
 
-// a missing download is no error
+// missing download not error
 pub fn prepare(paths: &LoaderPaths, modId: &str, source: &mut Source) -> Result<(), String>
 {
     let Some(bytes) = source.read(mod_assets::RECIPE_FILE)
@@ -38,7 +38,7 @@ pub fn prepare(paths: &LoaderPaths, modId: &str, source: &mut Source) -> Result<
     Ok(())
 }
 
-// must load before the mod's own lang
+// must load before mod own lang
 fn loadLang(modId: &str, cache: &std::path::Path)
 {
     let path: PathBuf = cache.join("assets").join(modId).join(crate::content::lang::LANG_FILE);

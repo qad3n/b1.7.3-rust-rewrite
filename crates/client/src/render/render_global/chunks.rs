@@ -35,7 +35,7 @@ fn tileVisible(culler: &dyn ICamera, tileEntity: &TileEntity) -> bool
     )
 }
 
-// models overhang their box and lag a tick
+// models overhang box and lag one tick
 fn entityVisible(culler: &dyn ICamera, entity: &Entity) -> bool
 {
     if entity.m_ignoreFrustumCheck.get()
@@ -123,11 +123,11 @@ impl RenderGlobal
         {
             let entity1: Rc<Entity> = list.get(k);
             let viewEntity: Rc<Entity> = self.renderViewEntity();
-            // vanilla range is based on entity size
+            // vanilla range based on entity size
             let inRange: bool = entity1.isInRangeToRenderVec3D(cameraPos)
                 || entity1.getDistanceSq(cameraPos.x(), cameraPos.y(), cameraPos.z()) < viewRange;
             let own: bool = Rc::ptr_eq(&entity1, &viewEntity);
-            // beta culls the sleeping viewer
+            // beta cull sleeping viewer
             let visible: bool = if own
             {
                 entity1.m_ignoreFrustumCheck.get() || culler.isBoundingBoxInFrustum(&entity1.m_boundingBox)

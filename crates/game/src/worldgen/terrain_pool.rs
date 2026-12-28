@@ -124,7 +124,7 @@ impl State
                 }
             }
         }
-        // nearest ends up first
+        // nearest end up first
         ring.sort_by_key(|job| -((job.m_x - center.m_x).abs().max((job.m_z - center.m_z).abs())));
 
         for job in ring

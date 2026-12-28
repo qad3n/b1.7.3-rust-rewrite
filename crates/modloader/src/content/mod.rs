@@ -149,7 +149,7 @@ pub(crate) fn checkTexture(texture: &str, atlas: Atlas) -> Result<(), String>
     Err(format!("unknown vanilla texture {texture}, use minecraft:{number}/<slot> or minecraft:{named}/<sprite name>"))
 }
 
-// must run before a new id map
+// must run before new id map
 pub fn reset()
 {
     TABLES.with(|tables| *tables.borrow_mut() = Tables::default());

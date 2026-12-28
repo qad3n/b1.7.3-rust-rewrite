@@ -107,7 +107,7 @@ fn cachedClass(entity: &Identifier) -> Option<&'static str>
     Some(class)
 }
 
-// vanilla classes are Entity<save key>
+// vanilla classes named Entity<save key>
 pub fn spawnEntity(class: &str) -> Option<Identifier>
 {
     if let Some(saveKey) = class.strip_prefix("Entity")
@@ -161,7 +161,7 @@ fn applySpawn(biome: &BiomeGenBase, class: &'static str, spec: &SpawnModifySpec)
     }
 }
 
-// must run after the loader adds mod mobs
+// must run after loader add mod mobs
 pub fn applySpawns()
 {
     STATE.with(|state| {
@@ -188,7 +188,7 @@ pub fn applySpawns()
     });
 }
 
-// must run when the biome is built
+// must run when biome built
 pub fn applySpawnsTo(biome: &BiomeGenBase, id: &Identifier)
 {
     STATE.with(|state| {
@@ -376,7 +376,7 @@ pub fn apply()
 
             for block in blocks
             {
-                // mod blocks are rebuilt every time
+                // mod blocks rebuilt every time
                 if spec.target.isVanilla()
                 {
                     remember(&mut state.m_originals, true, block.m_blockID, || blockOriginal(&block));

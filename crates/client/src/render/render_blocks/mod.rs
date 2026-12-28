@@ -123,7 +123,7 @@ pub struct RenderBlocks
     m_ambientOcclusionLevel: i32,
 }
 
-// keeps bits past slot 255
+// keep bits past slot 255
 pub(crate) fn spriteOrigin(sprite: i32) -> (i32, i32) { ((sprite & 0xF) << 4, sprite & !0xF) }
 
 impl RenderBlocks
@@ -209,7 +209,7 @@ impl RenderBlocks
         crate::modded::renderOverlays(self, block, x, y, z) || drawn
     }
 
-    // face 2 draws through renderEastFace
+    // face 2 draw through renderEastFace
     fn setFaceRotations(&mut self, turns: [i32; 6])
     {
         [

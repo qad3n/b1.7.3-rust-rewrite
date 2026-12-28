@@ -64,7 +64,7 @@ pub fn resolve(name: &str, properties: &[(String, String)], block: i32, meta: i3
         return known;
     }
 
-    // the saved id may hold another block
+    // saved id may hold another block
     let taken: bool = registry::with(|registries| registries.m_blocks.byNumeric(block).is_some());
     let placeholder: Option<i32> = if taken
     {

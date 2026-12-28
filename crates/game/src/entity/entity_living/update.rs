@@ -419,7 +419,7 @@ pub(crate) fn onLivingUpdate(this: &Rc<Entity>)
         {
             this.m_remote.rein(this);
         }
-        // the client only follows remote mobs
+        // client only follow remote mobs
         else
         {
             if let Some(pose) = this.m_remote.next(this)

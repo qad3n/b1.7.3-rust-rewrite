@@ -78,7 +78,7 @@ pub fn setMaxHealth(entity: &Rc<Entity>, health: i32)
     syncOwn(entity);
 }
 
-// older saves can lack this modifier
+// older saves can lack modifier
 pub fn keepMaxHealth(entity: &Rc<Entity>, health: i32)
 {
     let missing: bool = entity

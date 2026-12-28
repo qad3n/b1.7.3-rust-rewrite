@@ -265,7 +265,7 @@ impl Minecraft
         let started: Instant = Instant::now();
 
         info!("Shutting down");
-        // must run before the game tears down
+        // must run before game tear down
         modloader::play::shutdown();
 
         let result: Result<(), Throwable> = catchThrowable(&THROWABLE, || {

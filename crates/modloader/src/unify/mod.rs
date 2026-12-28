@@ -52,11 +52,11 @@ struct Settings
     preferred: BTreeMap<String, String>,
 }
 
-// must match the list in DEFAULTS
+// must match list in DEFAULTS
 const PREFIXES: [&str; 10] =
     ["ores", "ingots", "nuggets", "dusts", "gems", "plates", "gears", "rods", "storage_blocks", "raw_materials"];
 
-// serde calls this for every parse
+// serde call for every parse
 impl Default for Settings
 {
     fn default() -> Self
@@ -129,12 +129,12 @@ fn settings(config: &Path) -> Settings
     }
 }
 
-// c:ingots/copper gives ingots and copper
+// c:ingots/copper give ingots and copper
 fn parts(tag: &Identifier) -> (&str, &str) { tag.path().split_once('/').unwrap_or((tag.path(), "")) }
 
 fn unifiable(settings: &Settings, tag: &Identifier) -> bool
 {
-    // a parent such as c:ores is no group
+    // parent such as c:ores not group
     let (kind, material): (&str, &str) = parts(tag);
     let named: bool = !material.is_empty();
     named && tag.namespace() == COMMON && settings.prefixes.iter().any(|allowed| allowed == kind)
@@ -212,7 +212,7 @@ impl<'a> Ranking<'a>
         (tier, Reverse(kinds), loaded, id.clone())
     }
 
-    // item groups follow their block group
+    // item groups follow block group
     fn preferred(
         &self,
         tag: &Identifier,
@@ -268,7 +268,7 @@ fn groups(ranking: &Ranking, registry: RegistryKind, blocks: &BTreeMap<Identifie
     found
 }
 
-// members of disagreeing groups are left alone
+// members of disagreeing groups left alone
 fn mapping(registry: RegistryKind, groups: &[Group]) -> BTreeMap<Identifier, Identifier>
 {
     let mut targets: BTreeMap<Identifier, (Identifier, Identifier)> = BTreeMap::new();
@@ -352,7 +352,7 @@ fn numeric(items: &BTreeMap<Identifier, Identifier>) -> HashMap<i32, i32>
     })
 }
 
-// must run before tags reach the game
+// must run before tags reach game
 pub fn infer()
 {
     let Some(paths) = crate::paths()
@@ -368,7 +368,7 @@ pub fn infer()
     }
 }
 
-// again whenever ids are remapped
+// again whenever ids remapped
 pub fn build()
 {
     let Some(paths) = crate::paths()
@@ -495,7 +495,7 @@ pub fn worldgen(rows: &[OreRow]) -> BTreeMap<Identifier, Unified>
         });
     let group = |row: &OreRow| groups.get(&row.m_block).filter(|_| dedupe && row.m_ore);
 
-    // the feature placing the preferred block wins
+    // feature placing preferred block win
     let mut kept: BTreeMap<(Identifier, Identifier), Identifier> = BTreeMap::new();
     let mut sorted: Vec<&OreRow> = rows.iter().collect();
     sorted.sort_by_key(|row| blocks.contains_key(&row.m_block));
@@ -568,7 +568,7 @@ pub fn tick()
     }
 }
 
-// catches stacks that no hook saw
+// catch stacks missed by hooks
 pub fn sweep()
 {
     let empty: bool = TABLE.with(|table| table.borrow().m_numeric.is_empty());

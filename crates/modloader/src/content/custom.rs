@@ -34,7 +34,7 @@ thread_local! {
     static EARLY: RefCell<Vec<(Identifier, Option<MapTarget>, Values)>> = const { RefCell::new(Vec::new()) };
     static RESOLVED: RefCell<BTreeMap<Identifier, BTreeMap<Identifier, String>>> = const { RefCell::new(BTreeMap::new()) };
     static STALE: Cell<bool> = const { Cell::new(true) };
-    // server copy wins until disconnect
+    // server copy win until disconnect
     static SERVED_ENTRIES: RefCell<BTreeMap<Identifier, BTreeMap<Identifier, String>>> = const { RefCell::new(BTreeMap::new()) };
     static SERVED_MAPS: RefCell<BTreeMap<Identifier, BTreeMap<Identifier, String>>> = const { RefCell::new(BTreeMap::new()) };
 }
@@ -94,7 +94,7 @@ pub fn add(registry: Identifier, id: Identifier, value: String) -> Result<(), St
     settleLate()
 }
 
-// setup runs after the one settle
+// setup run after one settle
 fn settleLate() -> Result<(), String>
 {
     if state::phase() != Phase::Frozen
@@ -318,7 +318,7 @@ pub fn synced() -> Vec<(String, Identifier, String)>
     let maps: Vec<Identifier> =
         MAPS.with(|maps| maps.borrow().iter().filter(|(_, map)| map.m_synced).map(|(id, _)| id.clone()).collect());
 
-    // empty value names an empty registry
+    // empty value name empty registry
     for registry in registries
     {
         let holder: String = format!("{REGISTRY_ROW} {registry}");

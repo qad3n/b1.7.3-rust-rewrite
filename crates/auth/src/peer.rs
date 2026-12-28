@@ -31,7 +31,7 @@ pub(crate) fn digest(key: &[u8], ip: IpAddr) -> [u8; 32]
     hasher.finalize().into()
 }
 
-// stands in for an address in logs
+// stand in for address in logs
 pub fn tag(ip: IpAddr) -> String
 {
     let hash: [u8; 32] = digest(key().as_ref(), ip);

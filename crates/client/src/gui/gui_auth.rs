@@ -171,7 +171,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
             field.updateCursorCounter();
         }
 
-        // the socket times out after 30 idle seconds
+        // socket time out after 30 idle seconds
         if !ext.m_handler.playing()
         {
             ext.m_ticks.set(ext.m_ticks.get() + 1);

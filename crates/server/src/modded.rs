@@ -39,7 +39,7 @@ impl modloader::netplay::Platform for ServerPlatform
             container = Some(modloader::containers::create(&request.m_screen, player, playerInventory, tile, scratch));
         }
 
-        // must arrive before the slot packets
+        // must arrive before slot packets
         loader::sendScreen(player, request, window)?;
 
         if let Some(container) = container
@@ -117,7 +117,7 @@ pub fn teleport(player: &Rc<Entity>, dimension: i32, pos: [f64; 3]) -> Result<()
     Ok(())
 }
 
-// listeners run after the final move
+// listeners run after final move
 fn arrived(player: &Rc<Entity>, from: i32, to: i32)
 {
     let world: Rc<game::world::World> = entity_player_mp::mcServer(player).getWorldManager(to);

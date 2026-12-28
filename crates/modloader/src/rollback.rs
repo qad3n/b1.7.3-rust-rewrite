@@ -41,7 +41,7 @@ pub(crate) fn run(runtime: &ModRuntime, checkpoint: Checkpoint)
         restore();
     }
 
-    // pushed tables still hold its entries
+    // pushed tables still hold entries
     tags::push();
     loot::push(false);
 

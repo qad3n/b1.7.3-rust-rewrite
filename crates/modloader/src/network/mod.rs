@@ -21,7 +21,7 @@ pub struct Channel
 struct Router
 {
     m_channels: HashMap<Identifier, Channel>,
-    // absent means single player loopback
+    // absent mean single player loopback
     m_toServer: Option<WireSender>,
     m_localPlayer: Option<Rc<Entity>>,
     m_toPlayers: HashMap<i32, WireSender>,
@@ -74,7 +74,7 @@ fn handler(channel: &Identifier, onServer: bool) -> Option<Handler>
     })
 }
 
-// handlers run outside the router borrow
+// handlers run outside router borrow
 pub fn deliverToServer(channel: &Identifier, sender: &Rc<Entity>, data: &[u8]) -> bool
 {
     match handler(channel, true)
@@ -191,7 +191,7 @@ thread_local! {
     static BEHIND_CHUNKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-// sends behind the chunk data already queued
+// send behind chunk data already queued
 pub fn behindChunks<T>(send: impl FnOnce() -> T) -> T
 {
     let outer: bool = BEHIND_CHUNKS.replace(true);

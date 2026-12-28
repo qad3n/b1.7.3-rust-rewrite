@@ -118,7 +118,7 @@ impl<T: Clone + JavaObject> JArrayList<T>
         true
     }
 
-    // asks the argument for contains like AbstractCollection
+    // call contains on argument like AbstractCollection
     pub fn removeAll(&self, values: &Self) -> bool
     {
         let mut modified: bool = false;
@@ -138,7 +138,7 @@ impl<T: Clone + JavaObject> JArrayList<T>
 
 impl<U: ?Sized> JArrayList<std::rc::Rc<U>>
 {
-    // for classes that keep Object.equals
+    // for classes keeping Object.equals
     pub fn removeIdentity(&self, value: &std::rc::Rc<U>) -> bool
     {
         let index: Option<usize> = self.m_items.borrow().iter().position(|item| std::rc::Rc::ptr_eq(item, value));
@@ -164,7 +164,7 @@ impl<T: Clone> Default for JArrayList<T>
     fn default() -> Self { Self::new() }
 }
 
-// jdk 6 hasNext skips the modCount check
+// jdk 6 hasNext skip modCount check
 pub struct ListIterator
 {
     m_cursor: i32,

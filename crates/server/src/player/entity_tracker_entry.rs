@@ -273,7 +273,7 @@ impl EntityTrackerEntry
         let threshold: f64 = self.m_trackingDistanceThreshold as f64;
         if d0 >= -threshold && d0 <= threshold && d1 >= -threshold && d1 <= threshold
         {
-            // waits for the mod handshake
+            // wait for mod handshake
             if !self.m_trackedPlayers.with(|set| set.contains(player))
                 && modloader::entities::canTrack(&self.m_trackedEntity, player)
             {
@@ -285,7 +285,7 @@ impl EntityTrackerEntry
                 {
                     handler.sendPacket(self.getSpawnPacket());
 
-                    // named spawn packet carries no metadata
+                    // named spawn packet carry no metadata
                     if self.m_trackedEntity.instanceOf("EntityPlayer")
                     {
                         handler.sendPacket(Box::new(Packet40EntityMetadata::withAll(
@@ -293,7 +293,7 @@ impl EntityTrackerEntry
                             self.m_trackedEntity.getDataWatcher(),
                         )));
                     }
-                    // must follow the spawn packet
+                    // must follow spawn packet
                     modloader::entities::sendSynced(&self.m_trackedEntity, player);
                 }
 

@@ -70,7 +70,7 @@ impl ItemStack
 
     pub fn useItem(self: &Rc<Self>, player: &Rc<Entity>, world: &Rc<World>, x: i32, y: i32, z: i32, face: i32) -> bool
     {
-        // a canceled use counts as used
+        // canceled use count as used
         if world.playerEdit(|| {
             crate::hooks::fire(crate::hooks::GameEvent::ItemUseOnBlock { world, player, stack: self, x, y, z, face })
         })
@@ -103,7 +103,7 @@ impl ItemStack
     {
         nbt.setShort("id", self.m_itemID.get() as i16);
 
-        // saves ids past the short beside it
+        // save ids past short beside field
         if self.m_itemID.get() > i16::MAX as i32
         {
             nbt.setInteger(WIDE_ID, self.m_itemID.get());
@@ -128,7 +128,7 @@ impl ItemStack
         self.m_stackSize.set(nbt.getByte("Count") as i32);
         self.m_itemDamage.set(nbt.getShort("Damage") as i32);
 
-        // a saved name wins over the id
+        // saved name win over id
         if let Some(id) = crate::hooks::itemByName(nbt)
         {
             self.m_itemID.set(id);

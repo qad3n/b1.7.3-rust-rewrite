@@ -29,7 +29,7 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
     context::world(dimension).ok_or_else(|| format!("dimension {dimension} is not loaded"))
 }
 
-// mirroring clients force hard on their world
+// mirroring clients force hard on world
 fn difficulty(world: &World) -> Result<i32, String>
 {
     if !world.m_multiplayerWorld.get()
@@ -108,7 +108,7 @@ pub(crate) fn inventoryTile(dimension: i32, pos: BlockPos) -> Result<Rc<TileEnti
         .ok_or_else(|| format!("no inventory at {pos:?}"))
 }
 
-// same block keeps its tile entity
+// same block keep tile entity
 fn writeState(world: &Rc<World>, pos: BlockPos, block: i32, meta: i32, notify: bool) -> bool
 {
     let BlockPos { x, y, z } = pos;
@@ -889,7 +889,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
                 {
                     entity.setVelocity(x, y, z);
 
-                    // motion reaches players only as a knockback
+                    // motion reach players only as knockback
                     if entity.instanceOf("EntityPlayer")
                     {
                         entity.setBeenAttacked();
@@ -1190,7 +1190,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
             context::blockById(block).map_or(0, |block| block.m_blockMaterial.m_materialMapColor.m_colorValue),
         ),
         HostCall::World(WorldRequest::Fertilize { world: dimension, pos }) => unit(world(dimension).map(|world| {
-            // the holder is never read
+            // holder never read
             let stack: Rc<ItemStack> = ItemStack::withItemDamage(&game::item::Item::dyePowder(), 1, BONE_MEAL);
             let holder: Rc<Entity> = game::entity::entity_item::create(
                 &world,
@@ -1255,7 +1255,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> HostReply
 
         HostCall::Inventory(InventoryRequest::SetInventorySlot { player: id, slot, stack }) =>
         {
-            // a new stack object replays the equip animation
+            // new stack object replay equip animation
             unit(
                 player(id)
                     .and_then(|player| context::setStackIn(&*entity_player::inventory(&player), slot, stack.as_ref())),

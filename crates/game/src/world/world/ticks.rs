@@ -255,7 +255,7 @@ impl World
     {
         let i: i64 = time - self.worldInfo().getDayTime();
 
-        // java shifts these entries through the hash set
+        // java shift entries through hash set
         self.m_scheduledTickTreeSet.update(|set| {
             *set = std::mem::take(set)
                 .into_iter()

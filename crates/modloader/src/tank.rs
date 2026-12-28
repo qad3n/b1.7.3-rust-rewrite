@@ -50,7 +50,7 @@ fn setHeld(world: &World, pos: BlockPos, stack: Option<FluidStack>) -> Result<()
     crate::attach::store(crate::log::LOADER, holder(world, pos), &storedName(), bytes)
 }
 
-// faces outside the six skip the mask
+// faces outside six skip mask
 fn open(mask: u8, face: i32) -> bool { !(0..FACES).contains(&face) || mask & (1 << face) != 0 }
 
 fn takes(spec: &TankSpec, fluid: &Identifier) -> bool
@@ -76,7 +76,7 @@ pub fn fill(world: &World, pos: BlockPos, face: i32, stack: &FluidStack, simulat
     }
 
     let amount: i32 = now.map_or(0, |now| now.amount);
-    // a mod may have lowered the capacity
+    // mod may have lowered capacity
     let room: i32 = (tank.m_spec.capacity - amount).max(0);
     let taken: i32 = stack.amount.clamp(0, room);
     let filled: FluidStack = FluidStack { fluid: stack.fluid.clone(), amount: amount + taken };

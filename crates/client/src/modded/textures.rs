@@ -91,7 +91,7 @@ pub fn register(engine: &Rc<RenderEngine>)
     REGISTERED.set(true);
 
     let fx: TextureFXFields = TextureFXFields::new(0);
-    // zero stops vanilla copying these pixels
+    // zero stop vanilla copying pixels
     fx.m_tileSize.set(0);
     engine.registerTextureFX(Rc::new(ModSprites { m_fx: fx, m_engine: Rc::downgrade(engine) }));
 }

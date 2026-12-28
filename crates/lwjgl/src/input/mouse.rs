@@ -6,7 +6,7 @@ use sdl2::mouse::{MouseButton, MouseUtil};
 use std::cell::{RefCell, RefMut};
 use std::collections::VecDeque;
 
-// lwjgl order is left right middle
+// lwjgl order left right middle
 const BUTTONS: [(MouseButton, i32); 5] = [
     (MouseButton::Left, 0),
     (MouseButton::Right, 1),
@@ -42,7 +42,7 @@ struct MouseState
     m_dx: i32,
     m_dy: i32,
     m_dwheel: i32,
-    // touchpads scroll in fractions of a notch
+    // touchpads scroll in notch fractions
     m_notches: f32,
     m_buttons: [bool; BUTTON_COUNT],
     m_queue: VecDeque<MouseEvent>,
@@ -90,7 +90,7 @@ fn warp(x: i32, y: i32)
     }
 }
 
-// origin is bottom left like gl
+// origin bottom left like gl
 pub(crate) fn handleEvent(event: &Event, surface: Surface)
 {
     STATE.with(|state| {
@@ -278,7 +278,7 @@ impl Mouse
             let mouse: MouseUtil = platform.m_sdl.mouse();
             mouse.set_relative_mouse_mode(grab);
 
-            // drops motion queued in the old mode
+            // drop motion queued in old mode
             match platform.m_sdl.event()
             {
                 Ok(events) => events.flush_event(EventType::MouseMotion),

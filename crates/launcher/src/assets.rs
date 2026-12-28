@@ -19,7 +19,7 @@ mod url
     pub const MCASSET: &str = "https://mcasset.cloud/b1.7.3/assets";
 }
 
-// effect art comes from the first release
+// effect art come from first release
 mod effects
 {
     pub const VERSION_ID: &str = "1.0";

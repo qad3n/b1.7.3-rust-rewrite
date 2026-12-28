@@ -37,7 +37,7 @@ pub trait InputStream
 {
     fn read(&mut self) -> IoResult<i32>;
 
-    // stops early on an IOException after one byte
+    // stop early on IOException after one byte
     fn readInto(&mut self, buf: &mut [u8], off: i32, len: i32) -> IoResult<i32>
     {
         checkBounds(buf.len(), off, len);
@@ -628,7 +628,7 @@ impl<S: OutputStream> DataOutputStream<S>
     }
 }
 
-// every NaN folds into the canonical one
+// every NaN fold into canonical one
 pub fn floatToIntBits(value: f32) -> i32
 {
     if value.is_nan()

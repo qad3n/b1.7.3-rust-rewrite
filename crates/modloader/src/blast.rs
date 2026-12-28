@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 pub const BLAST: &str = "loader:blast";
 
-// cells left out still arrive as block changes
+// cells left out still arrive as block change
 mod cells
 {
     const BYTES: usize = 15;
@@ -56,7 +56,7 @@ fn density(world: &Rc<World>, from: [f64; 3], id: i32) -> Result<f32, String>
     Ok(world.getBlockDensity(&point, &entity.m_boundingBox))
 }
 
-// a guest call would overrun its time budget
+// guest call would overrun time budget
 fn explode(world: &Rc<World>, at: [f64; 3], power: f32, drop: f32, damage: f32, fire: bool) -> Result<(), String>
 {
     let explosion: Rc<Explosion> = Explosion::new(world, None, at[0], at[1], at[2], power);

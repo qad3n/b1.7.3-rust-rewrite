@@ -33,7 +33,7 @@ pub(crate) struct Animation
 struct Sheet
 {
     m_ticks: u32,
-    // beta texture effects skip these slots
+    // beta texture effects skip slots
     m_painted: Vec<usize>,
     m_animations: Vec<Animation>,
 }

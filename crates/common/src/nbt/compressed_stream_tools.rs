@@ -4,7 +4,7 @@ use jvm::throwable::{self, Throwable};
 use jvm::zip::{GZIPInputStream, GZIPOutputStream};
 use std::rc::Rc;
 
-// vanilla has no size limit
+// vanilla have no size limit
 const FILE_LIMIT: u64 = 32 << 20;
 
 pub struct CompressedStreamTools;

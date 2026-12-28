@@ -68,7 +68,7 @@ fn find(sheet: &Sheet, stack: &Stack, base: usize) -> Vec<Paint>
             continue;
         };
 
-        // must sit at or above the png's pack
+        // must sit at or above png pack
         let meta: Location = Location::new(&location.m_namespace, &format!("{}.mcmeta", location.m_path));
         let metaOwner: Option<usize> = stack.owner(&meta).filter(|metaOwner| Some(*metaOwner) >= owner);
         let metaBytes: Option<Vec<u8>> = metaOwner.and_then(|metaOwner| stack.pack(metaOwner).read(&meta));
@@ -109,7 +109,7 @@ fn paint(base: &BufferedImage, paints: &[Paint], tile: i32) -> BufferedImage
         blit(base, (x * baseTile, y * baseTile, baseTile), &image, (x * tile, y * tile, tile));
     }
 
-    // strips show their first frame
+    // strips show first frame
     for paint in paints
     {
         let (x, y, size): (i32, i32, i32) = place(paint, tile);

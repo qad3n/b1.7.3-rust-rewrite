@@ -73,7 +73,7 @@ fn open(dir: &Path, name: &'static str) -> io::Result<()>
     let previous: Box<dyn Fn(&std::panic::PanicHookInfo<'_>) + Sync + Send + 'static> = std::panic::take_hook();
 
     std::panic::set_hook(Box::new(move |info| {
-        // java exceptions are reported where caught
+        // java exceptions reported where caught
         if !crate::throwable::standsForJava(info.payload())
         {
             let thread: String = std::thread::current().name().unwrap_or("unnamed").to_owned();
@@ -182,7 +182,7 @@ fn compress(plain: &Path) -> io::Result<()>
     fs::remove_file(plain)
 }
 
-// plain logs left by an interrupted compress
+// plain logs left by interrupted compress
 fn compressStrays(dir: &Path, name: &str)
 {
     let prefix: String = format!("{name}-");

@@ -190,7 +190,7 @@ pub fn registerRecipe(id: Identifier, owner: &str, spec: RecipeSpec) -> Result<(
     })
 }
 
-// the identifier seeds the feature's random
+// identifier seed feature random
 pub fn registerWorldgen(owner: &str, id: Identifier, spec: WorldgenSpec)
 {
     PENDING_WORLDGEN.with(|list| list.borrow_mut().push((owner.to_owned(), id, spec)));
@@ -201,7 +201,7 @@ pub fn takeWorldgen() -> Vec<(String, Identifier, WorldgenSpec)>
     PENDING_WORLDGEN.with(|list| list.borrow_mut().drain(..).collect())
 }
 
-// must run before the mod code
+// must run before mod code
 pub fn load(owner: &Owner, source: &mut Source) -> Vec<String>
 {
     let mut problems: Vec<String> = Vec::new();

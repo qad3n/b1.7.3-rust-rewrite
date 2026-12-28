@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 const PROBE_ASSET: &str = "lang/en_US.lang";
 
-// opens the log before anything can fail
+// open log before anything can fail
 fn main()
 {
     if let Err(error) = jvm::data_dir::createServer().and_then(std::env::set_current_dir)

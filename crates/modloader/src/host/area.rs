@@ -1,9 +1,9 @@
-// host work runs outside the watchdog
+// host work run outside watchdog
 mod limits
 {
-    // ic2 reactor blast checks about 650
+    // ic2 reactor blast check about 650
     pub const SPAN: f64 = 1024.0;
-    // ic2 reactor reaches 160
+    // ic2 reactor reach 160
     pub const POWER: f32 = 256.0;
 }
 

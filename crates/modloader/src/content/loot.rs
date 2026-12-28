@@ -8,7 +8,7 @@ use mod_protocol::spec::{ConditionalLootSpec, ConditionalPoolSpec, LootEntrySpec
 use std::cell::{Ref, RefCell, RefMut};
 use std::collections::BTreeMap;
 
-// never passes and counts none
+// never pass and count none
 const UNKNOWN: u32 = u32::MAX;
 
 #[derive(Default, Clone)]
@@ -345,7 +345,7 @@ fn build(registries: &Registries, keepBeta: bool, merged: &Merged, problems: &mu
     }
 }
 
-// unregistered items keep their weight
+// unregistered items keep weight
 fn resolvePool(registries: &Registries, pool: &ConditionalPoolSpec, problems: &mut Vec<String>) -> LootPool
 {
     let entries: Vec<PoolEntry> = pool
@@ -444,7 +444,7 @@ pub fn push(report: bool)
     }
 }
 
-// that number means another state on a page
+// number mean another state on page
 fn pageTable(table: &LootTable) -> LootTable
 {
     let mut table: LootTable = table.clone();

@@ -128,7 +128,7 @@ pub(crate) fn applyHeading(this: &Entity, mut x: f64, mut y: f64, mut z: f64, sp
     x /= f as f64;
     y /= f as f64;
     z /= f as f64;
-    // java never multiplies the two floats together
+    // java never multiply two floats together
     x += this.m_rand.nextGaussian() * SPREAD_UNIT as f64 * spread as f64;
     y += this.m_rand.nextGaussian() * SPREAD_UNIT as f64 * spread as f64;
     z += this.m_rand.nextGaussian() * SPREAD_UNIT as f64 * spread as f64;

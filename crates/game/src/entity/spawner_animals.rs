@@ -123,7 +123,7 @@ impl SpawnerAnimals
 
             'chunks: for chunkcoordintpair in &eligible
             {
-                // vanilla picks the spot last
+                // vanilla pick spot last
                 let point: Option<ChunkPosition> = owned.then(|| {
                     Self::getRandomSpawningPointInChunk(
                         world,

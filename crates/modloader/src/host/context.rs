@@ -65,7 +65,7 @@ pub fn blockCtx(world: &Rc<World>, block: i32, x: i32, y: i32, z: i32) -> BlockC
     }
 }
 
-// dead players leave the loaded list
+// dead players leave loaded list
 pub fn entityById(world: &World, id: i32) -> Option<Rc<Entity>>
 {
     let loaded: Option<Rc<Entity>> =
@@ -147,12 +147,12 @@ fn kept(current: &game::item::ItemStack, data: &StackData) -> bool
     data.count > 0 && data.id == current.m_itemID.get() && subtype
 }
 
-// the game's tables throw on unknown numbers
+// game tables throw on unknown numbers
 pub fn blockById(id: i32) -> Option<Rc<Block>> { Block::isBlockItem(id).then(|| Block::byId(id)).flatten() }
 
 pub fn itemById(id: i32) -> Option<Rc<Item>> { (id >= 0).then(|| Item::byId(id)).flatten() }
 
-// an unknown block throws halfway through a change
+// unknown block throw halfway through change
 pub fn knownBlock(id: i32) -> Result<(), String>
 {
     if id != crate::states::AIR_BLOCK && blockById(id).is_none()

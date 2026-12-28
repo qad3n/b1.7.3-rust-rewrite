@@ -28,7 +28,7 @@ pub const VANILLA_MAX_HEALTH: i32 = 20;
 pub const BLOCK_REACH: f64 = 4.0;
 pub const ENTITY_REACH: f64 = 3.0;
 
-// order must match the Attribute consts
+// order must match Attribute consts
 pub const AIR_SPEED: f64 = 0.02;
 
 const VANILLA: [VanillaRow; 10] = [
@@ -98,7 +98,7 @@ impl Attribute
 
     pub fn default(self) -> f64 { TYPES.with(|types| types.borrow()[self.0].m_default) }
 
-    // older saves omit the vanilla namespace
+    // older saves omit vanilla namespace
     pub fn byName(name: &str) -> Option<Self>
     {
         let full: String = if name.contains(':')
@@ -121,14 +121,14 @@ impl Attribute
     }
 }
 
-// a failed mod always registered last
+// failed mod always registered last
 pub fn removeNamespace(namespace: &str)
 {
     let prefix: String = format!("{namespace}:");
     TYPES.with(|types| types.borrow_mut().retain(|kind| !kind.m_name.starts_with(&prefix)));
 }
 
-// registering a name again keeps its index
+// registering name again keep index
 pub fn register(kind: AttributeType) -> Attribute
 {
     TYPES.with(|types| {
@@ -172,7 +172,7 @@ pub fn value(entity: &Entity, attribute: Attribute, base: f64) -> f64
     }
 }
 
-// drops the fraction like beta casts
+// drop fraction like beta casts
 pub fn whole(entity: &Entity, attribute: Attribute, base: i32) -> i32 { value(entity, attribute, base as f64) as i32 }
 
 pub fn maxHealth(entity: &Entity) -> i32 { whole(entity, Attribute::MAX_HEALTH, VANILLA_MAX_HEALTH) }
@@ -199,7 +199,7 @@ impl Attributes
 
     pub fn modifiers(&self) -> Vec<Modifier> { self.m_modifiers.borrow().clone() }
 
-    // adds then base multipliers then total multipliers
+    // add then base multipliers then total multipliers
     pub fn apply(&self, attribute: Attribute, base: f64) -> f64
     {
         let modifiers: Ref<Vec<Modifier>> = self.m_modifiers.borrow();
@@ -258,7 +258,7 @@ impl Attributes
         nbt.setTag(NBT_KEY, &list);
     }
 
-    // unregistered attributes are kept as saved
+    // unregistered attributes kept as saved
     pub fn read(&self, nbt: &NBTTagCompound)
     {
         self.m_unread.clear();

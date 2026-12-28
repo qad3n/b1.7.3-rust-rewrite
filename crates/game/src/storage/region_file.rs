@@ -19,7 +19,7 @@ mod layout
     pub const VERSION_DEFLATE: i8 = 2;
 }
 
-// vanilla has no inflate limit
+// vanilla have no inflate limit
 pub(crate) const CHUNK_LIMIT: u64 = 16 << 20;
 
 pub(crate) type ChunkInputStream = DataInputStream<Box<dyn InputStream>>;

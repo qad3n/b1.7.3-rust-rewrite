@@ -10,7 +10,7 @@ thread_local! {
     static INSTANCE: RefCell<Option<Rc<StringTranslate>>> = const { RefCell::new(None) };
 }
 
-// load order matters
+// load order matter
 const LANG_FILES: [&str; 2] = ["/lang/en_US.lang", "/lang/stats_US.lang"];
 const LANG_JSON: &str = "lang/en_us.json";
 
@@ -73,7 +73,7 @@ fn loadTables(table: &mut Properties) -> jvm::io::IoResult<()>
 {
     let copies: Vec<(usize, Vec<u8>)> = crate::resources::readEach(&locations(crate::resources::MINECRAFT));
 
-    // beta throws when a jar file is missing
+    // beta throw when jar file missing
     for which in 0..LANG_FILES.len()
     {
         if !copies.iter().any(|(file, _)| *file == which)

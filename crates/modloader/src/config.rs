@@ -15,11 +15,11 @@ pub struct ModConfig
     m_values: BTreeMap<String, String>,
     m_synced: BTreeMap<String, String>,
     m_waiting: bool,
-    // an unreadable file is never overwritten
+    // unreadable file never overwritten
     m_unreadable: bool,
 }
 
-// toml refuses control characters
+// toml refuse control characters
 fn commented(text: &str) -> String
 {
     text.lines()
@@ -221,7 +221,7 @@ impl ModConfig
         self.store()
     }
 
-    // waits until the mod defined every option
+    // wait until mod defined every option
     fn store(&mut self) -> Result<(), String>
     {
         if state::phase() == Phase::Register

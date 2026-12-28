@@ -24,7 +24,7 @@ non_snake_case = "allow"
 non_camel_case_types = "allow"
 unused_assignments = "allow"
 
-# these lints would rewrite ported statement shapes
+# lints would rewrite ported statement shapes
 [workspace.lints.clippy]
 approx_constant = "allow"
 assign_op_pattern = "allow"
@@ -57,12 +57,12 @@ too_many_arguments = "allow"
 unnecessary_cast = "allow"
 
 [profile.dev]
-# full debug info bloats the build cache
+# full debug info bloat build cache
 debug = "line-tables-only"
 overflow-checks = false
 panic = "unwind"
 
-# unoptimized cranelift compiles mods very slowly
+# unoptimized cranelift compile mods very slowly
 [profile.dev.package."*"]
 opt-level = 3
 debug = false

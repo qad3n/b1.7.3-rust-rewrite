@@ -47,7 +47,7 @@ pub fn burnRates(block: i32) -> (i32, i32)
     (encourage, catches)
 }
 
-// mods register after the fire block exists
+// mods register after fire block exist
 pub fn setFlammable(block: i32, flammability: i32, burnChance: i32)
 {
     setBurnRate(&Block::fire(), block, flammability, burnChance);

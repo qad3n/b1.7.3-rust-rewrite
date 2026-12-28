@@ -285,11 +285,11 @@ impl Minecraft
     fn switchFullscreen(&self) -> Result<(), lwjgl::LWJGLException>
     {
         self.m_fullscreen.set(!self.m_fullscreen.get());
-        // must be set before the resize
+        // must be set before resize
         let settings: Rc<GameSettings> = self.gameSettings();
         settings.m_fullscreen.set(self.m_fullscreen.get());
         settings.saveOptions();
-        // compositors may apply the size frames later
+        // compositors may apply size frames later
         Display::setFullscreen(self.m_fullscreen.get())?;
         Display::update();
         self.followCanvasSize();
@@ -340,7 +340,7 @@ impl Minecraft
         inventory(&self.thePlayer()).setCurrentItem(n, self.playerController().instanceOf("PlayerControllerTest"));
     }
 
-    // dead endpoint and always fails
+    // dead endpoint and always fail
     fn initLicenseCheckThread(&self)
     {
         let session: Rc<crate::client::Session> = self.m_session.get().orNpe();

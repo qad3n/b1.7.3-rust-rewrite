@@ -56,7 +56,7 @@ pub struct Vault
     m_setup: ServerSetup<Suite>,
     m_accounts: BTreeMap<String, Account>,
     m_invites: Vec<Invite>,
-    // keyed hash of the last login address
+    // keyed hash of last login address
     m_addresses: BTreeMap<String, [u8; 32]>,
 }
 
@@ -144,14 +144,14 @@ impl Vault
 
         let mut addresses: BTreeMap<String, [u8; 32]> = BTreeMap::new();
 
-        // older vaults end after the invites
+        // older vaults end after invites
         if !reader.done()
         {
             for _ in 0..reader.long()?
             {
                 let name: String = reader.text()?;
 
-                // entries of another length are old plain addresses
+                // other lengths hold old plain addresses
                 if let Ok(digest) = reader.bytes()?.try_into()
                 {
                     addresses.insert(name, digest);
@@ -234,7 +234,7 @@ impl Vault
 
     pub fn count(&self) -> usize { self.m_accounts.len() }
 
-    // memory stays unchanged when the write fails
+    // memory stay unchanged when write fail
     pub fn store(&mut self, name: &str, account: Account) -> AuthResult<()>
     {
         let previous: Option<Account> = self.m_accounts.insert(name.to_string(), account);

@@ -74,7 +74,7 @@ fn run() -> Result<ExitCode>
     Ok(status.code().map_or(ExitCode::FAILURE, |code| ExitCode::from(code as u8)))
 }
 
-// keeps a desktop opened terminal up after failure
+// keep desktop opened terminal up after failure
 fn holdWindow()
 {
     print!("Press Enter to close");

@@ -64,7 +64,7 @@ pub struct Sealer
 
 impl Sealer
 {
-    // caller splits plaintext at PLAIN_LIMIT
+    // caller split plaintext at PLAIN_LIMIT
     pub fn seal(&mut self, plain: &[u8]) -> AuthResult<Vec<u8>>
     {
         if plain.len() > PLAIN_LIMIT

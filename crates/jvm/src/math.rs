@@ -34,7 +34,7 @@ pub fn intrinsicMode() -> IntrinsicMode
     }
 }
 
-// hotspot 6 calls fdlibm above pi/4
+// hotspot 6 call fdlibm above pi/4
 fn x87Range(x: f64) -> bool { intrinsicMode() == IntrinsicMode::X87 && !(x.abs() > PI_OVER_4) }
 
 pub fn sin(x: f64) -> f64
@@ -63,7 +63,7 @@ pub fn atan(x: f64) -> f64 { strict_math::atan(x) }
 
 pub fn pow(x: f64, y: f64) -> f64 { strict_math::pow(x, y) }
 
-// hotspot 6 uses fldln2 and fyl2x
+// hotspot 6 use fldln2 and fyl2x
 pub fn log(x: f64) -> f64
 {
     if intrinsicMode() == IntrinsicMode::X87

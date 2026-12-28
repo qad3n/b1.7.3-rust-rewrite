@@ -227,7 +227,7 @@ impl<T> Registry<T>
             .collect()
     }
 
-    // rows the map lacks keep free ids
+    // rows map lack keep free ids
     pub fn remap(&mut self, map: &BTreeMap<Identifier, i32>) -> Vec<(Identifier, i32, i32)>
     {
         let mut changes: Vec<(Identifier, i32, i32)> = Vec::new();
@@ -272,7 +272,7 @@ impl<T> SyncedRegistry for Registry<T>
 
     fn ownsAny(&self, owner: &str) -> bool { self.modded().any(|row| row.m_owner == owner) }
 
-    // returns the rows left without an id
+    // return rows left without id
     fn reassign(&mut self, saved: &BTreeMap<Identifier, i32>, reserved: &BTreeSet<i32>, limit: i32) -> Vec<Identifier>
     {
         let free: Vec<(Identifier, i32)> = self

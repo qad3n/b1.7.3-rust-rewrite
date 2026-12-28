@@ -14,7 +14,7 @@ enum Affix
     Suffix(&'static str),
 }
 
-// gated kinds need a known material
+// gated kinds need known material
 struct Rule
 {
     m_kind: &'static str,
@@ -45,7 +45,7 @@ const VANILLA: [(&str, &str); 2] = [("diamond", "gems/diamond"), ("redstone", "d
 
 const ALIASES: [(&str, &str); 3] = [("golden", "gold"), ("wooden", "wood"), ("aluminium", "aluminum")];
 
-// other states of the same block
+// other states of same block
 const SKIPPED: [&str; 2] = ["lit_", "glowing_"];
 
 fn material(path: &str, affix: Affix) -> Option<&str>
@@ -165,7 +165,7 @@ fn checkAgainstMods(registry: RegistryKind, inferred: &BTreeMap<Identifier, Vec<
     }
 }
 
-// must run before tags reach the game
+// must run before tags reach game
 pub fn run()
 {
     for registry in [RegistryKind::Item, RegistryKind::Block]

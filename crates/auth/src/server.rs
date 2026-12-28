@@ -52,7 +52,7 @@ pub struct Handshake
 
 impl Handshake
 {
-    // op names always need an invite
+    // op names always need invite
     pub fn join(vault: &Vault, name: &str, policy: Registration, op: bool) -> Result<(Self, Message), String>
     {
         let key: String = canonical(name).ok_or("Names may only use letters, digits and underscores (3 to 16)")?;

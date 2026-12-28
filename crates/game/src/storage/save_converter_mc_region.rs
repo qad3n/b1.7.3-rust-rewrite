@@ -264,7 +264,7 @@ impl ISaveFormat for SaveConverterMcRegion
 
     fn rename(&self, saveName: &str, newName: &str) { self.m_base.rename(saveName, newName); }
 
-    // worlds without a stamp convert after a backup
+    // worlds without stamp convert after backup
     fn isOldMapFormat(&self, saveName: &str) -> bool
     {
         let world: PathBuf = self.m_base.m_dir.join(saveName);

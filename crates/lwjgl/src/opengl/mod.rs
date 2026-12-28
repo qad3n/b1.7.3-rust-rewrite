@@ -30,7 +30,7 @@ macro_rules! glCall
 
 pub(crate) use glCall;
 
-// must not load or unload the context inside
+// must not load or unload context inside
 pub(crate) fn gl<R>(body: impl FnOnce(&bindings::Gl) -> R) -> R
 {
     GL.with(|gl| match gl.borrow().as_deref()

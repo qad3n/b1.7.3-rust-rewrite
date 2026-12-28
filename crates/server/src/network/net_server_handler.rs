@@ -153,7 +153,7 @@ impl NetServerHandler
         if let Some(extension) = extension
             && let Some((channel, body)) = modloader::network::blocks::encodeExtension(&self.player(), &extension)
         {
-            // must land after the chunk data it patches
+            // must land after patched chunk data
             let payload: Packet250ModPayload = if chunkData
             {
                 Packet250ModPayload::withChunkData(channel, body)
@@ -165,7 +165,7 @@ impl NetServerHandler
             self.m_netManager.addToSendQueue(Box::new(payload));
         }
 
-        // must follow the vanilla packet
+        // must follow vanilla packet
         if let Some(stacks) = stacks
         {
             modloader::network::stacks::send(&self.player(), &stacks);
@@ -309,7 +309,7 @@ impl NetServerHandler
 
             Some(auth::Outcome::Send(reply)) =>
             {
-                // counted before the proof
+                // counted before proof
                 if matches!(reply, auth::Message::Ke2(_))
                 {
                     service.limiter().failed(ip, &name, now);
@@ -395,7 +395,7 @@ impl NetHandler for NetServerHandler
         let worldserver: Rc<World> = self.m_mcServer.getWorldManager(self.dimension());
         let player: Rc<Entity> = self.player();
 
-        // nan passes every range check below
+        // nan pass every range check below
         let coordinates: [f64; 4] = [packet.m_xPosition, packet.m_yPosition, packet.m_zPosition, packet.m_stance];
         let finite: bool =
             coordinates.iter().all(|value| value.is_finite()) && packet.m_yaw.is_finite() && packet.m_pitch.is_finite();

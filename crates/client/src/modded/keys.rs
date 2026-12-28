@@ -199,7 +199,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
     ..GUI_SCREEN
 };
 
-// key.<namespace>.<path> or the mod's own path
+// key.<namespace>.<path> or path from mod
 fn label(name: &str) -> String
 {
     let (namespace, path): (&str, &str) = name.split_once(':').unwrap_or(("", name));

@@ -53,7 +53,7 @@ pub fn register(id: Identifier, spec: StructureTemplateSpec) -> Result<(), Strin
     })
 }
 
-// quarter turns clockwise about the origin
+// quarter turns clockwise about origin
 fn turn(x: i32, z: i32, rotation: i32) -> (i32, i32)
 {
     match rotation.rem_euclid(TURNS)

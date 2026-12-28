@@ -42,9 +42,9 @@ struct Tables
     m_dimensions: BTreeMap<Identifier, ModDimension>,
     m_biomes: BTreeMap<Identifier, ModBiome>,
     m_generators: BTreeMap<Identifier, Vec<(usize, Handle)>>,
-    // absent means flat terrain from the spec
+    // absent mean flat terrain from spec
     m_terrains: BTreeMap<Identifier, (usize, Handle)>,
-    // the guest's indices point into this list
+    // guest indices point into list
     m_biomeSources: BTreeMap<Identifier, (usize, Handle, Vec<Identifier>)>,
     m_heights: BTreeMap<Identifier, Height>,
     m_spawnLists: BTreeMap<Identifier, (usize, Handle)>,
@@ -168,7 +168,7 @@ pub fn biomeSource(dimension: &Identifier) -> Option<(usize, Handle, Vec<Identif
     TABLES.with(|tables| tables.borrow().m_biomeSources.get(dimension).cloned())
 }
 
-// before any world of it exists
+// before world exist
 pub fn registerHeight(modIndex: usize, dimension: Identifier, height: i32, buildLimit: i32) -> Result<(), String>
 {
     owned(modIndex, &dimension)?;
@@ -189,7 +189,7 @@ pub fn registerHeight(modIndex: usize, dimension: Identifier, height: i32, build
     Ok(())
 }
 
-// before any world of it exists
+// before world exist
 pub fn registerSeed(modIndex: usize, dimension: Identifier, seed: i64) -> Result<(), String>
 {
     owned(modIndex, &dimension)?;

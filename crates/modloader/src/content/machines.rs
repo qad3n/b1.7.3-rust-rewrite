@@ -161,7 +161,7 @@ pub fn addFuel(id: &Identifier, fuel: MachineFuelSpec) -> Result<(), String>
     with(id, |machine| machine.m_fuels.push(fuel))
 }
 
-// meta -1 takes any damage
+// meta -1 take any damage
 fn takes(
     registries: &Registries,
     item: Option<&Identifier>,
@@ -193,7 +193,7 @@ fn fits(registries: &Registries, input: &JobInputSpec, rule: Option<&JobInputRul
     stack.count >= input.count && named
 }
 
-// leaves every later input a stack
+// leave stack for every later input
 fn assign(registries: &Registries, job: &Job, stacks: &[Option<StackData>]) -> Option<Vec<u32>>
 {
     let fitting = |at: usize, input: &JobInputSpec| -> Option<Vec<usize>> {
@@ -235,7 +235,7 @@ fn coverable(choices: &[Vec<usize>], used: &[bool]) -> bool
     (0..choices.len()).all(|input| hold(choices, &mut used.to_vec(), &mut holders, input))
 }
 
-// may move another input to free a stack
+// may move another input to free stack
 fn hold(choices: &[Vec<usize>], tried: &mut [bool], holders: &mut [Option<usize>], input: usize) -> bool
 {
     for stack in choices[input].iter().copied()
@@ -288,7 +288,7 @@ fn output(registries: &Registries, spec: &JobOutputSpec) -> JobOutput
     JobOutput { stack, count: spec.count, chance: spec.chance, from_input: spec.from_input, damage: spec.damage }
 }
 
-// a tag output gives nothing
+// tag output give nothing
 fn fluidStacks(specs: &[JobFluidSpec]) -> Vec<FluidStack>
 {
     specs.iter().filter_map(|spec| Some(FluidStack { fluid: spec.fluid.clone()?, amount: spec.amount })).collect()

@@ -102,7 +102,7 @@ impl Material
         material
     }
 
-    // beta water and lava checks never match it
+    // never match beta water and lava checks
     pub fn liquid(color: &Rc<MapColor>) -> Rc<Self>
     {
         Rc::new(Self::new(MaterialKind::Liquid, color).setNoPushMobility())

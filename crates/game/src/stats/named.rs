@@ -40,7 +40,7 @@ impl ContentStat
     }
 }
 
-// kept out of beta's stats file and checksum
+// kept out of beta stats file and checksum
 pub struct ModAchievement
 {
     pub m_name: String,
@@ -127,7 +127,7 @@ pub fn stat(name: &str) -> Option<Rc<ModStat>>
 
 pub fn stats() -> Vec<Rc<ModStat>> { STATS.with(|list| list.borrow().clone()) }
 
-// content stats are named <kind>/<registry name>
+// content stats named <kind>/<registry name>
 pub fn custom(name: &str) -> bool { !name.contains('/') }
 
 pub fn registerAchievement(achievement: ModAchievement)
@@ -201,7 +201,7 @@ impl Progress
 
     pub fn earned(&self) -> BTreeSet<String> { self.m_achievements.borrow().clone() }
 
-    // newly earned achievements still get their toast
+    // newly earned achievements still get toast
     pub fn replace(&self, stats: BTreeMap<String, i32>, earned: BTreeSet<String>)
     {
         let fresh: Vec<String> = earned.difference(&self.m_achievements.borrow()).cloned().collect();

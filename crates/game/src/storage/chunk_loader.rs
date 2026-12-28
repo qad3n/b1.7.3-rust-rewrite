@@ -78,7 +78,7 @@ fn nibbles(chunk: &Chunk, nbt: &NBTTagCompound, key: &str) -> Vec<i8>
     refit(chunk, (*nbt.getByteArray(key).orNpe()).clone(), width::NIBBLE)
 }
 
-// keeps each column's bottom after a height change
+// keep column bottoms after height change
 fn refit(chunk: &Chunk, data: Vec<i8>, width: usize) -> Vec<i8>
 {
     let columns: usize = crate::world::COLUMNS as usize;
@@ -245,7 +245,7 @@ impl ChunkLoader
         {
             chunk.m_blocks.set(refit(&chunk, (*nbt.getByteArray("Blocks").orNpe()).clone(), width::BYTE));
 
-            // a missing byte array reads as empty
+            // missing byte array read as empty
             if nbt.hasKey(ADD_WIDE)
             {
                 let add: Vec<i8> = refit(&chunk, (*nbt.getByteArray(ADD_WIDE).orNpe()).clone(), width::WIDE);

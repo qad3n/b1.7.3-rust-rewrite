@@ -134,7 +134,7 @@ impl ConsoleCommandHandler
         {
             let string5: JString = string.substringFrom(string.indexOf(b' ' as u16)).trim();
             serverConfigurationManager.banIP(&string5);
-            // keeps the address out of the log
+            // keep address out of log
             self.sendNoticeToOps(&string2, "Banning an ip");
         }
         else if lower.startsWith("pardon-ip ")
@@ -524,7 +524,7 @@ impl ConsoleCommandHandler
             return;
         };
 
-        // only the console can touch op accounts
+        // only console can touch op accounts
         let manager: Rc<ServerConfigurationManager> = self.m_minecraftServer.configManager();
         if manager.isOp(Some(&JString::from(name.as_str()))) && !source.console()
         {
@@ -551,7 +551,7 @@ impl ConsoleCommandHandler
 
                 let line: String = format!("Invite code for {target}: {code} (one use, 24 hours)");
 
-                // the invite code must never be logged
+                // invite code must never be logged
                 if source.console()
                 {
                     jvm::system::errPrintln(&line);

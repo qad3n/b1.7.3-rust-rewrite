@@ -1,6 +1,6 @@
 use crate::client::Minecraft;
 use crate::entity::entity_player_sp;
-// breaks rust reference cycles
+// break rust reference cycles
 use crate::port::world_release::releaseDiscardedWorld;
 use crate::settings::MovementInput;
 use common::world::IProgressUpdate;
@@ -42,7 +42,7 @@ impl Minecraft
         info!("Opening world \"{name}\" from saves/{saveName}");
         self.changeWorld1(None);
 
-        // backup comes before the loader touches the world
+        // backup come before loader touch world
         let saveLoader: Rc<dyn ISaveFormat> = self.m_saveLoader.get().orNpe();
         if saveLoader.isOldMapFormat(saveName)
         {
@@ -50,7 +50,7 @@ impl Minecraft
         }
         else
         {
-            // must apply before chunks are read
+            // must apply before chunks read
             if let Some(dir) = Self::minecraftDir()
             {
                 modloader::remap::preload(&dir.join("saves").join(saveName));
@@ -177,7 +177,7 @@ impl Minecraft
         }
 
         self.m_theWorld.set(world.clone());
-        // must run before chunks are read
+        // must run before chunks read
         modloader::play::worldChanged(previous.as_ref(), world.as_ref());
 
         let Some(world) = world
@@ -337,7 +337,7 @@ impl Minecraft
         let local: bool = !self.theWorld().m_multiplayerWorld.get();
         let current: i32 = self.theWorld().worldProvider().m_worldType.get();
         let modded: bool = current != 0 && current != -1;
-        // death in a mod dimension returns to overworld
+        // death in mod dimension return to overworld
         if let Some(player) = self.m_thePlayer.get()
             && local
             && modded

@@ -41,7 +41,7 @@ pub enum ModKind
 #[serde(deny_unknown_fields)]
 pub struct NetworkSpec
 {
-    // without it the mod version must match
+    // mod version must match without it
     pub version: Option<String>,
     pub required: Option<bool>,
 }

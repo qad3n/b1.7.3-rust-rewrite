@@ -141,5 +141,5 @@ pub fn removeMod(modIndex: usize)
     });
 }
 
-// removeMod drops the listeners
+// removeMod drop listeners
 pub(crate) fn forget(owner: &str) { BUS.with(|bus| bus.borrow_mut().m_custom.retain(|id| id.namespace() != owner)); }

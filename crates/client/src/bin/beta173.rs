@@ -4,7 +4,7 @@ use jvm::logging::logger;
 use jvm::{info, severe};
 use std::process::ExitCode;
 
-// near a deep java stack size
+// near deep java stack size
 const GAME_STACK_BYTES: usize = 512 * 1024 * 1024;
 const LIBRARY_LOGS: &[&str] = &["pudscode"];
 

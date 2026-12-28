@@ -24,7 +24,7 @@ impl Packet40EntityMetadata
         }
     }
 
-    // leaves the dirty flags alone
+    // leave dirty flags alone
     pub fn withAll(id: i32, syncedData: &DataWatcher) -> Self
     {
         let all: Vec<Rc<WatchableObject>> = syncedData.getAllWatched();

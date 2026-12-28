@@ -71,7 +71,7 @@ macro_rules! element {
                 bytes[..$size].copy_from_slice(&raw);
             }
 
-            // one order branch for the whole run
+            // one order branch for whole run
             fn writeAll(values: &[Self], bytes: &mut [u8], order: ByteOrder)
             {
                 let slots: std::iter::Zip<std::slice::ChunksExactMut<u8>, std::slice::Iter<Self>> =
@@ -113,7 +113,7 @@ pub type FloatBuffer = Buffer<f32>;
 
 impl ByteBuffer
 {
-    // starts big endian like java
+    // start big endian like java
     pub fn allocateDirect(capacity: i32) -> Self
     {
         if capacity < 0

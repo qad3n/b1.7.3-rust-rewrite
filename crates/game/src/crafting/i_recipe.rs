@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 pub type Choice = Vec<Rc<ItemStack>>;
 
-// damage -1 takes every damage value
+// damage -1 take every damage value
 pub fn accepts(choice: &[Rc<ItemStack>], held: &ItemStack) -> bool
 {
     choice.iter().any(|wanted| {
@@ -29,6 +29,6 @@ pub trait IRecipe
 
     fn instanceOf(&self, name: &str) -> bool;
 
-    // width 0 means shapeless
+    // width 0 mean shapeless
     fn getRecipeGrid(&self) -> (i32, Vec<Option<Rc<ItemStack>>>);
 }

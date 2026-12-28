@@ -69,7 +69,7 @@ impl ChunkProviderHell
         Rc::new(Self { m_terrain: Terrain::new(seed), m_worldObj: Rc::clone(world) })
     }
 
-    // populate keeps using this random unseeded
+    // populate keep random unseeded
     fn prefetched(&self, seed: i64, chunkX: i32, chunkZ: i32) -> Option<Vec<i8>>
     {
         let generated: Generated = terrain_pool::take(TerrainKind::Nether, seed, chunkX, chunkZ)?;

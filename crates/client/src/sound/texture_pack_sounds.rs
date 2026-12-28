@@ -23,7 +23,7 @@ struct Folder
     m_event: &'static str,
 }
 
-// the pool without a prefix must be last
+// pool without prefix must be last
 const FOLDERS: &[Folder] = &[
     Folder { m_pool: Pool::Streaming, m_folder: "records/", m_event: "records." },
     Folder { m_pool: Pool::Music, m_folder: "music/", m_event: "music." },
@@ -42,7 +42,7 @@ pub enum Origin
     Mod,
 }
 
-// identifier is the sound system cache key
+// identifier = sound system cache key
 pub struct Install
 {
     pub m_pool: Pool,
@@ -90,7 +90,7 @@ pub fn resolve(install: &Install) -> Sound
     });
     match found
     {
-        // new name bypasses the cached vanilla buffer
+        // new name bypass cached vanilla buffer
         Some((pack, file, location)) => Sound { m_name: format!("{pack}/{}", location.m_path), m_file: file },
         None => Sound { m_name: install.m_path.clone(), m_file: install.m_file.clone() },
     }
@@ -135,7 +135,7 @@ fn entry(home: &str, value: &Value, sounds: &mut Vec<Sound>)
         return;
     };
 
-    // beta picks entries evenly
+    // beta pick entries evenly
     for _ in 1..weight.max(1)
     {
         sounds.push(Sound { m_name: found.m_name.clone(), m_file: found.m_file.clone() });

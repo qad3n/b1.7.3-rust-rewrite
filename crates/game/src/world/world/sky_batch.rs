@@ -24,7 +24,7 @@ struct Spot
     m_z: i32,
 }
 
-// empty while low is above high
+// empty while low above high
 struct Ranges
 {
     m_key: Key,
@@ -78,9 +78,9 @@ struct Slot
 {
     m_chunk: Rc<Chunk>,
     m_sky: Rc<NibbleArray>,
-    // rows from the low corner
+    // rows from low corner
     m_near: [bool; NEAR],
-    // one more than the old light
+    // one more than old light
     m_before: Vec<u8>,
     m_touched: Vec<Spot>,
 }
@@ -177,7 +177,7 @@ impl<'a> Grid<'a>
         self.m_slots[slot].m_chunk.canBlockSeeTheSky(spot.m_x & EDGE, spot.m_y, spot.m_z & EDGE)
     }
 
-    // every chunk within a block must exist
+    // every chunk within block must exist
     fn whole(&self, slot: usize, spot: Spot) -> bool
     {
         let near: &[bool; NEAR] = &self.m_slots[slot].m_near;
@@ -193,7 +193,7 @@ impl<'a> Grid<'a>
         Block::lightOpacity(chunk.blockAt(chunk.index(spot.m_x & EDGE, spot.m_y, spot.m_z & EDGE))).max(1)
     }
 
-    // under its column's top in a whole column
+    // under column top in whole column
     fn free(&mut self, spot: Spot) -> Option<usize>
     {
         let slot: usize = self.slot(spot)?;
@@ -272,7 +272,7 @@ fn seed(grid: &mut Grid, ranges: &Ranges, cleared: &mut Vec<(Spot, i32)>, lit: &
     }
 }
 
-// cells the cleared light cannot explain stay sources
+// unexplained cells stay sources
 fn clear(grid: &mut Grid, cleared: &mut Vec<(Spot, i32)>, lit: &mut [Vec<Spot>; LEVELS])
 {
     while let Some((spot, was)) = cleared.pop()
@@ -374,7 +374,7 @@ impl Drop for Scope<'_>
             return;
         }
 
-        // an unwinding body hands updates to the queue
+        // unwinding body hand updates to queue
         for ranges in &batch.m_chunks
         {
             for column in 0..COLUMNS
@@ -395,7 +395,7 @@ impl Drop for Scope<'_>
 
 impl World
 {
-    // settles to the light the queue would reach
+    // settle to same light as queue
     pub fn skyBatch<R>(&self, body: impl FnOnce() -> R) -> R
     {
         if self.worldProvider().m_hasNoSky.get()

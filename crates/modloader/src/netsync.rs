@@ -404,7 +404,7 @@ struct ClientState
     m_modded: bool,
     m_channels: Vec<Identifier>,
     m_serverChannels: Vec<(Identifier, String)>,
-    // mods the server disabled are not listed
+    // mods server disabled not listed
     m_serverMods: Vec<String>,
     m_local: Option<RegistrySnapshot>,
 }
@@ -460,7 +460,7 @@ pub fn clientConnected(raw: RawSender)
     })));
 }
 
-// a reason means leave the server
+// reason mean leave server
 pub fn clientLoggedIn() -> Option<String>
 {
     if !state::hasMods() || isModdedServer()
@@ -556,7 +556,7 @@ fn applyData(bytes: &[u8]) -> Result<(), String>
     Ok(())
 }
 
-// a reason disconnects the client
+// reason disconnect client
 fn clientReceive(channel: u32, body: &[u8], sender: &dyn Fn(u32, Vec<u8>)) -> Option<String>
 {
     let frame: Frame = match wire::decompress(channel, body, limits::CLIENTBOUND_MAX)
@@ -852,7 +852,7 @@ pub fn serverReceive(player: &Rc<game::entity::Entity>, channel: u32, body: &[u8
     let target: Identifier = CONNECTIONS.with(|connections| {
         let mut connections: RefMut<HashMap<i32, Connection>> = connections.borrow_mut();
         let connection: &mut Connection = connections.get_mut(&id).ok_or("mod payload from a vanilla connection")?;
-        // small deflated frames can inflate a lot
+        // small deflated frames can inflate hugely
         connection.m_budget += body.len().max(frame.m_data.len());
         if connection.m_budget > limits::SERVERBOUND_BUDGET_PER_TICK
         {

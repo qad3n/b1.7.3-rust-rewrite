@@ -120,7 +120,7 @@ pub struct ModContainer
     pub m_modSlots: i32,
     pub m_scratch: bool,
     pub m_craft: Option<i32>,
-    // the player holds the container
+    // player hold container
     m_player: Weak<Entity>,
     m_tile: Option<Rc<TileEntity>>,
 }
@@ -200,7 +200,7 @@ fn transfer(this: &Rc<Container>, slot: i32) -> Option<Rc<ItemStack>>
     let stack: Rc<ItemStack> = target.getStack()?;
     let copy: Rc<ItemStack> = stack.copy();
 
-    // moves out whole like ContainerWorkbench slot 0
+    // move out whole like ContainerWorkbench slot 0
     if ext(this).m_craft == Some(slot)
     {
         this.moveItem(&stack, modSlots, this.m_slots.size(), true);

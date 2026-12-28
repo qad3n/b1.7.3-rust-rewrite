@@ -63,7 +63,7 @@ fn implicit(name: &str) -> bool
     let title: String = super::lang::translate(&format!("stat.{}.{}", id.namespace(), id.path()))
         .unwrap_or_else(|| id.path().to_owned());
     crate::registry::with(|registries| registries.seedName(RegistryKind::Stat, id));
-    // keyed by the name as counted
+    // keyed by name as counted
     named::registerStat(ModStat { m_name: name.to_owned(), m_title: title, m_formatter: StatBase::NUMBER_FORMATTER });
     true
 }

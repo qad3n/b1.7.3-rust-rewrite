@@ -84,7 +84,7 @@ pub fn toChars(codePoint: i32) -> Vec<u16>
     vec![MIN_HIGH_SURROGATE + (offset >> 10) as u16, MIN_LOW_SURROGATE + (offset & 0x3FF) as u16]
 }
 
-// a lone surrogate is its own code point
+// lone surrogate = own code point
 pub fn codePointAt(chars: &[u16], index: usize) -> i32
 {
     let high: u16 = chars[index];
@@ -132,7 +132,7 @@ pub fn toLowerCase(codePoint: i32) -> i32 { mapped(LOWER_CASE, codePoint) }
 
 pub fn toUpperCase(codePoint: i32) -> i32 { mapped(UPPER_CASE, codePoint) }
 
-// returns ERROR for multi char upper case
+// return ERROR for multi char upper case
 pub fn toUpperCaseEx(codePoint: i32) -> i32
 {
     if UPPER_CASE_EXPANSIONS.binary_search_by_key(&(codePoint as u32), |&(point, _)| point).is_ok()

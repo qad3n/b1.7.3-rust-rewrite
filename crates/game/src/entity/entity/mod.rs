@@ -22,7 +22,7 @@ use std::rc::Rc;
 
 // particles count down from here with mods loaded
 const FIRST_EFFECT_ID: i32 = -2;
-// ids start over past this with mods loaded
+// ids start over past with mods loaded
 const LAST_ID: i32 = i32::MAX - 1;
 
 thread_local! {
@@ -141,7 +141,7 @@ impl Entity
 
     pub fn setReserved(until: i32) { RESERVED_UNTIL.with(|reserved| reserved.set(until)); }
 
-    // gives back only the newest id
+    // give back only newest id
     pub fn discard(&self)
     {
         let Some(hooks) = crate::hooks::active()
@@ -167,7 +167,7 @@ impl Entity
         });
     }
 
-    // the old body may still hold this id
+    // old body may still hold id
     pub fn takeId(&self, id: i32)
     {
         self.m_entityId.set(id);
@@ -589,7 +589,7 @@ fn claim(id: i32) { HELD.with(|held| *held.borrow_mut().entry(id).or_insert(0) +
 
 fn release(id: i32)
 {
-    // the map may already be gone
+    // map may already be gone
     let _gone: Result<(), std::thread::AccessError> = HELD.try_with(|held| {
         let mut held: std::cell::RefMut<'_, HashMap<i32, u32>> = held.borrow_mut();
         let Some(count) = held.get_mut(&id)

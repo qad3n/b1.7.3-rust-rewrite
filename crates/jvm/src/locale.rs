@@ -1,4 +1,4 @@
-// cannot detect a locale that is not installed
+// cannot detect locale not installed
 use std::sync::OnceLock;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -44,7 +44,7 @@ fn parse(locale: &str) -> DefaultLocale
     {
         Some(codeset) if codeset == "utf8" => Charset::Utf8,
         Some(codeset) if codeset == "ascii" || codeset == "ansi_x3.41968" => Charset::Ascii,
-        // glibc default for locales without a codeset
+        // glibc default for locales without codeset
         _ => Charset::Latin1,
     };
     DefaultLocale { m_language: language, m_charset: charset }

@@ -36,7 +36,7 @@ pub fn encodePos(value: f64) -> i32 { floor_double(value * POS_SCALE + 0.5) }
 
 pub fn wrapDegrees(angle: f64) -> f64 { (angle + HALF_TURN).rem_euclid(TURN) - HALF_TURN }
 
-// turns the short way round
+// turn short way round
 pub fn lerpDegrees(from: f32, to: f32, t: f64) -> f32 { (from as f64 + wrapDegrees((to - from) as f64) * t) as f32 }
 
 pub fn lerp3(from: [f64; 3], to: [f64; 3], t: f64) -> [f64; 3]

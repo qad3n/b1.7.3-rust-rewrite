@@ -1,4 +1,4 @@
-// accepts every unicode 4.0 decimal digit
+// accept every unicode 4.0 decimal digit
 use crate::character;
 use crate::string::JString;
 use crate::throwable::{NUMBER_FORMAT, Throwable};
@@ -8,7 +8,7 @@ fn forInputString(text: &JString) -> Throwable
     Throwable::new(&NUMBER_FORMAT, Some(format!("For input string: \"{text}\"")))
 }
 
-// accumulates negatively like jdk 6
+// accumulate negatively like jdk 6
 fn parse(text: &JString, radix: i32, min: i64, max: i64) -> Result<i64, Throwable>
 {
     if radix < character::MIN_RADIX

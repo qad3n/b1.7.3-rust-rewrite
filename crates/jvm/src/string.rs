@@ -136,7 +136,7 @@ impl fmt::Debug for JString
 
 impl JString
 {
-    // compares through upper then lower case
+    // compare through upper then lower case
     pub fn equalsIgnoreCase(&self, other: Option<&Self>) -> bool
     {
         let Some(other) = other
@@ -207,7 +207,7 @@ impl JString
         })
     }
 
-    // pairs count only from the high surrogate
+    // pairs count only from high surrogate
     fn mapCase(&self, mut map: impl FnMut(&[u16], usize, i32) -> Vec<u16>) -> Self
     {
         let chars: &[u16] = &self.m_chars;
@@ -230,7 +230,7 @@ impl JString
         Self::fromUtf16(result)
     }
 
-    // unmappable code points become one '?'
+    // unmappable code points become one ?
     pub fn getBytes(&self) -> Vec<u8>
     {
         let charset: Charset = locale::platformCharset();

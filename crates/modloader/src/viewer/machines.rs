@@ -60,7 +60,7 @@ fn inputSlot(input: &JobInputSpec) -> MachineSlotSpec
     }
 }
 
-// returned inputs show their leaving damage
+// returned inputs show leaving damage
 fn outputSlot(job: &MachineJobSpec, output: &JobOutputSpec) -> MachineSlotSpec
 {
     let source: Option<&JobInputSpec> = output.from_input.and_then(|index| job.inputs.get(index as usize));

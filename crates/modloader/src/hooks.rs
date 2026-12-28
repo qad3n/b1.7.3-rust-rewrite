@@ -57,7 +57,7 @@ impl LoaderHooks for Hooks
 
     fn populate(&self, world: &Rc<World>, chunkX: i32, chunkZ: i32)
     {
-        // canopies would flood the light queue
+        // canopies would flood light queue
         world.skyBatch(|| {
             content::worldgen::populate(world, chunkX, chunkZ);
             content::features::populate(world, chunkX, chunkZ);

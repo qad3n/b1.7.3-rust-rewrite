@@ -342,7 +342,7 @@ pub const RENDER_FALLING_SAND: RenderClass = RenderClass {
     m_name: "RenderFallingSand",
     m_parent: Some(&RENDER),
     doRender: |this, entity, d, d2, d3, _, _| {
-        // may draw before its block arrives
+        // may draw before block arrive
         let Some(block) = Block::byId(entity_falling_sand::fields(entity).m_blockID.get())
         else
         {

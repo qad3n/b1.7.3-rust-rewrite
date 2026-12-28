@@ -64,7 +64,7 @@ pub fn openScreen(player: i32, screen: &Identifier, pos: Option<BlockPos>, data:
     platform()?.openScreen(&player, OpenRequest { m_screen: screenType, m_pos: pos, m_data: data, m_window: 0 })
 }
 
-// screen sync needs a container on the server
+// screen sync need container on server
 fn warnSlotless(player: &Entity, screen: &ScreenType, pos: Option<BlockPos>)
 {
     let Some(pos) = pos.filter(|_| screen.m_spec.slots.is_empty())

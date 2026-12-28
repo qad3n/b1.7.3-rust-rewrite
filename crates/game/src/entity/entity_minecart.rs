@@ -958,7 +958,7 @@ pub const CLASS: EntityClass = EntityClass {
                 rider.mountEntity(Some(this));
             }
 
-            // setEntityDead spills the chest cart cargo
+            // setEntityDead spill chest cart cargo
             this.setEntityDead();
 
             if !this.world().rule(GameRule::ENTITY_DROPS)

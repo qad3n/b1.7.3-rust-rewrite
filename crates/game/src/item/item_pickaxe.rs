@@ -14,7 +14,7 @@ fn canHarvestBlock(this: &Rc<Item>, block: &Rc<Block>) -> bool
 {
     let level: i32 = item_tool::fields(this).m_toolMaterial.getHarvestLevel();
     let id: i32 = block.m_blockID;
-    // beta wants exactly the diamond tier here
+    // beta want exactly diamond tier here
     if tags::has(Tag::NeedsDiamondTool, id)
     {
         return level == tier::DIAMOND;

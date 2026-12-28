@@ -12,7 +12,7 @@ if [[ -z "${B173_SOUNDS_DIR:-}" && -d "$files/InventivetalentDev-minecraft-asset
 fi
 
 cargo build --release --bin beta173 --bin beta173_launcher
-# orphans the launcher but keeps console and stdin
+# orphan launcher but keep console and stdin
 exec 3>&1 4>&2 5<&0
 pid="$( (target/release/beta173_launcher --dev "$@" <&5 >&3 2>&4 & echo $!) )"
 trap 'kill "$pid" 2>/dev/null' INT TERM

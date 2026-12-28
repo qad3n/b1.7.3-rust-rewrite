@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 const MODEL_UNITS: f32 = 16.0;
 
-// restores full bounds after the cuboids
+// restore full bounds after cuboids
 pub fn renderModel(renderer: &mut RenderBlocks, block: &Rc<Block>, x: i32, y: i32, z: i32) -> bool
 {
     let cuboids = modloader::content::blocks::activeCuboids(block.m_blockID, &*renderer.world(), x, y, z);
@@ -146,7 +146,7 @@ pub fn renderModelItem(renderer: &mut RenderBlocks, block: &Rc<Block>, metadata:
     GL11::glTranslatef(0.5, 0.5, 0.5);
 }
 
-// restores full bounds after the cuboids
+// restore full bounds after cuboids
 fn drawCuboids(renderer: &mut RenderBlocks, block: &Rc<Block>, metadata: i32, cuboids: &[Cuboid])
 {
     for cuboid in cuboids

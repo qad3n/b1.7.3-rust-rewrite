@@ -144,7 +144,7 @@ pub(crate) fn travel(mc: &Minecraft, player: &Rc<Entity>, dimension: i32, pos: [
     modloader::play::dimensionChanged(player, world.worldProvider().m_worldType.get(), dimension);
 }
 
-// server windows mirror a plain inventory
+// server windows mirror plain inventory
 fn open(mc: &Rc<Minecraft>, request: OpenRequest)
 {
     let OpenRequest { m_screen: screenType, m_pos: pos, m_data: data, m_window: window } = request;
@@ -197,7 +197,7 @@ pub fn install(mc: &Rc<Minecraft>)
             return;
         };
 
-        // render engine exists once a world draws
+        // render engine exist once world draw
         if let Some(engine) = mc.m_renderEngine.get()
         {
             textures::register(&engine);
@@ -278,7 +278,7 @@ pub fn drawOverlays(screen: &Rc<crate::gui::GuiScreen>, origin: (i32, i32), size
         return;
     }
 
-    // clears depth left by the slot items
+    // clear depth left by slot items
     GL11::glClear(GL11::GL_DEPTH_BUFFER_BIT);
 
     let relative: [i32; 2] = [mouse[0] - origin.0, mouse[1] - origin.1];
@@ -297,7 +297,7 @@ pub fn drawOverlays(screen: &Rc<crate::gui::GuiScreen>, origin: (i32, i32), size
     });
 }
 
-// positions are in screen space
+// positions in screen space
 pub fn overlayClicked(mc: &Minecraft, x: i32, y: i32, button: i32)
 {
     let hit: bool = OVERLAY_BUTTONS.with(|buttons| buttons.borrow().iter().any(|rect| rect.contains(x, y)));
@@ -325,13 +325,13 @@ pub fn overlayKey(screen: &GuiScreen, character: u16, key: i32, hovered: Option<
     modloader::play::active() && modloader::screens::keyOverlays(screen.className(), u32::from(character), key, hovered)
 }
 
-// positions are from the container corner
+// positions from container corner
 pub fn overlayCovered(screen: &GuiScreen, x: i32, y: i32) -> bool
 {
     modloader::play::active() && modloader::screens::coverOverlays(screen.className(), x, y)
 }
 
-// positions are from the container corner
+// positions from container corner
 pub fn overlayScroll(screen: &GuiScreen, x: i32, y: i32, delta: i32) -> bool
 {
     modloader::play::active() && modloader::screens::scrollOverlays(screen.className(), x, y, delta)
@@ -627,7 +627,7 @@ fn itemByName(name: &str) -> Option<i32>
     modloader::registry::with(|registries| registries.itemId(&id))
 }
 
-// devshot.request takes one shot with B173_DEVSHOT set
+// devshot.request take one shot with B173_DEVSHOT set
 pub fn devShot(width: i32, height: i32)
 {
     if !devToolsEnabled()

@@ -301,7 +301,7 @@ pub fn onUpdateEntity(this: &Rc<Entity>, syncChunks: bool)
                 16,
                 &worldserver,
             )));
-            // must follow the chunk
+            // must follow chunk
             modloader::network::attachments::chunkSent(
                 this,
                 chunkcoordintpair.m_chunkXPos,
@@ -382,7 +382,7 @@ pub fn onUpdateEntity(this: &Rc<Entity>, syncChunks: bool)
     }
 }
 
-// vanilla sends chunks in queue order
+// vanilla send chunks in queue order
 fn nearestChunk(this: &Entity, chunks: &JArrayList<ChunkCoordIntPair>) -> ChunkCoordIntPair
 {
     let x: i32 = this.m_posX.get() as i32 >> 4;

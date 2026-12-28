@@ -174,7 +174,7 @@ impl IChunkProvider for ChunkProviderServer
         self.m_id2ChunkMap.update(|map| map.put(chunkXZ2Int, Rc::clone(&chunk)));
         self.m_chunks.add(Rc::clone(&chunk));
 
-        // must run after the chunk is stored
+        // must run after chunk stored
         if generated
         {
             game::hooks::fire(game::hooks::GameEvent::ChunkGenerate { world: &self.m_world, x: chunkX, z: chunkZ });

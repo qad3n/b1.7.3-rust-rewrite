@@ -40,7 +40,7 @@ fn toolFor(block: &Rc<Block>) -> Option<ToolSpec>
     crate::modify::tool(block.m_blockID).or_else(|| super::blockData(block.m_blockID)?.m_tool.clone())
 }
 
-// gates only materials that need a tool
+// gate only materials needing tool
 pub fn canHarvest(block: &Rc<Block>, stack: Option<&Rc<ItemStack>>) -> Option<bool>
 {
     if block.m_blockMaterial.getIsHarvestable()

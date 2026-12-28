@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 const STAMP_FILE: &str = "rewrite.format";
 const BACKUP_DIR: &str = "backups";
-// raise when upgrade gains a step
+// raise when upgrade gain step
 pub(crate) const CURRENT: i32 = 1;
 
 fn stampPath(world: &Path) -> PathBuf { world.join(STAMP_FILE) }

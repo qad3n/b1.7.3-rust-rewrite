@@ -75,7 +75,7 @@ fn synced(stack: &ItemStack) -> Attachments
     })
 }
 
-// window -1 is the cursor
+// window -1 = cursor
 fn slotStack(player: &Rc<Entity>, window: i32, slot: i32) -> Option<Rc<ItemStack>>
 {
     let fields: &entity_player::PlayerFields = entity_player::fields(player);

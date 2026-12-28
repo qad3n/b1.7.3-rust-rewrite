@@ -13,11 +13,11 @@ pub struct EffectType
     pub m_name: String,
     pub m_color: i32,
     pub m_beneficial: bool,
-    // empty draws only the colour
+    // empty draw only colour
     pub m_icon: String,
-    // index on a 256 square sheet
+    // index on 256 square sheet
     pub m_index: Option<i32>,
-    // each level adds the amount once more
+    // each level add amount once more
     pub m_modifiers: Vec<(Attribute, f64, Operation)>,
     pub m_interval: i32,
     pub m_amount: i32,
@@ -38,7 +38,7 @@ pub struct ActiveEffect
     pub m_ticks: i32,
 }
 
-// cut from the 1.0 client jar
+// cut from 1.0 client jar
 pub const ICONS: &str = "/gui/effects.png";
 
 mod pulse
@@ -210,7 +210,7 @@ impl Effects
         nbt.setTag(NBT_KEY, &list);
     }
 
-    // unregistered effects are kept as saved
+    // unregistered effects kept as saved
     pub fn read(&self, nbt: &NBTTagCompound)
     {
         self.m_unread.clear();
@@ -389,7 +389,7 @@ pub fn tick(entity: &Rc<Entity>)
         active.retain(|effect| effect.m_ticks > 0);
     }
 
-    // the borrow must end before mod hooks run
+    // borrow must end before mod hooks run
     for amount in pulses
     {
         if amount > 0

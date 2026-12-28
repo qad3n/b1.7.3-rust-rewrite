@@ -197,7 +197,7 @@ fn harvest(this: &Rc<Block>, world: &Rc<World>, player: &Rc<Entity>, x: i32, y: 
         return;
     }
 
-    // replaces beta's harvestBlock but still counts as mined
+    // replace beta harvestBlock but still count as mined
     game::stats::named::count(player, game::stats::named::ContentStat::Mined, this.m_blockID, 1);
 }
 
@@ -227,14 +227,14 @@ fn accessCtx(this: &Block, world: &dyn IBlockAccess, x: i32, y: i32, z: i32) -> 
 }
 
 type Place = (i32, bool, i32, i32, i32);
-// last field marks the named state hook
+// last field mark named state hook
 type SpriteKey = (i32, i32, i32, bool);
 
 thread_local! {
     static CONNECTIONS: RefCell<HashMap<Place, u8>> = RefCell::new(HashMap::new());
     static BRIGHTNESS: RefCell<HashMap<(Place, i32, u32), f32>> = RefCell::new(HashMap::new());
     static HOOKED: RefCell<Option<Rc<ItemStack>>> = const { RefCell::new(None) };
-    // content generation comes first
+    // content generation come first
     static SPRITES: RefCell<(i32, HashMap<SpriteKey, i32>)> = RefCell::new((0, HashMap::new()));
 }
 
@@ -300,7 +300,7 @@ fn brightness(this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, z: i32
 {
     let base: f32 = (parent(this).getBlockBrightness)(this, world, x, y, z);
     let ctx: BlockCtx = accessCtx(this, world, x, y, z);
-    // the world only changes in a tick
+    // world only change in tick
     let key: (Place, i32, u32) = ((ctx.world, crate::side::isServer(), x, y, z), this.m_blockID, base.to_bits());
     if let Some(shown) = BRIGHTNESS.with(|cache| cache.borrow().get(&key).copied())
     {
@@ -455,7 +455,7 @@ pub fn patchBlock(class: &mut BlockClass, behavior: &Behavior<BlockMethod>)
             BlockMethod::PoweringTo => class.isPoweringTo = poweringTo,
             BlockMethod::IndirectlyPoweringTo => class.isIndirectlyPoweringTo = indirectlyPoweringTo,
             BlockMethod::CanProvidePower => class.canProvidePower = canProvidePower,
-            // a state texture wins over the metadata one
+            // state texture win over metadata one
             BlockMethod::Texture if !behavior.methods.contains(&BlockMethod::StateTexture) =>
             {
                 class.getBlockTextureFromSideAndMetadata = texture;
@@ -466,7 +466,7 @@ pub fn patchBlock(class: &mut BlockClass, behavior: &Behavior<BlockMethod>)
             BlockMethod::ColorMultiplier => class.colorMultiplier = colorMultiplier,
             BlockMethod::FaceTexture => class.getBlockTexture = faceTexture,
             BlockMethod::Strength => class.blockStrengthAt = strength,
-            // the renderer asks for overlays and turns itself
+            // renderer handle overlays and turns itself
             BlockMethod::Brightness => class.getBlockBrightness = brightness,
             BlockMethod::Overlay | BlockMethod::FaceRotation | BlockMethod::Connections =>
             {}
@@ -605,7 +605,7 @@ fn blockDestroyed(
         .unwrap_or_else(|| (itemParent(this).onBlockDestroyed)(this, stack, block, x, y, z, entity))
 }
 
-// vanilla Item.getItemNameIS must return a key
+// vanilla Item.getItemNameIS must return key
 fn stackName(this: &Rc<Item>, stack: &Rc<ItemStack>) -> Option<String>
 {
     const PREFIX: &str = "loader.stack_name.";

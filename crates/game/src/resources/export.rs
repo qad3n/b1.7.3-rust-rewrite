@@ -20,7 +20,7 @@ struct SoundFolder
     m_modern: &'static str,
 }
 
-// a later folder wins a shared name
+// later folder win shared name
 const SOUND_FOLDERS: &[SoundFolder] = &[
     SoundFolder { m_beta: "sound", m_modern: "sounds/" },
     SoundFolder { m_beta: "newsound", m_modern: "sounds/" },

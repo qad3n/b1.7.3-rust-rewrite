@@ -1,4 +1,4 @@
-// must be updated with the game code
+// must be updated with game code
 use super::ANY_DAMAGE;
 
 pub(crate) const HIDDEN: [&str; 22] = [
@@ -65,7 +65,7 @@ pub(crate) const VANILLA_MOBS: [&str; 15] = [
 
 // picks per chest in WorldGenDungeons.generate
 pub(crate) const DUNGEON_PICKS: i32 = 8;
-// pickCheckLootItem rolls 11 outcomes
+// pickCheckLootItem roll 11 outcomes
 const PICK: f32 = 1.0 / 11.0;
 
 mod note

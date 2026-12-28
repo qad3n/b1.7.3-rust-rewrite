@@ -14,7 +14,7 @@ struct Entry<K, V>
     m_next: Option<usize>,
 }
 
-// iteration order matches jdk 6
+// iteration order match jdk 6
 #[derive(Clone)]
 pub struct JHashMap<K, V>
 {

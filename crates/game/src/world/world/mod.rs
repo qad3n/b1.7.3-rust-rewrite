@@ -465,7 +465,7 @@ impl World
 
     pub fn getWorldTime(&self) -> i64 { self.worldInfo().getWorldTime() }
 
-    // stops with the day unlike world time
+    // stop with day unlike world time
     pub fn getDayTime(&self) -> i64 { self.worldInfo().getDayTime() }
 
     pub fn rules(&self) -> Rc<GameRules> { self.worldInfo().rules() }

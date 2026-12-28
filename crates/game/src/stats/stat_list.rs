@@ -123,7 +123,7 @@ fn element(array: &'static std::thread::LocalKey<RefCell<StatArray>>, index: i32
             jvm::throwable::throw(&jvm::throwable::ARRAY_INDEX, &index.to_string());
         }
 
-        // mod content counts by name instead
+        // mod content count by name instead
         stats.get(index as usize).cloned().flatten()
     })
 }

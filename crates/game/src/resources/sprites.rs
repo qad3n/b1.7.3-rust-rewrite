@@ -300,6 +300,6 @@ pub(crate) const ITEMS: &[Sprite] = &[
     Sprite { m_slot: 241, m_name: "music_disc_cat", m_span: 1 },
 ];
 
-// beta redraws these every tick
+// beta redraw every tick
 pub(crate) const EFFECTS: &[&str] =
     &["nether_portal", "fire_0", "fire_1", "water_still", "water_flow", "lava_still", "lava_flow", "compass", "clock"];

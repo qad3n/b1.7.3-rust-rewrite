@@ -142,7 +142,7 @@ fn placeholders(missing: &BTreeMap<String, BTreeMap<Identifier, i32>>)
     }
 }
 
-// for saved blocks whose id was taken
+// for saved blocks whose id taken
 pub(crate) fn placeholderFor(name: &str) -> Option<i32>
 {
     let id: Identifier = Identifier::parse(name).ok()?;
@@ -209,7 +209,7 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
     crate::content::reset();
 
     registry::with(|registries| {
-        // block and item forms share an id
+        // block and item forms share id
         let vanillaItems: BTreeSet<i32> =
             registries.m_items.rows().filter(|row| row.m_id.isVanilla()).map(|row| row.m_numeric).collect();
         let savedIds = |name: &str| -> BTreeSet<i32> {
@@ -229,7 +229,7 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
                 "item" =>
                 {
                     taken.extend(blocks.values().copied());
-                    // blocks of a removed mod keep their numbers
+                    // blocks of removed mod keep numbers
                     taken.extend(savedIds("block"));
                 }
 
@@ -282,7 +282,7 @@ pub fn apply(snapshot: &RegistrySnapshot) -> Vec<String>
     missing.iter().flat_map(|(name, rows)| rows.keys().map(move |id| format!("{name} {id}"))).collect()
 }
 
-// must run before any world exists
+// must run before any world exist
 pub fn preload(worldDir: &std::path::Path)
 {
     if !crate::state::hasMods()

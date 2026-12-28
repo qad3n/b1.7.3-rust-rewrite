@@ -5,7 +5,7 @@ use jvm::string::JString;
 use jvm::throwable::{self, CLASS_CAST};
 use std::rc::Rc;
 
-// vanilla has no depth limit
+// vanilla have no depth limit
 const DEPTH_MAX: usize = 512;
 
 pub enum NBTTag

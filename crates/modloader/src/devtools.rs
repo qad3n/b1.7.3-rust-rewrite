@@ -45,7 +45,7 @@ fn world(dimension: i32) -> Result<Rc<World>, String>
     context::world(dimension).ok_or_else(|| format!("dimension {dimension} is not loaded on this side"))
 }
 
-// dedicated getChunk may return an empty stand in
+// dedicated getChunk may return empty stand in
 fn generate(world: &World, centerX: i32, centerZ: i32, radius: i32) -> usize
 {
     let provider: Rc<dyn IChunkProvider> = world.chunkProvider();
@@ -299,7 +299,7 @@ fn stateName(id: i32, meta: i32) -> String
     format!("{}[{}]", state.block, values.join(","))
 }
 
-// state properties are optional as in ns:path[key=value]
+// state properties optional as in ns:path[key=value]
 fn parseState(text: &str) -> Result<mod_protocol::abi::StateData, String>
 {
     let (name, values): (&str, &str) = match text.split_once('[')

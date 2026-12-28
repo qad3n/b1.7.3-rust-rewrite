@@ -137,7 +137,7 @@ pub(crate) fn toUpperCaseCharArray(src: &[u16], index: usize, language: &str) ->
     }
 }
 
-// at most one entry matches per language
+// at most one entry match per language
 fn lookUpTable(src: &[u16], index: usize, language: &str, lowerCasing: bool) -> Option<&'static [u16]>
 {
     let codePoint: i32 = character::codePointAt(src, index);
@@ -173,7 +173,7 @@ fn isConditionMet(src: &[u16], index: usize, condition: i32) -> bool
     }
 }
 
-// ignores the java MidLetter and MidNum rules
+// ignore java MidLetter and MidNum rules
 fn isWordBoundary(src: &[u16], index: usize) -> bool
 {
     if index == 0 || index >= src.len()
@@ -214,7 +214,7 @@ fn isFinalCased(src: &[u16], index: usize) -> bool
     false
 }
 
-// stops at a base or above combining character
+// stop at base or above combining character
 fn isAfter(src: &[u16], index: usize, matches: impl Fn(i32) -> bool) -> bool
 {
     let mut i: usize = index;

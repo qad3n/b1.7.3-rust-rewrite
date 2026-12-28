@@ -344,7 +344,7 @@ pub fn bridge(logger: &'static Logger, targets: &'static [&'static str])
     let bridge: &'static Bridge = BRIDGE.get_or_init(|| Bridge { m_logger: logger, m_targets: targets });
     match log::set_logger(bridge)
     {
-        // trace stays off for cranelift
+        // trace stay off for cranelift
         Ok(()) => log::set_max_level(log::LevelFilter::Debug),
         Err(error) => logger.warning(&format!("library logging stays off: {error}")),
     }
@@ -374,7 +374,7 @@ fn consoleLevel() -> Level
     }
 }
 
-// crates/client/src/client/minecraft/run.rs becomes client::client::minecraft::run
+// crate path become module path
 fn modulePath(file: &str) -> String
 {
     let file: String = file.replace('\\', "/");
@@ -398,7 +398,7 @@ fn modulePath(file: &str) -> String
     path
 }
 
-// impl blocks become their type name
+// impl blocks become type name
 fn functionPath(raw: &str) -> String
 {
     let mut path: Vec<String> = Vec::new();
@@ -417,7 +417,7 @@ fn functionPath(raw: &str) -> String
     path.join("::")
 }
 
-// ignores separators inside angle brackets
+// ignore separators inside angle brackets
 fn topSegments(raw: &str) -> Vec<&str>
 {
     let mut segments: Vec<&str> = Vec::new();

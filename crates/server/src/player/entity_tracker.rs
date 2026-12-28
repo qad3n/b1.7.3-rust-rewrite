@@ -215,7 +215,7 @@ impl EntityTracker
         let mut players: Vec<Rc<Entity>> =
             entry.map_or_else(Vec::new, |entry| entry.m_trackedPlayers.with(JHashSet::items));
 
-        // a player not tracked yet still counts
+        // player not tracked yet still count
         if entity.instanceOf("EntityPlayerMP")
             && let Some(own) = entity.m_worldObj.get().and_then(|world| {
                 world.m_playerEntities.toVec().into_iter().find(|player| std::ptr::eq(&**player, entity))

@@ -286,7 +286,7 @@ pub fn flush()
             continue;
         }
 
-        // the holder may be gone by now
+        // holder may be gone by now
         let Ok(data) = fetch(holder, &name)
         else
         {
@@ -402,7 +402,7 @@ pub fn received(message: AttachmentChange)
         return;
     };
 
-    // resent when the holder comes into sight
+    // resent when holder come into sight
     if write(message.holder, &message.name, spec, message.data.clone()).is_err()
     {
         crate::log::debug(crate::log::LOADER, &format!("no holder yet for attachment {}", message.name));

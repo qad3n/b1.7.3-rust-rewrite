@@ -18,10 +18,10 @@ pub use vault::{Account, Vault};
 
 pub type AuthResult<T> = Result<T, String>;
 
-// outside the loader channel numbers on packet 250
+// outside loader channel numbers on packet 250
 pub const CHANNEL: u32 = u32::MAX;
 pub const PASSWORD_MIN: usize = 8;
-// set in the client login dimension byte
+// set in client login dimension byte
 pub const LOGIN_FLAG: i8 = 0x40;
 
 const NAME_MIN: usize = 3;

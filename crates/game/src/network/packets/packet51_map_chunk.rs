@@ -96,7 +96,7 @@ impl Packet for Packet51MapChunk
             self.m_xSize.wrapping_mul(self.m_ySize).wrapping_mul(self.m_zSize).wrapping_mul(nibblesPerBlock)
                 / nibblesPerByte;
 
-        // deflate grows data only slightly
+        // deflate grow data only slightly
         let growthDivisor: i32 = 16;
         let slack: i32 = 1024;
         if self.m_chunkSize > size + size / growthDivisor + slack

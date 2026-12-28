@@ -31,7 +31,7 @@ pub fn handle(modIndex: usize, call: HostCall) -> HostReply
         return HostReply::Error(format!("unknown mod index {modIndex}"));
     };
 
-    // a nested call may have failed the mod
+    // nested call may have failed mod
     if let Some(reason) = runtime.failure()
     {
         return HostReply::Error(format!("mod {} is disabled: {reason}", runtime.id()));

@@ -11,7 +11,7 @@ fn getAllowedCharacters() -> String
 {
     let mut s: String = String::new();
 
-    // texture packs must never change these
+    // texture packs must never change characters
     let Some(mut stream) = crate::resources::readJar("/font.txt").map(jvm::io::ByteArrayInputStream::new)
     else
     {

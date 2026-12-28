@@ -276,7 +276,7 @@ impl Container
                         {
                             (itemstack3.m_stackSize.get() + 1) / 2
                         };
-                        // no answer makes the server resend the window
+                        // no answer make server resend window
                         if !slot1.canTakeStack(player, l)
                         {
                             return None;

@@ -65,7 +65,7 @@ impl World
         self.getChunkFromChunkCoords(x >> 4, z >> 4).getBlockID(x & 0xF, y, z & 0xF)
     }
 
-    // x runs fastest then z then y
+    // x run fastest then z then y
     pub fn blockStates(&self, low: [i32; 3], high: [i32; 3]) -> Vec<u32>
     {
         const META_BITS: u32 = 4;

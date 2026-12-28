@@ -43,7 +43,7 @@ pub fn describe(event: &GameEvent<'_>) -> Option<String>
         GameEvent::ItemSmelted { player, stack } => format!("{} took smelted {}", name(player), stackName(stack)),
         GameEvent::BucketFill { player, stack, .. } => format!("{} filled {}", name(player), stackName(stack)),
 
-        // environment damage fires every tick
+        // environment damage fire every tick
         GameEvent::LivingAttack {
             entity,
             damage: DamageSource { m_attacker: Some(attacker), m_kind: kind, .. },

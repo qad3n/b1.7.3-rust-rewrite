@@ -120,7 +120,7 @@ impl NetClientHandler
     {
         let login: Packet1Login = Packet1Login::new(JString::from(self.username().as_str()), 14);
         let mut login: Packet1Login = modloader::netsync::loginPacket(login);
-        // loader sets this byte first
+        // loader set byte first
         login.m_dimension |= auth::LOGIN_FLAG as i32;
         login
     }
@@ -604,7 +604,7 @@ impl NetHandler for NetClientHandler
         let d2: f64 = entity.m_serverPosY.get() as f64 / 32.0;
         let d3: f64 = entity.m_serverPosZ.get() as f64 / 32.0;
 
-        // keeps the last received rotation
+        // keep last received rotation
         let (yaw, pitch): (f32, f32) = if packet.m_rotating
         {
             ((packet.m_yaw as i32 * 360) as f32 / 256.0, (packet.m_pitch as i32 * 360) as f32 / 256.0)
@@ -848,7 +848,7 @@ impl NetHandler for NetClientHandler
         }
     }
 
-    // server id is ignored
+    // server id ignored
     fn handleHandshake(&self, _packet: &Packet2Handshake) { self.addToSendQueue(Box::new(self.loginPacket())); }
 
     fn handleMobSpawn(&self, packet: &Packet24MobSpawn)

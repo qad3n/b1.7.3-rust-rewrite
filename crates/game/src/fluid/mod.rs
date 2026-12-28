@@ -16,7 +16,7 @@ pub struct Fluid
     pub m_name: String,
     pub m_material: Rc<Material>,
     pub m_style: FluidStyle,
-    // worlds may remap these ids
+    // worlds may remap ids
     pub m_flowing: Cell<i32>,
     pub m_still: Cell<i32>,
     pub m_bucket: Cell<i32>,
@@ -25,7 +25,7 @@ pub struct Fluid
     pub m_netherDecay: i32,
     pub m_infinite: bool,
     pub m_sourceRule: Option<GameRule>,
-    // beta flowing sprite sits one slot later
+    // beta flowing sprite sit one slot later
     pub m_sprite: Cell<i32>,
     pub m_flowSprite: Cell<i32>,
     pub m_fog: Cell<Option<u32>>,

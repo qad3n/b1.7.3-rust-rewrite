@@ -148,7 +148,7 @@ impl GuiButton
         let n: i32 = self.getHoverState(bl);
         let (x, y, width, height): (i32, i32, i32, i32) =
             (self.m_xPosition.get(), self.m_yPosition.get(), self.m_width.get(), self.m_height.get());
-        // corner quarters keep the outline whole
+        // corner quarters keep outline whole
         let (left, top): (i32, i32) = (width / 2, height / 2);
         let (right, bottom): (i32, i32) = (width - left, height - top);
         let v: i32 = sheet::FIRST_ROW + n * sheet::ROW;

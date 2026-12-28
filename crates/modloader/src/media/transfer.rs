@@ -19,7 +19,7 @@ pub const CHUNK: &str = "loader:song_chunk";
 mod limits
 {
     pub const CHUNK_BYTES: usize = 32768;
-    // about 2.6 MB a second
+    // about 2.6 MB per second
     pub const CHUNKS_PER_TICK: usize = 4;
     pub const SONG_BYTES: usize = 128 << 20;
     pub const UPLOADS_PER_PLAYER: usize = 2;
@@ -181,7 +181,7 @@ impl Downloads
             return Arrival::Ignored;
         };
 
-        // chunk zero starts a download over
+        // chunk zero start download over
         if chunk.index == 0
         {
             download.m_bytes.clear();
@@ -410,7 +410,7 @@ fn received(chunk: Chunk)
     }
 }
 
-// the disc may be out by now
+// disc may be out by now
 fn resume(waiter: &Waiter, path: &Path)
 {
     let Some(world) = context::world(waiter.m_dimension)

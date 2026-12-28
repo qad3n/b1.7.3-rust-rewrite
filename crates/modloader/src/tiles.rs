@@ -177,7 +177,7 @@ pub fn pose(tile: &Rc<TileEntity>, partial: f32) -> Option<mod_protocol::abi::Po
     }
 }
 
-// parts would sample whatever texture is bound
+// parts would sample whatever texture bound
 pub fn unposed(tile: &TileEntity) -> bool
 {
     thread_local! {
@@ -203,7 +203,7 @@ pub(crate) fn wants(tile: &TileEntity, method: TileMethod) -> bool
     ext(tile).m_type.m_spec.behavior.as_ref().is_some_and(|behavior| behavior.methods.contains(&method))
 }
 
-// client tiles can outlive their block
+// client tiles can outlive block
 pub fn placed(tile: &Rc<TileEntity>) -> bool
 {
     let (Some(world), Some(own)) = (tile.m_worldObj.get(), tile.tryExt::<ModTileExt>())
@@ -212,7 +212,7 @@ pub fn placed(tile: &Rc<TileEntity>) -> bool
         return false;
     };
 
-    // may run before the removed call ends
+    // may run before removed call end
     if !world.m_multiplayerWorld.get()
     {
         return true;
@@ -229,7 +229,7 @@ pub fn placed(tile: &Rc<TileEntity>) -> bool
     holds && filed(&world, tile)
 }
 
-// getBlockTileEntity would create a missing tile
+// getBlockTileEntity would create missing tile
 fn filed(world: &World, tile: &Rc<TileEntity>) -> bool
 {
     let (x, y, z): (i32, i32, i32) = (tile.m_xCoord.get(), tile.m_yCoord.get(), tile.m_zCoord.get());
@@ -243,7 +243,7 @@ fn tick(this: &Rc<TileEntity>)
 {
     let world: Rc<World> = this.world();
     let (x, y, z): (i32, i32, i32) = (this.m_xCoord.get(), this.m_yCoord.get(), this.m_zCoord.get());
-    // beta keeps a tile without its block
+    // beta keep tile without block
     if !placed(this)
     {
         return;
@@ -399,7 +399,7 @@ fn blockEntity(this: &Rc<Block>) -> Rc<TileEntity>
     }
 }
 
-// neighbours of the swap are not included
+// neighbours of swap not included
 fn swapping(world: &World, x: i32, y: i32, z: i32) -> bool
 {
     SWAPPING.get() == Some((dimension(world), BlockPos::new(x, y, z)))
@@ -409,7 +409,7 @@ fn added(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32)
 {
     (blockParent(this).onBlockAdded)(this, world, x, y, z);
 
-    // the template may have dropped the block
+    // template may have dropped block
     if world.getBlockId(x, y, z) != this.m_blockID
     {
         return;

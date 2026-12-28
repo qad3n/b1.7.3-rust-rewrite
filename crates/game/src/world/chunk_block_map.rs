@@ -34,7 +34,7 @@ pub struct ChunkBlockMap;
 
 impl ChunkBlockMap
 {
-    // a low byte alone names another block
+    // low byte alone name another block
     pub fn fill(blocks: &mut [i8], high: &mut High)
     {
         let known: Rc<Vec<bool>> = table();

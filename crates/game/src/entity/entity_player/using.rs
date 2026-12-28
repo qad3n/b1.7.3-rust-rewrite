@@ -62,7 +62,7 @@ pub(crate) fn tick(this: &Rc<Entity>)
         clearItemInUse(this);
         return;
     }
-    // forge onUsingTick sees the count before the decrement
+    // forge onUsingTick see count before decrement
     let count: i32 = fields(this).m_itemInUseCount.get();
     stack.getItem().onUsingItemTick(&stack, this, count);
 
@@ -74,7 +74,7 @@ pub(crate) fn tick(this: &Rc<Entity>)
         return;
     }
 
-    // multiplayer clients wait for the server slot
+    // multiplayer clients wait for server slot
     if this.world().m_multiplayerWorld.get()
     {
         clearItemInUse(this);

@@ -135,7 +135,7 @@ impl Throwable
 
     pub fn getMessage(&self) -> Option<&str> { self.m_message.as_deref() }
 
-    // prints rust frames in place of java ones
+    // print rust frames in place of java ones
     pub fn printStackTrace(&self) { crate::system::errPrintln(self.stackTrace().trim_end()); }
 
     pub fn stackTrace(&self) -> String
@@ -221,7 +221,7 @@ impl<T> OrNpe<T> for Option<T>
     }
 }
 
-// rust runtime panics count as their java exception
+// rust panics count as java exceptions
 pub fn catchThrowable<R>(class: &ThrowableClass, body: impl FnOnce() -> R) -> Result<R, Throwable>
 {
     match panic::catch_unwind(AssertUnwindSafe(body))
@@ -241,7 +241,7 @@ pub fn catchThrowable<R>(class: &ThrowableClass, body: impl FnOnce() -> R) -> Re
     }
 }
 
-// a rethrow keeps its first trace
+// rethrow keep first trace
 pub fn fromPayload(payload: Box<dyn Any + Send>) -> Throwable
 {
     let mut throwable: Throwable = match payload.downcast::<Throwable>()
@@ -260,7 +260,7 @@ pub fn fromPayload(payload: Box<dyn Any + Send>) -> Throwable
     throwable
 }
 
-// call from a drop guard while panicking
+// call from drop guard while panicking
 pub fn noteUnwind(context: impl FnOnce() -> String)
 {
     THROWN.with(|slot| {
@@ -322,7 +322,7 @@ pub(crate) fn standsForJava(payload: &(dyn Any + Send)) -> bool
     !std::ptr::eq(fromRustPanic(text).m_class, &RUST_PANIC)
 }
 
-// java prints nothing on a throw
+// java print nothing on throw
 pub fn installHook()
 {
     let previous = panic::take_hook();

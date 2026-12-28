@@ -52,7 +52,7 @@ fn writeAllLines(file: &Path, lines: &[JString]) -> IoResult<()>
     {
         bytes.extend(JString::from(format!("{s}{separator}").as_str()).getBytes());
     }
-    // vanilla ignores write errors here
+    // vanilla ignore write errors here
     printwriter.writeFrom(&bytes, 0, bytes.len() as i32).ok();
     printwriter.close().ok();
     Ok(())
@@ -341,7 +341,7 @@ impl ServerConfigurationManager
         self.m_playerEntities.add(Rc::clone(&entityplayermp));
         entity_player_mp::initMenu(&entityplayermp);
         entity_player_mp::afterRespawn(&entityplayermp);
-        // client made a new player object
+        // client made new player object
         modloader::play::resync(&entityplayermp);
         entityplayermp
     }
@@ -434,7 +434,7 @@ impl ServerConfigurationManager
         player.setWorld(Some(Rc::clone(&worldserver1)));
         self.sendWorldInfo(player, &worldserver1);
         self.sendPlayerInfo(player);
-        // client made a new player object
+        // client made new player object
         modloader::play::resync(player);
     }
 

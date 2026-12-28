@@ -46,7 +46,7 @@ pub fn backfill(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     }
 
     let chunk: Rc<Chunk> = world.getChunkFromChunkCoords(chunkX, chunkZ);
-    // populate writes into chunks east and south
+    // populate write into chunks east and south
     let ready: bool = chunk.m_isTerrainPopulated.get()
         && world.chunkExists(chunkX + 1, chunkZ)
         && world.chunkExists(chunkX, chunkZ + 1)

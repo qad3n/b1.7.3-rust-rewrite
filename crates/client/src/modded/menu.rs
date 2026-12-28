@@ -138,7 +138,7 @@ pub(crate) fn fit(font: &FontRenderer, text: &str, width: i32) -> String
     format!("{cut}{ELLIPSIS}")
 }
 
-// overlong words stay whole here
+// keep overlong words whole
 fn wrap(font: &FontRenderer, text: &str, width: i32) -> Vec<String>
 {
     let mut lines: Vec<String> = Vec::new();

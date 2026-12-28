@@ -752,7 +752,7 @@ impl HeartRows
     fn lift(&self, heart: i32) -> i32 { heart / Self::PER_ROW * self.m_rowHeight }
 }
 
-// probes a 16 pixel grid plus far edges
+// probe 16 pixel grid plus far edges
 fn columnCovered(covered: &dyn Fn(i32, i32) -> bool, x: i32, y: i32, width: i32, height: i32) -> bool
 {
     const PROBE: usize = 16;

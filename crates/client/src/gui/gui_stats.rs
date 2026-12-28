@@ -561,7 +561,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
         }
     },
 
-    // the wheel arrives as a release event
+    // wheel arrive as release event
     mouseMovedOrUp: |this, mouseX, mouseY, button| {
         selectedList(this).scrollWheel(Mouse::getEventDWheel());
         (GUI_SCREEN.mouseMovedOrUp)(this, mouseX, mouseY, button);

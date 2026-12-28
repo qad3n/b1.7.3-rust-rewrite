@@ -399,7 +399,7 @@ impl GameSettings
 
     fn loadOption(&self, line: &str)
     {
-        // drops trailing empty parts like java String.split
+        // drop trailing empty parts like java String.split
         let astring: Vec<&str> = text::split(line, ':');
 
         let value = |index: usize| -> &str {

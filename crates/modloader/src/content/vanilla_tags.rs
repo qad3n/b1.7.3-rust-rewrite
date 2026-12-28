@@ -101,7 +101,7 @@ pub(crate) const TAGS: &[VanillaTag] = &[
     ),
     entity("c:neutral", &["minecraft:pig_zombie", "minecraft:wolf"]),
     entity("c:passive", &["minecraft:pig", "minecraft:sheep", "minecraft:cow", "minecraft:chicken", "minecraft:squid"]),
-    // the giant is no undead in modern minecraft
+    // giant not undead in modern minecraft
     entity("minecraft:undead", &["minecraft:skeleton", "minecraft:zombie", "minecraft:pig_zombie"]),
     entity("minecraft:arthropod", &["minecraft:spider"]),
     entity("minecraft:skeletons", &["minecraft:skeleton"]),

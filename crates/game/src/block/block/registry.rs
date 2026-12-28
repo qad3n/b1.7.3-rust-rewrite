@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell, RefMut};
 use std::rc::Rc;
 use std::thread::LocalKey;
 
-// block ids are 24 bit
+// 24 bit block ids
 pub const BLOCK_LIMIT: i32 = 1 << BREAK_META_SHIFT;
 
 pub const BREAK_EVENT: i32 = 2001;

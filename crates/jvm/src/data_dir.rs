@@ -45,7 +45,7 @@ fn create(dir: PathBuf, names: &[&str]) -> std::io::Result<PathBuf>
     Ok(dir)
 }
 
-// resolved once before the server changes its folder
+// resolved once before server change folder
 fn envPath(name: &str) -> Option<PathBuf>
 {
     let path: PathBuf = PathBuf::from(nonEmpty(name)?);
@@ -66,7 +66,7 @@ fn osDataDir() -> PathBuf
         }
 
         "macos" => required("HOME").join("Library").join("Application Support"),
-        // the XDG spec ignores relative paths
+        // XDG spec ignore relative paths
         _ => nonEmpty("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|dir| dir.is_absolute())

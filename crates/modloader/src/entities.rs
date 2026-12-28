@@ -35,7 +35,7 @@ pub struct EntityTemplate
     pub m_create: Constructor,
 }
 
-// the mod handles gravity and drag and impacts
+// mod handle gravity and drag and impacts
 fn projectileUpdate(this: &Rc<Entity>)
 {
     this.onEntityUpdate();
@@ -65,7 +65,7 @@ pub const MOVING_BLOCK: EntityClass = EntityClass {
     ..game::entity::entity_falling_sand::CLASS
 };
 
-// position is the block center
+// position = block center
 fn createMovingBlock(world: Option<Rc<World>>) -> Rc<Entity>
 {
     const SIZE: f32 = 0.98;
@@ -86,7 +86,7 @@ mod primed
     pub const SMOKE_HEIGHT: f64 = 0.5;
 }
 
-// the mod sets it off below zero
+// mod detonate below zero
 fn primedUpdate(this: &Rc<Entity>)
 {
     this.m_prevPosX.set(this.posX());
@@ -125,7 +125,7 @@ fn primedUpdate(this: &Rc<Entity>)
     }
 }
 
-// fuse lives in the falling sand fallTime
+// fuse live in falling sand fallTime
 pub const PRIMED_BLOCK: EntityClass = EntityClass {
     m_name: "EntityModPrimedBlock",
     m_parent: Some(&game::entity::entity_falling_sand::CLASS),
@@ -306,12 +306,12 @@ pub struct EntityType
 type EntityValues = HashMap<i32, BTreeMap<String, Vec<u8>>>;
 
 thread_local! {
-    // bytes that arrived before their entity
+    // bytes arrived before entity
     static STASHED: RefCell<HashMap<i32, Vec<OwnedBytes>>> = RefCell::new(HashMap::new());
     static TYPES: RefCell<HashMap<Identifier, Rc<EntityType>>> = RefCell::new(HashMap::new());
     static DATA: RefCell<EntityValues> = RefCell::new(HashMap::new());
     static TRANSIENT: RefCell<EntityValues> = RefCell::new(HashMap::new());
-    // trusted only while the entity holds the uid
+    // trusted only while entity hold uid
     static UIDS: RefCell<HashMap<u64, i32>> = RefCell::new(HashMap::new());
 }
 
@@ -922,7 +922,7 @@ pub fn reset()
 
 pub fn recycle(id: i32)
 {
-    // a client goes by the server's ids
+    // client go by server ids
     if crate::host::context::mirroring()
     {
         return;
@@ -1055,7 +1055,7 @@ pub fn attachedAll(entity: &Entity) -> Vec<(String, Vec<u8>)>
     saved.into_iter().chain(unsaved).collect()
 }
 
-// travel keeps everything and death only kept values
+// travel keep everything and death only kept values
 pub fn removed(entity: &Entity)
 {
     let id: i32 = entity.m_entityId.get();
@@ -1231,7 +1231,7 @@ pub fn tracking(entity: &Entity) -> Option<(i32, i32, bool)>
     Some((
         spec.tracking_range.unwrap_or(tracking::RANGE),
         spec.update_frequency.unwrap_or(tracking::FREQUENCY),
-        // vanilla tracks mobs without velocity
+        // vanilla track mobs without velocity
         spec.send_velocity.unwrap_or(!entity.instanceOf("EntityLiving")),
     ))
 }
@@ -1268,7 +1268,7 @@ pub fn sendSpawn(entity: &Rc<Entity>, player: &Rc<Entity>) -> bool
     true
 }
 
-// the spawn message carries none of these fields
+// spawn message omit fields
 fn movingMessage(entity: &Entity) -> Option<MovingBlock>
 {
     if !entity.instanceOf("EntityFallingSand")

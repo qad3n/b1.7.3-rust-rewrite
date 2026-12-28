@@ -92,7 +92,7 @@ named_biomes! {
 
 impl BiomeGenBase
 {
-    // excludes hell and sky at the end
+    // exclude hell and sky at end
     pub const OVERWORLD: usize = 11;
 }
 

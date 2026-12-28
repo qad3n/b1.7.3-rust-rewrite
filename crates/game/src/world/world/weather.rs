@@ -43,7 +43,7 @@ pub(crate) fn tick(this: &Rc<World>)
 
         if !flag
         {
-            // both clocks keep their gap
+            // both clocks keep gap
             let day: i64 = this.worldInfo().getDayTime();
             let i: i64 = day + 24000;
             this.worldInfo().setWorldTime(this.worldInfo().getWorldTime() + i - i % 24000 - day);

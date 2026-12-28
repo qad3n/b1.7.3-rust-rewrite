@@ -59,9 +59,9 @@ impl Minecraft
 
         if let Some(canvas) = self.m_mcCanvas.get()
         {
-            // black fill before attaching is skipped
+            // black fill before attaching skipped
             Display::setParent(Some(&*canvas))?;
-            // lwjgl would size this from the canvas peer
+            // lwjgl would size from canvas peer
             Display::setDisplayMode(DisplayMode::new(canvas.getWidth(), canvas.getHeight()))?;
         }
         else if self.m_fullscreen.get()
@@ -181,7 +181,7 @@ impl Minecraft
             Rc::new(TextureLavaFlowFX::new()),
             Rc::new(TextureFlamesFX::new(0)),
             Rc::new(TextureFlamesFX::new(1)),
-            // must follow the beta effects they replace
+            // must follow beta effects they replace
             Rc::new(TexturePackSprites::new(&engine)),
         ];
 
@@ -262,7 +262,7 @@ impl Minecraft
             let thread: Rc<ThreadDownloadResources> = Rc::new(ThreadDownloadResources::new(dataDir, self.rc()));
             self.m_downloadResourcesThread.set(Some(Rc::clone(&thread)));
             thread.run();
-            // must run after the resources folder is pooled
+            // must run after resources folder pooled
             self.sndManager().rebuild();
         });
     }

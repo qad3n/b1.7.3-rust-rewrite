@@ -74,14 +74,14 @@ pub struct ProgressSync
     pub achievements: Vec<String>,
 }
 
-// must lead each tick's entity packets
+// must lead each tick entity packets
 #[derive(Serialize, Deserialize)]
 pub struct Tick
 {
     pub tick: i32,
 }
 
-// clients force hard on their own world
+// clients force hard on own world
 #[derive(Serialize, Deserialize)]
 pub struct Difficulty
 {
@@ -126,7 +126,7 @@ pub struct OpenScreen
     pub data: Vec<u8>,
 }
 
-// screen numbers differ between mod sets
+// screen numbers differ between mod set
 #[derive(Serialize, Deserialize)]
 pub struct OpenNamedScreen
 {
@@ -242,7 +242,7 @@ fn spawnEntity(message: SpawnEntity)
     }
 }
 
-// may arrive before the entity's spawn
+// may arrive before entity spawn
 fn entitySynced(message: EntitySynced)
 {
     let entity: Option<Rc<game::entity::Entity>> = crate::network::localPlayer()
@@ -452,7 +452,7 @@ pub fn register()
         (crate::attach::ATTACHED, clientHandler(crate::attach::received)),
         (crate::blast::BLAST, clientHandler(crate::blast::received)),
         (crate::gamerules::GAMERULES, clientHandler(crate::gamerules::received)),
-        // the handshake carries the message itself
+        // handshake carry message itself
         (crate::content::served::CONTENT, Rc::new(|_: &Rc<Entity>, _: &[u8]| ())),
     ];
 

@@ -32,7 +32,7 @@ impl Minecraft
         let session: Session = match (s, sessionId)
         {
             (Some(s), Some(sessionId)) => Session::new(Some(s), Some(sessionId)),
-            // name resolves once the options are loaded
+            // name resolve once options loaded
             (None, Some(sessionId)) => Session::new(None, Some(sessionId)),
             _ => Session::new(Some(guestName()), Some(String::new())),
         };

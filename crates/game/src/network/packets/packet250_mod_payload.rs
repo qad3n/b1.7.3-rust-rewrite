@@ -66,7 +66,7 @@ impl Packet250ModPayload
             .is_some_and(|payload| payload.m_channel == auth::CHANNEL && auth::Message::secure(&payload.m_data))
     }
 
-    // must queue behind the chunk packet it completes
+    // must queue behind chunk packet
     pub fn withChunkData(channel: u32, data: Vec<u8>) -> Self
     {
         Self { m_base: PacketBase::chunkData(), m_channel: channel, m_data: data }

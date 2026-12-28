@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
-// the borrow never outlives one call
+// borrow never outlive one call
 #[derive(Default)]
 pub struct Field<T>
 {

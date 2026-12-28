@@ -23,7 +23,7 @@ mod crit
     pub const FALL: f32 = 0.02;
 }
 
-// beta has no crit sprite
+// beta have no crit sprite
 fn onUpdate(this: &Rc<Entity>)
 {
     entity_fx::setPrevPosition(this);
@@ -68,7 +68,7 @@ pub fn new(world: &Rc<World>, x: f64, y: f64, z: f64, velocityX: f64, velocityY:
     fields.m_particleMaxAge.set((crit::AGE / (math::random() * crit::AGE_SPREAD + crit::AGE_LOW)) as i32);
     this.m_noClip.set(false);
 
-    // the 1.7 constructor ends with one update
+    // 1.7 constructor end with one update
     onUpdate(&this);
     this
 }

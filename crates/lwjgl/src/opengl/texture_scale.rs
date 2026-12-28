@@ -14,7 +14,7 @@ pub struct TextureScale;
 
 impl TextureScale
 {
-    // squeezes v for sheets taller than wide
+    // squeeze v for sheets taller than wide
     pub fn set(texture: i32, scale: f32)
     {
         SCALES.with(|scales| {

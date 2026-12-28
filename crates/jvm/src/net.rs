@@ -112,7 +112,7 @@ fn get(url: &str) -> Result<Response, Throwable>
     Ok(Response { m_status: status, m_head: head, m_body: body })
 }
 
-// an error status throws like jdk 6
+// error status throw like jdk 6
 pub fn openStream(url: &str) -> Result<Vec<u8>, Throwable>
 {
     let response: Response = get(url)?;
@@ -142,7 +142,7 @@ pub fn openStream(url: &str) -> Result<Vec<u8>, Throwable>
     Ok(response.m_body)
 }
 
-// does not follow redirects
+// redirects not followed
 pub fn getResponseCode(url: &str) -> Result<i32, Throwable> { Ok(get(url)?.m_status) }
 
 pub fn socketAddressToString(address: &std::net::SocketAddr) -> String

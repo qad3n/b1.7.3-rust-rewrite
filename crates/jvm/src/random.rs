@@ -28,7 +28,7 @@ pub struct Random
 
 impl Random
 {
-    // the oracle harness seeds from the thread name
+    // oracle harness seed from thread name
     pub fn new() -> Self
     {
         if ORACLE_SEEDING.load(Ordering::Relaxed)

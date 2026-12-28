@@ -342,7 +342,7 @@ fn energyLevel(world: &World, pos: BlockPos, kind: Identifier) -> Option<EnergyL
     Some(EnergyLevel { kind, stored, capacity })
 }
 
-// a draw must never make energy
+// draw must never make energy
 fn takeEnergy(world: &World, pos: BlockPos, face: i32, kind: Identifier, amount: i64, simulate: bool) -> i64
 {
     let Some((native, _, _)) = crate::energy::level(world, pos)
@@ -464,7 +464,7 @@ fn blockDrops(world: &Rc<World>, pos: BlockPos) -> Vec<StackData>
     drops
 }
 
-// follows ItemBlock.onItemUse without onBlockPlacedBy
+// follow ItemBlock.onItemUse without onBlockPlacedBy
 fn placeBlock(world: &Rc<World>, pos: BlockPos, face: i32, data: &StackData) -> Result<bool, String>
 {
     let stack: Rc<ItemStack> = stackFrom(data).ok_or("cannot place an empty or unknown stack")?;

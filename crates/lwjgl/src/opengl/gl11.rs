@@ -112,7 +112,7 @@ impl GL11
     pub fn glBindTexture(target: i32, texture: i32)
     {
         glCall!(BindTexture(target as GLenum, texture as u32));
-        // rescales v for tall mod sheets
+        // rescale v for tall mod sheets
         super::texture_scale::TextureScale::bound(texture);
     }
 

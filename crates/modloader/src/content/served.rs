@@ -18,7 +18,7 @@ pub struct Served
     pub modify: crate::modify::ModifyWire,
 }
 
-// sounds and vanilla particles are client only
+// sounds and vanilla particles client only
 fn checked(kind: RegistryKind) -> bool
 {
     !kind.numbered() && !matches!(kind, RegistryKind::Particle | RegistryKind::Sound)

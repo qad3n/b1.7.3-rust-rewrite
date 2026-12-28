@@ -35,7 +35,7 @@ impl EntityRenderer
         f + self.m_newFov.get() + (self.m_oldFov.get() - self.m_newFov.get()) * tickDelta
     }
 
-    // closes half the gap each tick
+    // close half gap each tick
     pub(crate) fn updateZoom(&self, viewer: &Rc<Entity>)
     {
         const EASE: f32 = 0.5;

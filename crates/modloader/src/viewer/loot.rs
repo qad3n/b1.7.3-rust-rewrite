@@ -10,7 +10,7 @@ use mod_protocol::spec::DropSpec;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-// enough for the 1 in 20 sapling
+// enough for 1 in 20 sapling
 const SAMPLES: i32 = 1000;
 const METAS: i32 = 16;
 const DUNGEON: &str = "dungeon";
@@ -66,7 +66,7 @@ fn blockViews(registries: &Registries, row: &Row<BlockEntry>) -> Vec<LootView>
     let table: Option<Rc<LootTable>> = game::loot::block(row.m_numeric);
     let keepBeta: bool = table.as_ref().is_none_or(|table| table.m_keepBeta);
     let specDrops: Option<&Vec<DropSpec>> = row.m_value.m_spec.as_ref().and_then(|spec| spec.drops.as_ref());
-    // only beta drop code reads metadata
+    // only beta drop code read metadata
     let metas: i32 = if specDrops.is_some() && table.is_none()
     {
         1
@@ -114,7 +114,7 @@ fn blockViews(registries: &Registries, row: &Row<BlockEntry>) -> Vec<LootView>
     views
 }
 
-// fixed seed through dropBeta's loop
+// fixed seed through dropBeta loop
 fn sample(block: &Rc<Block>, meta: i32) -> Vec<LootDrop>
 {
     let random: Random = Random::withSeed(0);
@@ -230,7 +230,7 @@ fn written(registries: &Registries, drops: &[Drop]) -> Vec<LootDrop>
         .collect()
 }
 
-// missing items were already reported
+// missing items already reported
 fn specDrop(registries: &Registries, drop: &DropSpec) -> Option<LootDrop>
 {
     let id: i32 = registries.itemId(&drop.item)?;

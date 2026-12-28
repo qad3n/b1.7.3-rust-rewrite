@@ -314,7 +314,7 @@ fn controlCharacter(key: i32) -> u16
         .map_or(Keyboard::CHAR_NONE, |(_, character)| *character)
 }
 
-// control v arrives as character 22
+// control v arrive as character 22
 fn controlLetter(keycode: Keycode, keymod: Mod) -> u16
 {
     let control: bool = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);

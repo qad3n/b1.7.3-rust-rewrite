@@ -3,7 +3,7 @@ use common::nbt::NBTTagCompound;
 const BYTE_IDS: i32 = 256;
 const WIDE: &str = "Id";
 
-// vanilla saves keep their one byte tag
+// vanilla saves keep one byte tag
 pub fn write(nbt: &NBTTagCompound, key: &str, block: i32)
 {
     nbt.setByte(key, block as i8);

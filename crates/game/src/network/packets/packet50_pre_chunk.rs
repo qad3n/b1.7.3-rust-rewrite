@@ -15,7 +15,7 @@ impl Packet50PreChunk
 {
     pub fn new(chunkX: i32, chunkZ: i32, load: bool) -> Self
     {
-        // must keep its order with chunk data
+        // must keep order with chunk data
         Self { m_base: PacketBase::chunkData(), m_xPosition: chunkX, m_yPosition: chunkZ, m_mode: load }
     }
 }

@@ -152,7 +152,7 @@ pub(crate) fn attackEntityFrom(this: &Rc<Entity>, damage: &DamageSource, amount:
 
 pub fn knockBack(this: &Rc<Entity>, _attacker: &Rc<Entity>, _amount: i32, dx: f64, dz: f64)
 {
-    // beta makes no random roll here
+    // beta make no random roll here
     let resistance: f64 = attribute::value(this, Attribute::KNOCKBACK_RESISTANCE, 0.0);
     if resistance > 0.0 && this.m_rand.nextDouble() < resistance
     {

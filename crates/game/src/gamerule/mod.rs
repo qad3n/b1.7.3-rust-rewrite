@@ -102,13 +102,13 @@ const fn number(name: &'static str, category: Category, default: i32, min: i32) 
     VanillaRow { m_name: name, m_category: category, m_default: Value::Int(default), m_min: min, m_max: i32::MAX }
 }
 
-// order must match the GameRule consts
+// order must match GameRule consts
 const VANILLA: [VanillaRow; 22] = [
     flag("minecraft:advance_time", Category::Updates, true),
     flag("minecraft:advance_weather", Category::Updates, true),
-    // beta ticks 80 random blocks per chunk
+    // beta tick 80 random blocks per chunk
     number("minecraft:random_tick_speed", Category::Updates, 80, 0),
-    // -1 spreads everywhere and 0 stops fire
+    // -1 spread everywhere and 0 stop fire
     number("minecraft:fire_spread_radius_around_player", Category::Updates, -1, -1),
     flag("minecraft:water_source_conversion", Category::Updates, true),
     flag("minecraft:lava_source_conversion", Category::Updates, false),
@@ -235,14 +235,14 @@ fn expected(default: Value) -> &'static str
     }
 }
 
-// a failed mod always registered last
+// failed mod always registered last
 pub fn removeNamespace(namespace: &str)
 {
     let prefix: String = format!("{namespace}:");
     TYPES.with(|types| types.borrow_mut().retain(|kind| !kind.m_name.starts_with(&prefix)));
 }
 
-// registering a name again keeps its index
+// registering name again keep index
 pub fn register(kind: RuleType) -> Result<GameRule, String>
 {
     let range: bool = match kind.m_default
@@ -278,7 +278,7 @@ pub fn register(kind: RuleType) -> Result<GameRule, String>
 pub struct GameRules
 {
     m_values: RefCell<Vec<Option<Value>>>,
-    // text of rules no mod registers
+    // text of rules no mod register
     m_unknown: RefCell<BTreeMap<String, String>>,
 }
 

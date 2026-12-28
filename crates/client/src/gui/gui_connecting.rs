@@ -90,7 +90,7 @@ const CLASS: GuiScreenClass = GuiScreenClass {
         let connection: Option<Connection> = ext.m_connection.lock().unwrap_or_else(PoisonError::into_inner).take();
         if let Some(connection) = connection
         {
-            // java builds the handler on the connect thread
+            // java build handler on connect thread
             finishConnecting(ext, connection);
         }
 

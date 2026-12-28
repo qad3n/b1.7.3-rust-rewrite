@@ -119,7 +119,7 @@ pub fn register(name: &str) -> DamageKind
     })
 }
 
-// a failed mod always registered last
+// failed mod always registered last
 pub fn removeNamespace(namespace: &str)
 {
     let prefix: String = format!("{namespace}:");

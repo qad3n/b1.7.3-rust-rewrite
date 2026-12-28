@@ -12,7 +12,7 @@ use std::rc::{Rc, Weak};
 
 mod chunk
 {
-    // taller dimensions get air above this
+    // taller dimensions get air above
     pub const TERRAIN_HEIGHT: usize = 128;
     pub const COLUMNS: usize = game::world::COLUMNS as usize;
 }
@@ -66,7 +66,7 @@ pub(crate) struct Surface
     pub m_swaps: Vec<(i32, mod_protocol::Identifier)>,
 }
 
-// beta's generator holds one byte a block
+// beta generator hold one byte block
 pub(crate) fn surface(spec: &BiomeSpec) -> Surface
 {
     let vanilla = |id: Option<&mod_protocol::Identifier>, fallback: i32| match id
@@ -77,7 +77,7 @@ pub(crate) fn surface(spec: &BiomeSpec) -> Surface
     };
     let top: Option<i32> = vanilla(spec.top_block.as_ref(), Block::GRASS);
     let filler: Option<i32> = vanilla(spec.filler_block.as_ref(), Block::DIRT);
-    // the two layers must never share a stand-in
+    // two layers must never share stand-in
     let upper: i32 = top.unwrap_or(
         if filler == Some(Block::GRASS)
         {
@@ -200,7 +200,7 @@ fn dark(light: &[i8], from: usize, to: usize) -> bool
     from < to && light[from >> 1..to >> 1].iter().any(|pair| *pair != FULL_PAIR)
 }
 
-// older loader builds saved dark air
+// older loader build saved dark air
 pub(crate) fn mendSky(world: &Rc<World>, chunkX: i32, chunkZ: i32)
 {
     if !dimensions::isModded(crate::host::context::dimension(world)) || world.worldProvider().m_hasNoSky.get()
@@ -246,7 +246,7 @@ pub(crate) fn mendSky(world: &Rc<World>, chunkX: i32, chunkZ: i32)
     chunk.m_isModified.set(true);
     let (minX, minZ): (i32, i32) = (chunkX << CHUNK_SHIFT, chunkZ << CHUNK_SHIFT);
 
-    // one update holds a vanilla chunk at most
+    // one update hold vanilla chunk at most
     for minY in (0..height).step_by(chunk::TERRAIN_HEIGHT)
     {
         let maxY: i32 = (minY + chunk::TERRAIN_HEIGHT as i32).min(height) - 1;

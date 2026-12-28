@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 const FILE: &str = "entity_ids.dat";
 const UID_FILE: &str = "entity_uids.dat";
-// a crash skips at most this many
+// max ids skipped after crash
 const BLOCK: i32 = 1 << 14;
 const UID_BLOCK: u64 = 1 << 14;
 
@@ -22,7 +22,7 @@ thread_local! {
     static UIDS: RefCell<Option<Uids>> = const { RefCell::new(None) };
 }
 
-// starts past ids used by earlier sessions
+// start past ids used by earlier sessions
 pub fn load(world: &World)
 {
     let Some(dir) = persist::loaderDir(world)

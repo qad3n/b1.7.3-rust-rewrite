@@ -71,7 +71,7 @@ pub fn read(location: &Location) -> Option<Vec<u8>> { STACK.with(|stack| stack.b
 
 pub fn readBeta(path: &str) -> Option<Vec<u8>> { read(&legacy::location(path)) }
 
-// beta ignores texture packs for some files
+// beta ignore texture packs for some files
 pub fn readJar(path: &str) -> Option<Vec<u8>> { vanilla().read(&legacy::location(path)) }
 
 pub fn overlay(path: &str, image: Rc<BufferedImage>) -> Rc<BufferedImage>

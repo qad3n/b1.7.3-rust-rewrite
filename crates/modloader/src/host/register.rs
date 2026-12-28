@@ -300,7 +300,7 @@ pub(crate) fn handle(runtime: &Rc<ModRuntime>, call: HostCall) -> Result<HostRep
 
         HostCall::Worldgen(WorldgenRequest::RegisterWorldgen { name, spec }) =>
         {
-            // abi 2 never checked the name
+            // abi 2 never checked name
             let fallback: Result<Identifier, String> =
                 Identifier::new(&owner, &format!("worldgen/{}", spec.block.path())).map_err(|error| error.to_string());
             unit(registering().and(runtime.own(&name).or(fallback)).map(|id| data::registerWorldgen(&owner, id, spec)))

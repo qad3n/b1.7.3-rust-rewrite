@@ -14,7 +14,7 @@ use jvm::string::JString;
 use jvm::throwable::OrNpe;
 use std::rc::Rc;
 
-// vanilla drops particles past 16 blocks
+// vanilla drop particles past 16 blocks
 const PARTICLE_RANGE: f64 = 64.0;
 
 impl RenderGlobal

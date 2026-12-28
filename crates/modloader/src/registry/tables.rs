@@ -125,7 +125,7 @@ impl Registries
             self.m_items.seed(Identifier::minecraft(name), numeric, ItemEntry { m_spec: None, m_block: None });
         }
 
-        // names a real item uses get _block
+        // names taken by items use get _block
         for (id, name) in Block::NAMES.iter().copied()
         {
             if Item::byId(id).is_none()

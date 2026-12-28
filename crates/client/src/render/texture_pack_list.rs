@@ -19,7 +19,7 @@ pub struct TexturePackList
 {
     m_availableTexturePacks: RefCell<Vec<Rc<TexturePack>>>,
     m_defaultTexturePack: Rc<TexturePack>,
-    // packs above the jar lowest first
+    // packs above jar lowest first
     m_selected: RefCell<Vec<Rc<TexturePack>>>,
     m_availablePacksByKey: RefCell<HashMap<String, Rc<TexturePack>>>,
     m_mc: Rc<Minecraft>,
@@ -27,7 +27,7 @@ pub struct TexturePackList
     m_names: Field<Vec<String>>,
 }
 
-// folders need a modern pack.mcmeta
+// folders need modern pack.mcmeta
 fn listed(path: &Path) -> bool
 {
     match path.is_dir()
@@ -46,7 +46,7 @@ fn open(path: &Path) -> Pack
         Err(reason) =>
         {
             warning!("Texture pack {} could not be read: {reason}", path.display());
-            // beta still lists a broken zip
+            // beta still list broken zip
             Pack::new(&file::getName(path), &[], Layout::Legacy, Source::Folder(path.to_path_buf()))
         }
     }
@@ -57,7 +57,7 @@ fn samePacks(left: &[Rc<TexturePack>], right: &[Rc<TexturePack>]) -> bool
     left.len() == right.len() && left.iter().zip(right).all(|(old, new)| Rc::ptr_eq(old, new))
 }
 
-// the name Default means no pack
+// name Default mean no pack
 fn savedNames(settings: &GameSettings) -> Vec<String>
 {
     settings.m_texturePacks.get().unwrap_or_else(|| {

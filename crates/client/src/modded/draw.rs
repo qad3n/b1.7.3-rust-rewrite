@@ -58,7 +58,7 @@ fn drawImage(engine: &Rc<RenderEngine>, texture: &str, rect: [i32; 4], color: u3
     GL11::glColor4f(1.0, 1.0, 1.0, 1.0);
 }
 
-// returns to the flat state
+// return to flat state
 pub(crate) fn drawItem(font: &Rc<FontRenderer>, engine: &Rc<RenderEngine>, stack: &Rc<ItemStack>, x: i32, y: i32)
 {
     let depth: bool = GL11::glIsEnabled(GL11::GL_DEPTH_TEST);
@@ -179,7 +179,7 @@ pub(crate) fn draw(mc: &Rc<Minecraft>, list: &DrawList, originX: i32, originY: i
                 button.m_enabled.set(*enabled);
                 button.drawButton(mc, mouse[0], mouse[1]);
 
-                // vanilla ignores disabled buttons too
+                // vanilla ignore disabled buttons too
                 if *enabled
                 {
                     buttons.push(ButtonRect { m_id: *id, m_x: originX + x, m_y: originY + y, m_w: *w, m_h: *h });

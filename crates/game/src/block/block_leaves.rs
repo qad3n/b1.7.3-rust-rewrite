@@ -46,7 +46,7 @@ fn colorMultiplier(_this: &Rc<Block>, world: &dyn IBlockAccess, x: i32, y: i32, 
     ColorizerFoliage::getFoliageColor(d, d2)
 }
 
-// beta check decay flag is bit 8
+// beta check decay flag = bit 8
 fn decayStride(block: i32) -> i32
 {
     const CHECK_DECAY: i32 = 8;

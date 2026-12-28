@@ -39,7 +39,7 @@ impl SoundPool
         self.add(key, path.to_owned(), file)
     }
 
-    // random/click1.ogg becomes random.click
+    // random/click1.ogg become random.click
     pub fn key(&self, path: &str) -> String
     {
         let mut path: String = match path.find('.')

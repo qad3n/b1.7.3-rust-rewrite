@@ -31,7 +31,7 @@ fn apply(message: ChunkExt)
         return;
     };
 
-    // the WorldClient override undoes changes after 80 ticks
+    // WorldClient override undo changes after 80 ticks
     for (x, y, z, block, meta) in message.blocks
     {
         (WORLD.setBlockAndMetadata)(&world, x, y, z, block, meta);
@@ -94,7 +94,7 @@ fn fallback(block: i32) -> i32
         .unwrap_or(FALLBACK_BLOCK)
 }
 
-// the packet carries a fallback id
+// packet carry fallback id
 pub fn outgoing(player: &Rc<Entity>, mut packet: Box<dyn Packet>) -> (Box<dyn Packet>, Option<ChunkExt>)
 {
     let Some(world) = player.m_worldObj.get()

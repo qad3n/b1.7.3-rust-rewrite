@@ -21,7 +21,7 @@ mod limits
     use std::time::Duration;
 
     pub const RECONNECT_MILLIS: i64 = 5000;
-    // vanilla has no login caps
+    // vanilla have no login cap
     pub const PENDING_MAX: usize = 64;
     pub const TRACKED_MAX: usize = 4096;
     pub const ACCEPT_RETRY: Duration = Duration::from_millis(100);
@@ -168,7 +168,7 @@ impl NetworkListenThread
 
     fn takeAccepted(&self)
     {
-        // login handlers must be built on this thread
+        // login handlers must be built on thread
         while let Ok((socket, counter)) = self.m_accepted.try_recv()
         {
             match NetLoginHandler::new(&self.m_mcServer, socket, &format!("Connection #{counter}"))

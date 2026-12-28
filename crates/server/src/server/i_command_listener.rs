@@ -4,6 +4,6 @@ pub trait ICommandListener
 
     fn getUsername(&self) -> String;
 
-    // a player may register the name console
+    // player may register name console
     fn console(&self) -> bool { false }
 }

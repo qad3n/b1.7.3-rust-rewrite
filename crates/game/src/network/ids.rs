@@ -1,6 +1,6 @@
 use jvm::io::{DataInputStream, DataOutputStream, InputStream, IoResult, OutputStream};
 
-// larger mod ids follow as an int
+// larger mod ids follow as int
 const ITEM_ESCAPE: i16 = i16::MAX;
 const DIMENSION_ESCAPE: i8 = i8::MAX;
 

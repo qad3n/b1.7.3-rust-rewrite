@@ -170,7 +170,7 @@ pub(crate) fn take(at: StackRef, count: i32, simulate: bool) -> Result<Option<Wh
     Ok(Some(whole))
 }
 
-// returns what did not fit
+// return what did not fit
 pub(crate) fn put(at: StackRef, whole: &WholeStack, simulate: bool) -> Result<i32, String>
 {
     let place: Place = Place::at(at)?;
@@ -208,7 +208,7 @@ pub(crate) fn put(at: StackRef, whole: &WholeStack, simulate: bool) -> Result<i3
     Ok(whole.count - moved)
 }
 
-// returns how many moved
+// return how many moved
 pub(crate) fn moveStack(from: StackRef, to: StackRef, count: i32) -> Result<i32, String>
 {
     let Some(offered) = take(from, count, true)?
@@ -232,7 +232,7 @@ pub(crate) fn moveStack(from: StackRef, to: StackRef, count: i32) -> Result<i32,
     let left: i32 = put(to, &taken, false)?;
     if left > 0
     {
-        // a target may take less than simulated
+        // target may take less than simulated
         let back: WholeStack = WholeStack { count: left, ..taken.clone() };
         put(from, &back, false)?;
     }

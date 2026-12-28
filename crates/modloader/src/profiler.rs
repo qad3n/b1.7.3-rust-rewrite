@@ -128,7 +128,7 @@ fn breakdown(top: &[KindTime]) -> String
     format!(", most time in {}", kinds.join("; "))
 }
 
-// true asks the server to stop
+// true ask server to stop
 pub fn tick() -> bool
 {
     let rule: Watchdog = watchdog();
@@ -167,7 +167,7 @@ pub fn tick() -> bool
             (profile.m_strikes, (profile.m_strikes == rule.strikes).then_some(milliseconds))
         });
 
-        // a tick within budget resets the window
+        // tick within budget reset window
         if strikes == 0
         {
             instance.clearKinds();

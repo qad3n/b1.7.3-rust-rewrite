@@ -54,7 +54,7 @@ pub(crate) struct Terrain
     m_depthNoiseBuffer: Field<Option<Vec<f64>>>,
 }
 
-// only valid with the vanilla biome source
+// only valid with vanilla biome source
 struct SurfaceSource
 {
     m_terrain: Terrain,
@@ -93,7 +93,7 @@ impl ChunkProviderGenerate
         })
     }
 
-    // carries the worker's random state over
+    // carry worker random state over
     fn prefetched(&self, world: &World, manager: &WorldChunkManager, chunkX: i32, chunkZ: i32) -> Option<Vec<i8>>
     {
         // worker threads know only beta biomes

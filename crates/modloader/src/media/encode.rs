@@ -13,7 +13,7 @@ use vorbis_rs::{VorbisBitrateManagementStrategy, VorbisEncoder, VorbisEncoderBui
 
 // about 128 kbps in stereo
 const QUALITY: f32 = 0.4;
-// any fixed serial is valid
+// any fixed serial valid
 const SERIAL: i32 = 1;
 const MAX_CHANNELS: usize = 2;
 

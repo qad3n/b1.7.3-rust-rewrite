@@ -140,7 +140,7 @@ impl Chunk
         low | high << 8
     }
 
-    // a chunk extension restores them after a resend
+    // chunk extension restore cells after resend
     pub fn clearHigh(&self, start: i32, len: i32)
     {
         if self.m_high.with(High::empty)

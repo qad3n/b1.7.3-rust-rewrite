@@ -103,7 +103,7 @@ fn getSlotAtPosition(this: &GuiScreen, x: i32, y: i32) -> Option<Rc<Slot>>
     (0..slots.size()).map(|i| slots.get(i)).find(|slot| getIsMouseOverSlot(this, slot, x, y))
 }
 
-// keyTyped carries no mouse position
+// keyTyped carry no mouse position
 fn hoveredStack(this: &GuiScreen) -> Option<Rc<ItemStack>>
 {
     let mc: Rc<Minecraft> = this.mc();
@@ -347,7 +347,7 @@ pub const GUI_CONTAINER: GuiScreenClass = GuiScreenClass {
     drawScreen,
     drawGuiContainerForegroundLayer: |_| {},
     mouseClicked,
-    // vanilla containers ignore the mouse wheel
+    // vanilla containers ignore mouse wheel
     mouseMovedOrUp: |this, mouseX, mouseY, _| {
         let delta: i32 = Mouse::getEventDWheel();
         let (left, top): (i32, i32) = origin(this);

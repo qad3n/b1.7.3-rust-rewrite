@@ -134,7 +134,7 @@ fn updateTick(this: &Rc<Block>, world: &Rc<World>, x: i32, y: i32, z: i32, rando
             return;
         }
 
-        // a nested tick rewrites the shared directions
+        // nested tick rewrite shared directions
         for direction in 0..4
         {
             if ext(this).m_isOptimalFlowDirection.get()[direction as usize]

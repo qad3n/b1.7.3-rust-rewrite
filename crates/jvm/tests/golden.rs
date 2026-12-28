@@ -290,7 +290,7 @@ fn collections_match_oracle()
 
 fn utf16(units: &[u16]) -> jvm::string::JString { jvm::string::JString::fromUtf16(units.to_vec()) }
 
-// java 6 parseInt rejects '+'
+// java 6 parseInt reject leading plus
 #[test]
 fn parse_int_matches_java6()
 {
