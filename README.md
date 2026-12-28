@@ -2,7 +2,7 @@
 
 The Minecraft Beta 1.7.3 client and server, reconstructed in Rust and then rewritten. It starts from a 1:1 port of the original game and changes it on purpose:
 
-- fixes general bugs from the original game
+- fixes bugs from the original game
 - improves performance
 - adds a built-in mod loader: one mod file works on the client and the server, see `crates/modloader/README.md`
 
