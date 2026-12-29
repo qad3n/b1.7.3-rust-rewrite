@@ -1,59 +1,54 @@
 # b1.7.3-rust-rewrite
 
-The Minecraft Beta 1.7.3 client and server, reconstructed in Rust and then rewritten. It starts from a 1:1 port of the original game and changes it on purpose:
+Minecraft Beta 1.7.3 client and server in Rust. It started as a 1:1 port, preserves the game and its quirkiness in its entirety, and adds a built-in [mod loader](crates/modloader/README.md).
 
-- preserves the game and its quirkiness in its entirety 
-- adds a built-in mod loader: one mod file works on the client and the server, see `crates/modloader/README.md`
+This is a hobby project and a proof of concept.
 
-Game assets are not included, see `assets/README.md`.
-
-This is a hobby project and a proof of concept. All credit for Minecraft goes to Mojang and its original authors. Not affiliated with Mojang or Microsoft.
+## Build and run
 
 ```
 git clone --recurse-submodules https://github.com/qad3n/b1.7.3-rust-rewrite.git
-cargo build --release
+cd b1.7.3-rust-rewrite
+./run.sh
 ```
 
-`run.sh` starts the client through the launcher, and `run_server.sh` starts the server.
+`run.sh` builds and starts the client, `run_server.sh` the server. On Windows use the `.bat` files. The launcher downloads the game assets from Mojang on first start, see [assets/README.md](assets/README.md) for using your own jar.
 
-Binaries build into `target/release`: `beta173_launcher`, `beta173` and `beta173_server`.
+`cargo build --release` puts `beta173_launcher`, `beta173` and `beta173_server` in `target/release`.
 
 ## Game data
 
-Everything the game writes lives in one per-user data folder, like `.minecraft` for the original game:
+Saves, mods, config, logs and options are in one folder. The server's files are in `server/` inside it.
 
-- Linux: `$XDG_DATA_HOME/beta173` (default `~/.local/share/beta173`)
+- Linux: `~/.local/share/beta173`
 - Windows: `%APPDATA%\beta173`
 - macOS: `~/Library/Application Support/beta173`
 
-`B173_HOME` points the game at another folder.
+Set `B173_HOME` to use another folder.
 
-```
-beta173/
-  assets/         game assets the launcher installs
-  resources/      sounds
-  saves/  mods/  config/  logs/  screenshots/  texturepacks/  stats/  options.txt
-  server/         server.properties, world, mods, config, logs
-```
+## Mods
+
+Drop a `.bmod` file into `mods/`. One file works on the client and the server.
+
+- [b1.7.3-rust-mods](https://github.com/qad3n/b1.7.3-rust-mods): ported mods
+- [b1.7.3-modding-sdk](https://github.com/qad3n/b1.7.3-modding-sdk): make your own
+- [b1.7.3-modport](https://github.com/qad3n/b1.7.3-modport): port a Java mod
 
 ## Source layout
 
 ```
 crates/
-  jvm/          Java runtime pieces the game depends on
+  game/         shared by the client and server
+  client/       beta173
+  server/       beta173_server
+  launcher/     beta173_launcher
+  modloader/    mod loader
+  auth/         server accounts and encryption
   common/       NBT, noise, chunk coordinates
-  game/         classes shared by the client and server
-  client/       client classes, beta173 binary
-  server/       server classes, beta173_server binary
-  lwjgl/        LWJGL stand-in: display, OpenGL, input
-  awt/          AWT stand-in
-  launcher/     beta173_launcher binary
-  modloader/    built-in mod loader: discovery, registries, wasm host, events, networking
-vendor/
-  pudscode/             sound engine (submodule)
-  b1.7.3-modding-sdk/   mod SDK (submodule): wire protocol, cargo b173, b173_api, example mods
+  jvm/ lwjgl/ awt/   stand-ins for the Java pieces the game used
+vendor/         pudscode (sound) and the modding SDK, both submodules
 ```
 
 ## License
 
-Unofficial fan project, not owned by its author. Free for non-commercial use, see [LICENSE](LICENSE).
+Free for non-commercial use, see [LICENSE](LICENSE). Minecraft belongs to Mojang and Microsoft. This project is not affiliated with them.

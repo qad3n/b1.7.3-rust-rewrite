@@ -1,11 +1,10 @@
 # assets
 
-Game assets load at runtime from `assets/` in the game data folder (see the main README), or from `B173_ASSETS`. Nothing here is committed except this file.
+Game assets are not in this repo. `beta173_launcher` puts them in `assets/` in the game data folder, or in `B173_ASSETS`. It uses the first source that works:
 
-`beta173_launcher` fills that folder. Sources, in order:
+1. Your own b1.7.3 client jar: `--client-jar <path>`, `B173_CLIENT_JAR`, or the one in the official launcher's `.minecraft/versions/b1.7.3/`.
+2. The official Mojang download, with every sha1 checked.
 
-1. A b1.7.3 client jar: `--client-jar <path>`, the `B173_CLIENT_JAR` env var, or the official launcher's `.minecraft/versions/b1.7.3/b1.7.3.jar`. Its non-class files are extracted.
-2. The official Mojang download (version manifest, b1.7.3 version json, client jar). Every sha1 is checked.
-3. By hand: copy the files of the mcasset.cloud b1.7.3 `assets` folder into the data folder's `assets/`.
+You can also copy the b1.7.3 `assets` folder from mcasset.cloud there by hand.
 
-Sounds were never inside the b1.7.3 jar. Like Mojang's launcher (`map_to_resources` in the `pre-1.6` asset index), `beta173_launcher` puts them in the data folder's `resources/`, where the vanilla resource thread installs them at startup. They come from the `pre-1.6` asset index, or from `B173_SOUNDS_DIR`, a local folder holding `sound/`, `newsound/`, `music/`, `newmusic/`, `streaming/`, which is copied instead of downloading.
+Sounds were never in the jar. The launcher downloads them from Mojang's `pre-1.6` asset index into `resources/`. Set `B173_SOUNDS_DIR` to copy them from a local folder with `sound/`, `newsound/`, `music/`, `newmusic/` and `streaming/` instead.
